@@ -3,6 +3,7 @@ import api from '../../services/api';
 import { MonthlyAllocation, FuelType, Farmer } from '../../types';
 import { StatusBadge } from '../../components/common/StatusBadge';
 import { Plus, RefreshCw, Layers, Calendar, Filter, AlertCircle, X } from 'lucide-react';
+import { ETHIOPIAN_MONTHS, currentEthiopian, ethiopianYearChoices } from '../../utils/ethiopianCalendar';
 
 export const AllocationPage: React.FC = () => {
   const [allocations, setAllocations] = useState<MonthlyAllocation[]>([]);
@@ -11,8 +12,9 @@ export const AllocationPage: React.FC = () => {
   const [summary, setSummary] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
-  const [selectedMonth, setSelectedMonth] = useState(11);
-  const [selectedYear, setSelectedYear] = useState(2026);
+  const openingPeriod = currentEthiopian();
+  const [selectedMonth, setSelectedMonth] = useState(openingPeriod.month);
+  const [selectedYear, setSelectedYear] = useState(openingPeriod.year);
   const [fuelTypeFilter, setFuelTypeFilter] = useState('');
 
   // Modal
@@ -132,9 +134,22 @@ export const AllocationPage: React.FC = () => {
               onChange={(e) => setSelectedMonth(parseInt(e.target.value))}
               className="border border-gov-line rounded-[8px] px-3 py-1.5 text-xs text-gov-ink bg-white focus:outline-none"
             >
-              <option value={10}>October 2026</option>
-              <option value={11}>November 2026</option>
-              <option value={12}>December 2026</option>
+              {ETHIOPIAN_MONTHS.map((m) => (
+                <option key={m.index} value={m.index}>
+                  {m.en} ({m.am})
+                </option>
+              ))}
+            </select>
+            <select
+              value={selectedYear}
+              onChange={(e) => setSelectedYear(parseInt(e.target.value))}
+              className="border border-gov-line rounded-[8px] px-3 py-1.5 text-xs text-gov-ink bg-white focus:outline-none"
+            >
+              {ethiopianYearChoices().map((year) => (
+                <option key={year} value={year}>
+                  {year} ዓ.ም.
+                </option>
+              ))}
             </select>
 
             <select

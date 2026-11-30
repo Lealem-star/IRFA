@@ -52,7 +52,6 @@ export const MobileMenuDrawer: React.FC<MobileMenuDrawerProps> = ({
         group: 'FARMER MANAGEMENT',
         items: [
           { label: 'Farmer Registry', path: '/farmers', icon: <Users size={18} /> },
-          { label: 'Monthly Allocation', path: '/allocations', icon: <Layers size={18} /> },
         ],
       },
       {

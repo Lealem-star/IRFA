@@ -4,13 +4,15 @@ import { AuthenticatedRequest } from '../types/auth.js';
 import { createAllocationSchema, bulkAllocationSchema } from '../validators/allocation.validator.js';
 import { logAudit } from '../middleware/audit.js';
 import { AllocationStatus, EligibilityStatus } from '@prisma/client';
+import { currentEthiopian } from '../utils/ethiopianCalendar.js';
 
 export const listAllocations = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   try {
     const { month, year, fuelTypeId, kebeleId, page = '1', limit = '20' } = req.query;
 
-    const currentYear = year ? parseInt(year as string) : new Date().getFullYear();
-    const currentMonth = month ? parseInt(month as string) : new Date().getMonth() + 1;
+    const today = currentEthiopian();
+    const currentYear = year ? parseInt(year as string) : today.year;
+    const currentMonth = month ? parseInt(month as string) : today.month;
 
     const where: any = {
       year: currentYear,
@@ -140,8 +142,9 @@ export const createAllocation = async (req: AuthenticatedRequest, res: Response)
 
 export const getAllocationSummary = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   try {
-    const month = req.query.month ? parseInt(req.query.month as string) : new Date().getMonth() + 1;
-    const year = req.query.year ? parseInt(req.query.year as string) : new Date().getFullYear();
+    const today = currentEthiopian();
+    const month = req.query.month ? parseInt(req.query.month as string) : today.month;
+    const year = req.query.year ? parseInt(req.query.year as string) : today.year;
 
     const fuelTypes = await prisma.fuelType.findMany({ where: { isActive: true } });
 

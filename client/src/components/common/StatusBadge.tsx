@@ -13,15 +13,26 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({ status, label, size = 
 
   if (['ACTIVE', 'ELIGIBLE', 'APPROVED', 'CARD ISSUED', 'SUCCESS', 'COMPLETED', 'RECORDED', 'VERIFIED'].includes(norm)) {
     colorClass = 'text-[#117a54] bg-[#e5f7ef]';
-  } else if (['UNDER_REVIEW', 'REVIEW', 'PENDING', 'PENDING TRADE', 'PARTIAL', 'PARTIALLY_APPROVED', 'PLANNED'].includes(norm)) {
+  } else if (['UNDER_REVIEW', 'REVIEW', 'PENDING', 'PENDING TRADE', 'PARTIAL', 'PARTIALLY_APPROVED', 'PLANNED', 'SUBMITTED'].includes(norm)) {
     colorClass = 'text-[#9c650d] bg-[#fff3d8]';
-  } else if (['SUBMITTED', 'ACTIVE_AUTH', 'DIESEL', 'ASSIGNED'].includes(norm)) {
+  } else if (['ACTIVE_AUTH', 'DIESEL', 'ASSIGNED'].includes(norm)) {
     colorClass = 'text-[#2458d3] bg-[#eaf0ff]';
   } else if (['SUSPENDED', 'INELIGIBLE', 'REJECTED', 'BLOCKED', 'LOST', 'DEACTIVATED', 'EXHAUSTED', 'VOIDED'].includes(norm)) {
     colorClass = 'text-[#b12c39] bg-[#fdecef]';
+  } else if (['RETURNED', 'REVOKED', 'TRANSFERRED'].includes(norm)) {
+    colorClass = 'text-[#7c3aed] bg-[#f3e8ff]';
   }
 
-  const displayText = label || status.replace(/_/g, ' ');
+  // Human-friendly label overrides
+  const autoLabel: Record<string, string> = {
+    SUBMITTED: 'Pending Review',
+    UNDER_REVIEW: 'Under Review',
+    PARTIALLY_APPROVED: 'Partial Approval',
+    RETURNED: 'Returned',
+    ACTIVE_AUTH: 'Authorized',
+  };
+
+  const displayText = label || autoLabel[norm] || status.replace(/_/g, ' ');
 
   return (
     <span

@@ -4,6 +4,7 @@ import { AuthenticatedRequest } from '../types/auth.js';
 import { reviewFuelRequestSchema } from '../validators/request.validator.js';
 import { logAudit } from '../middleware/audit.js';
 import { RequestStatus, ItemStatus, AuthStatus, AssignmentStatus, AllocationStatus } from '@prisma/client';
+import { ethiopianMonthBounds } from '../utils/ethiopianCalendar.js';
 
 export class AllocationValidationError extends Error {
   code: string;
@@ -112,8 +113,9 @@ export const reviewRequest = async (req: AuthenticatedRequest, res: Response): P
         // Current month bounds
         const year = fuelRequest.periodYear;
         const month = fuelRequest.periodMonth;
-        const validFrom = new Date(year, month - 1, 1);
-        const validTo = new Date(year, month, 0, 23, 59, 59);
+        const bounds = ethiopianMonthBounds(year, month);
+        const validFrom = bounds.start;
+        const validTo = bounds.end;
 
         // Track quota approved within this transaction across multiple items
         const accumulatedApprovedInTx: Record<string, number> = {};
@@ -122,8 +124,8 @@ export const reviewRequest = async (req: AuthenticatedRequest, res: Response): P
           const approvedLiters = Number(item.approvedLiters);
           if (approvedLiters <= 0) continue;
 
-          // 1. Verify MonthlyAllocation exists for this farmer, fuel type, and period
-          const allocation = await tx.monthlyAllocation.findFirst({
+          // 1. Verify or initialize MonthlyAllocation for this farmer, fuel type, and period
+          let allocation = await tx.monthlyAllocation.findFirst({
             where: {
               farmerId: item.farmerId,
               fuelTypeId: item.fuelTypeId,
@@ -133,11 +135,29 @@ export const reviewRequest = async (req: AuthenticatedRequest, res: Response): P
           });
 
           if (!allocation) {
-            throw new AllocationValidationError(
-              `Farmer ${item.farmerId} has no monthly fuel allocation for period ${month}/${year}. Cannot authorize fuel without an active monthly allocation.`,
-              'NO_MONTHLY_ALLOCATION',
-              400
-            );
+            allocation = await tx.monthlyAllocation.create({
+              data: {
+                farmerId: item.farmerId,
+                fuelTypeId: item.fuelTypeId,
+                month,
+                year,
+                allocatedLiters: item.approvedLiters,
+                usedLiters: 0,
+                remainingLiters: item.approvedLiters,
+                status: AllocationStatus.ACTIVE,
+                notes: `Set from approved fuel request ${fuelRequest.requestNumber}`,
+              },
+            });
+          } else if (Number(allocation.usedLiters) === 0) {
+            allocation = await tx.monthlyAllocation.update({
+              where: { id: allocation.id },
+              data: {
+                allocatedLiters: item.approvedLiters,
+                remainingLiters: item.approvedLiters,
+                status: AllocationStatus.ACTIVE,
+                notes: `Set from approved fuel request ${fuelRequest.requestNumber}`,
+              },
+            });
           }
 
           if (allocation.status !== AllocationStatus.ACTIVE) {
@@ -196,7 +216,7 @@ export const reviewRequest = async (req: AuthenticatedRequest, res: Response): P
           });
 
           if (!existingAuth) {
-            await tx.fuelAuthorization.create({
+            const newAuth = await tx.fuelAuthorization.create({
               data: {
                 authCode,
                 fuelRequestId: id,
@@ -212,6 +232,29 @@ export const reviewRequest = async (req: AuthenticatedRequest, res: Response): P
                 remarks: `Authorized via ${fuelRequest.requestNumber}`,
               },
             });
+
+            // Automatically link fixed FuelStation assignment from SubCity assignment
+            const farmer = await tx.farmer.findUnique({
+              where: { id: item.farmerId },
+              include: { kebele: true },
+            });
+            const subCityId = farmer?.subCityId || farmer?.kebele?.subCityId;
+            if (subCityId) {
+              const subCityStation = await tx.stationSubCityAssignment.findFirst({
+                where: { subCityId, status: AssignmentStatus.ACTIVE },
+              });
+              if (subCityStation) {
+                await tx.stationAssignment.create({
+                  data: {
+                    fuelAuthorizationId: newAuth.id,
+                    fuelStationId: subCityStation.fuelStationId,
+                    assignedById: req.user!.userId,
+                    status: AssignmentStatus.ACTIVE,
+                    notes: `Designated fixed station from sub-city assignment`,
+                  },
+                });
+              }
+            }
           }
         }
       }

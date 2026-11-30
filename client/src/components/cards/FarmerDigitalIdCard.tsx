@@ -2,6 +2,7 @@ import React from 'react';
 import { Farmer, FarmerCard } from '../../types';
 import { User, AlertCircle, ShieldCheck } from 'lucide-react';
 import { getAssetUrl } from '../../services/api';
+import { formatEthiopianDate } from '../../utils/ethiopianCalendar';
 
 interface FarmerDigitalIdCardProps {
   farmer: Farmer;
@@ -35,24 +36,10 @@ export const FarmerDigitalIdCard: React.FC<FarmerDigitalIdCardProps> = ({
       ? 'bg-red-600 text-white'
       : 'bg-gray-600 text-white';
 
-  const issueDateFormatted = activeCard?.issuedAt
-    ? new Date(activeCard.issuedAt).toLocaleDateString('en-GB', {
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric',
-      })
-    : new Date().toLocaleDateString('en-GB', {
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric',
-      });
+  const issueDateFormatted = formatEthiopianDate(activeCard?.issuedAt || new Date());
 
   const expiryDateFormatted = activeCard?.expiresAt
-    ? new Date(activeCard.expiresAt).toLocaleDateString('en-GB', {
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric',
-      })
+    ? formatEthiopianDate(activeCard.expiresAt)
     : '1 Year from Issue';
 
   // Photo URL resolution
@@ -184,7 +171,9 @@ export const FarmerDigitalIdCard: React.FC<FarmerDigitalIdCardProps> = ({
             <div>
               <span className="text-gray-400 block text-[4.5pt] leading-none">Pump Fuel / ነዳጅ</span>
               <span className="font-extrabold text-[#12315B] leading-tight">
-                {farmer.irrigationProfile?.pumpFuelType || 'Diesel'}
+                {farmer.irrigationProfile?.pumpFuelType === 'Both'
+                  ? 'Both (Dual)'
+                  : farmer.irrigationProfile?.pumpFuelType || 'Diesel'}
               </span>
             </div>
           </div>

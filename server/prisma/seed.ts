@@ -14,6 +14,11 @@ import {
 import bcrypt from 'bcryptjs';
 import { OFFICIAL_STATIONS_MASTER } from '../src/config/officialStations.js';
 import { OFFICIAL_SUB_CITIES } from '../src/config/officialLocations.js';
+import { ethiopianMonthBounds, gregorianToEthiopian } from '../src/utils/ethiopianCalendar.js';
+
+const hidar2019 = gregorianToEthiopian(new Date(2026, 10, 20));
+const tikimt2019 = gregorianToEthiopian(new Date(2026, 9, 15));
+const hidarBounds = ethiopianMonthBounds(hidar2019.year, hidar2019.month);
 
 const prisma = new PrismaClient();
 
@@ -463,14 +468,14 @@ async function main() {
     },
   });
 
-  // 8. Monthly Fuel Allocations (November 2026)
+  // 8. Monthly Fuel Allocations (Hidar 2019)
   await prisma.monthlyAllocation.createMany({
     data: [
       {
         farmerId: farmer1.id,
         fuelTypeId: diesel.id,
-        month: 11,
-        year: 2026,
+        month: hidar2019.month,
+        year: hidar2019.year,
         allocatedLiters: 200.0,
         usedLiters: 80.0,
         remainingLiters: 120.0,
@@ -479,8 +484,8 @@ async function main() {
       {
         farmerId: farmer2.id,
         fuelTypeId: benzene.id,
-        month: 11,
-        year: 2026,
+        month: hidar2019.month,
+        year: hidar2019.year,
         allocatedLiters: 150.0,
         usedLiters: 40.0,
         remainingLiters: 110.0,
@@ -489,8 +494,8 @@ async function main() {
       {
         farmerId: farmer3.id,
         fuelTypeId: diesel.id,
-        month: 11,
-        year: 2026,
+        month: hidar2019.month,
+        year: hidar2019.year,
         allocatedLiters: 180.0,
         usedLiters: 0.0,
         remainingLiters: 180.0,
@@ -499,8 +504,8 @@ async function main() {
       {
         farmerId: farmer5.id,
         fuelTypeId: benzene.id,
-        month: 11,
-        year: 2026,
+        month: hidar2019.month,
+        year: hidar2019.year,
         allocatedLiters: 100.0,
         usedLiters: 0.0,
         remainingLiters: 100.0,
@@ -509,8 +514,8 @@ async function main() {
       {
         farmerId: farmer6.id,
         fuelTypeId: diesel.id,
-        month: 11,
-        year: 2026,
+        month: hidar2019.month,
+        year: hidar2019.year,
         allocatedLiters: 300.0,
         usedLiters: 50.0,
         remainingLiters: 250.0,
@@ -524,8 +529,8 @@ async function main() {
   const reqApproved = await prisma.fuelRequest.create({
     data: {
       requestNumber: 'TR-2026-040',
-      periodMonth: 11,
-      periodYear: 2026,
+      periodMonth: hidar2019.month,
+      periodYear: hidar2019.year,
       title: 'Tana & Atse Tewodros Kebeles Monthly Fuel Request',
       totalFarmersCount: 94,
       totalLitersRequested: 9200.0,
@@ -574,8 +579,8 @@ async function main() {
       authorizedLiters: 200.0,
       consumedLiters: 80.0,
       remainingLiters: 120.0,
-      validFrom: new Date('2026-11-01T00:00:00Z'),
-      validTo: new Date('2026-11-30T23:59:59Z'),
+      validFrom: hidarBounds.start,
+      validTo: hidarBounds.end,
       status: AuthStatus.ACTIVE,
       remarks: 'Authorized for Ghion Fuel Station dispensing',
     },
@@ -591,8 +596,8 @@ async function main() {
       authorizedLiters: 150.0,
       consumedLiters: 40.0,
       remainingLiters: 110.0,
-      validFrom: new Date('2026-11-01T00:00:00Z'),
-      validTo: new Date('2026-11-30T23:59:59Z'),
+      validFrom: hidarBounds.start,
+      validTo: hidarBounds.end,
       status: AuthStatus.ACTIVE,
       remarks: 'Authorized for Total Abay Bus Station dispensing',
     },
@@ -623,8 +628,8 @@ async function main() {
   const reqSubmitted = await prisma.fuelRequest.create({
     data: {
       requestNumber: 'TR-2026-041',
-      periodMonth: 11,
-      periodYear: 2026,
+      periodMonth: hidar2019.month,
+      periodYear: hidar2019.year,
       title: 'Dagmawi Menelik & Belay Zeleke Kebeles Fuel Allocation Phase II',
       totalFarmersCount: 128,
       totalLitersRequested: 12600.0,
@@ -659,12 +664,12 @@ async function main() {
     },
   });
 
-  // Request C: TR-2026-039 (October Partially Approved)
+  // Request C: TR-2026-039 (Tikimt 2019, partially approved)
   await prisma.fuelRequest.create({
     data: {
       requestNumber: 'TR-2026-039',
-      periodMonth: 10,
-      periodYear: 2026,
+      periodMonth: tikimt2019.month,
+      periodYear: tikimt2019.year,
       title: 'October Pre-Season Irrigation Fuel Distribution',
       totalFarmersCount: 110,
       totalLitersRequested: 10400.0,

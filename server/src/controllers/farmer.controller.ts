@@ -6,6 +6,7 @@ import { AuthenticatedRequest } from '../types/auth.js';
 import { createFarmerSchema, updateFarmerSchema, normalizeEthiopianPhone } from '../validators/farmer.validator.js';
 import { logAudit } from '../middleware/audit.js';
 import { EligibilityStatus, CardStatus, WaterSource } from '@prisma/client';
+import { currentEthiopian } from '../utils/ethiopianCalendar.js';
 import crypto from 'crypto';
 
 // Helper to generate next Farmer ID e.g. FR-00130, ensuring no collision
@@ -50,9 +51,15 @@ export const listFarmers = async (req: AuthenticatedRequest, res: Response): Pro
     }
 
     if (fuelType) {
-      where.irrigationProfile = {
-        pumpFuelType: fuelType as string,
-      };
+      if (fuelType === 'Both') {
+        where.irrigationProfile = {
+          pumpFuelType: 'Both',
+        };
+      } else {
+        where.irrigationProfile = {
+          pumpFuelType: { in: [fuelType as string, 'Both'] },
+        };
+      }
     }
 
     const [total, farmers] = await Promise.all([
@@ -222,13 +229,35 @@ export const createFarmer = async (req: AuthenticatedRequest, res: Response): Pr
       data.gender === 'Female' || data.gender === 'FEMALE' || data.gender === 'ሴት' ? 'ሴት' : 'ወንድ';
 
     const normalizedFuelType =
-      data.pumpFuelType === 'Benzene' || data.pumpFuelType === 'ቤንዚል' || data.pumpFuelType === 'ቤንዚን'
+      data.pumpFuelType === 'Both' || data.pumpFuelType === 'ሁለቱም'
+        ? 'Both'
+        : data.pumpFuelType === 'Benzene' || data.pumpFuelType === 'ቤንዚል' || data.pumpFuelType === 'ቤንዚን'
         ? 'Benzene'
         : 'Diesel';
 
+    let dieselLiters: number | null = null;
+    let benzeneLiters: number | null = null;
+    let totalLiters: number = 0;
+
+    if (normalizedFuelType === 'Both') {
+      dieselLiters = data.declaredDieselLiters ? Number(data.declaredDieselLiters) : 0;
+      benzeneLiters = data.declaredBenzeneLiters ? Number(data.declaredBenzeneLiters) : 0;
+      totalLiters = (dieselLiters + benzeneLiters) || Number(data.declaredFuelLiters) || 100;
+      if (dieselLiters === 0 && benzeneLiters === 0) {
+        dieselLiters = Math.round(totalLiters / 2);
+        benzeneLiters = totalLiters - dieselLiters;
+      }
+    } else if (normalizedFuelType === 'Benzene') {
+      benzeneLiters = Number(data.declaredBenzeneLiters || data.declaredFuelLiters || 80);
+      totalLiters = benzeneLiters;
+    } else {
+      dieselLiters = Number(data.declaredDieselLiters || data.declaredFuelLiters || 100);
+      totalLiters = dieselLiters;
+    }
+
     const photoUrl = req.file ? `/uploads/farmers/${req.file.filename}` : data.photoUrl || null;
     const farmerCode = await generateFarmerCode();
-    const cardSerialNumber = `BD-CARD-${new Date().getFullYear()}-${farmerCode.replace('FR-', '')}`;
+    const cardSerialNumber = `BD-CARD-${currentEthiopian().year}-${farmerCode.replace('FR-', '')}`;
     const qrToken = `QR-${farmerCode}-${crypto.randomBytes(6).toString('hex').toUpperCase()}`;
 
     const newFarmer = await prisma.farmer.create({
@@ -241,7 +270,9 @@ export const createFarmer = async (req: AuthenticatedRequest, res: Response): Pr
         photoUrl,
         subCityId: data.subCityId,
         kebeleId: data.kebeleId,
-        declaredFuelLiters: data.declaredFuelLiters,
+        declaredFuelLiters: totalLiters,
+        declaredDieselLiters: dieselLiters,
+        declaredBenzeneLiters: benzeneLiters,
         eligibilityStatus: EligibilityStatus.ELIGIBLE,
         isActive: true,
         irrigationProfile: {
@@ -253,7 +284,9 @@ export const createFarmer = async (req: AuthenticatedRequest, res: Response): Pr
             pumpHorsepower: data.pumpHorsepower || null,
             pumpModel: data.pumpModel || null,
             primaryCrops: data.primaryCrops,
-            declaredFuelLiters: data.declaredFuelLiters,
+            declaredFuelLiters: totalLiters,
+            declaredDieselLiters: dieselLiters,
+            declaredBenzeneLiters: benzeneLiters,
             irrigationSeason: data.irrigationSeason || 'Bega / Dry Season 2026',
           },
         },
@@ -463,10 +496,37 @@ export const updateFarmer = async (req: AuthenticatedRequest, res: Response): Pr
         : existing.gender;
 
       const normalizedFuelType = data.pumpFuelType
-        ? data.pumpFuelType === 'Benzene' || data.pumpFuelType === 'ቤንዚል' || data.pumpFuelType === 'ቤንዚን'
+        ? data.pumpFuelType === 'Both' || data.pumpFuelType === 'ሁለቱም'
+          ? 'Both'
+          : data.pumpFuelType === 'Benzene' || data.pumpFuelType === 'ቤንዚል' || data.pumpFuelType === 'ቤንዚን'
           ? 'Benzene'
           : 'Diesel'
         : undefined;
+
+      const effectiveFuelType = normalizedFuelType || existing.irrigationProfile?.pumpFuelType || 'Diesel';
+      let updateDieselLiters = data.declaredDieselLiters !== undefined ? (data.declaredDieselLiters ? Number(data.declaredDieselLiters) : null) : existing.declaredDieselLiters;
+      let updateBenzeneLiters = data.declaredBenzeneLiters !== undefined ? (data.declaredBenzeneLiters ? Number(data.declaredBenzeneLiters) : null) : existing.declaredBenzeneLiters;
+      let updateTotalLiters: any = data.declaredFuelLiters !== undefined ? (data.declaredFuelLiters ? Number(data.declaredFuelLiters) : null) : existing.declaredFuelLiters;
+
+      if (effectiveFuelType === 'Both') {
+        if (data.declaredDieselLiters !== undefined || data.declaredBenzeneLiters !== undefined) {
+          const d = Number(updateDieselLiters || 0);
+          const b = Number(updateBenzeneLiters || 0);
+          updateTotalLiters = (d + b) || updateTotalLiters;
+        }
+      } else if (effectiveFuelType === 'Benzene') {
+        if (data.declaredFuelLiters !== undefined || data.declaredBenzeneLiters !== undefined || normalizedFuelType === 'Benzene') {
+          updateBenzeneLiters = Number(data.declaredBenzeneLiters || data.declaredFuelLiters || existing.declaredFuelLiters || 0);
+          updateDieselLiters = null;
+          updateTotalLiters = updateBenzeneLiters;
+        }
+      } else if (effectiveFuelType === 'Diesel') {
+        if (data.declaredFuelLiters !== undefined || data.declaredDieselLiters !== undefined || normalizedFuelType === 'Diesel') {
+          updateDieselLiters = Number(data.declaredDieselLiters || data.declaredFuelLiters || existing.declaredFuelLiters || 0);
+          updateBenzeneLiters = null;
+          updateTotalLiters = updateDieselLiters;
+        }
+      }
 
       return tx.farmer.update({
         where: { id },
@@ -478,7 +538,9 @@ export const updateFarmer = async (req: AuthenticatedRequest, res: Response): Pr
           photoUrl,
           subCityId: data.subCityId || existing.subCityId,
           kebeleId: data.kebeleId || existing.kebeleId,
-          declaredFuelLiters: data.declaredFuelLiters !== undefined ? data.declaredFuelLiters : existing.declaredFuelLiters,
+          declaredFuelLiters: updateTotalLiters !== undefined ? updateTotalLiters : existing.declaredFuelLiters,
+          declaredDieselLiters: updateDieselLiters,
+          declaredBenzeneLiters: updateBenzeneLiters,
           eligibilityStatus: data.eligibilityStatus as EligibilityStatus,
           isActive: data.isActive !== undefined ? data.isActive : existing.isActive,
           suspensionReason: data.suspensionReason,
@@ -492,7 +554,9 @@ export const updateFarmer = async (req: AuthenticatedRequest, res: Response): Pr
                 pumpHorsepower: data.pumpHorsepower,
                 pumpModel: data.pumpModel,
                 primaryCrops: data.primaryCrops,
-                declaredFuelLiters: data.declaredFuelLiters,
+                declaredFuelLiters: updateTotalLiters !== undefined ? updateTotalLiters : existing.declaredFuelLiters,
+                declaredDieselLiters: updateDieselLiters,
+                declaredBenzeneLiters: updateBenzeneLiters,
                 irrigationSeason: data.irrigationSeason,
               },
               update: {
@@ -503,7 +567,9 @@ export const updateFarmer = async (req: AuthenticatedRequest, res: Response): Pr
                 pumpHorsepower: data.pumpHorsepower,
                 pumpModel: data.pumpModel,
                 primaryCrops: data.primaryCrops,
-                declaredFuelLiters: data.declaredFuelLiters,
+                declaredFuelLiters: updateTotalLiters !== undefined ? updateTotalLiters : existing.declaredFuelLiters,
+                declaredDieselLiters: updateDieselLiters,
+                declaredBenzeneLiters: updateBenzeneLiters,
                 irrigationSeason: data.irrigationSeason,
               },
             },
@@ -620,7 +686,7 @@ export const issueOrRegenerateCard = async (req: AuthenticatedRequest, res: Resp
       },
     });
 
-    const cardSerialNumber = `BD-CARD-${new Date().getFullYear()}-${farmer.farmerCode.replace('FR-', '')}-${Date.now().toString().slice(-4)}`;
+    const cardSerialNumber = `BD-CARD-${currentEthiopian().year}-${farmer.farmerCode.replace('FR-', '')}-${Date.now().toString().slice(-4)}`;
     const qrToken = `QR-${farmer.farmerCode}-${crypto.randomBytes(8).toString('hex').toUpperCase()}`;
 
     const newCard = await prisma.farmerCard.create({
@@ -674,7 +740,7 @@ export const bulkImportFarmers = async (req: AuthenticatedRequest, res: Response
     for (const item of list) {
       try {
         const farmerCode = await generateFarmerCode();
-        const cardSerialNumber = `BD-CARD-${new Date().getFullYear()}-${farmerCode.replace('FR-', '')}`;
+        const cardSerialNumber = `BD-CARD-${currentEthiopian().year}-${farmerCode.replace('FR-', '')}`;
         const qrToken = `QR-${farmerCode}-${crypto.randomBytes(6).toString('hex').toUpperCase()}`;
 
         await prisma.farmer.create({

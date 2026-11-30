@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import api from '../../services/api';
 import { AuditLog } from '../../types';
 import { Shield, Search, RefreshCw } from 'lucide-react';
+import { formatEthiopianDate } from '../../utils/ethiopianCalendar';
 
 export const AuditLogsPage: React.FC = () => {
   const [logs, setLogs] = useState<AuditLog[]>([]);
@@ -94,7 +95,7 @@ export const AuditLogsPage: React.FC = () => {
               {logs.map((log) => (
                 <tr key={log.id} className="hover:bg-gray-50/60 transition-colors">
                   <td className="p-3 text-gov-muted whitespace-nowrap font-mono text-[11px]">
-                    {new Date(log.createdAt).toLocaleString()}
+                    {formatEthiopianDate(log.createdAt, true)}
                   </td>
                   <td className="p-3 font-semibold text-gov-ink">
                     {log.user ? `${log.user.fullName} (${log.user.username})` : 'System / Anonymous'}

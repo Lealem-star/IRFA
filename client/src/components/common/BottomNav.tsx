@@ -170,15 +170,15 @@ export const BottomNav: React.FC<BottomNavProps> = ({ onOpenMore, onOpenProfile 
           </NavLink>
 
           <NavLink
-            to="/allocations"
+            to="/requests"
             className={({ isActive }) =>
               `flex flex-col items-center justify-center py-1 px-2 flex-1 rounded-lg transition-colors ${
                 isActive ? 'text-blue-400 font-bold' : 'text-[#8da2bf]'
               }`
             }
           >
-            <Layers size={19} />
-            <span className="text-[9.5px] mt-0.5">Quota</span>
+            <Send size={19} />
+            <span className="text-[9.5px] mt-0.5">Requests</span>
           </NavLink>
 
           <NavLink

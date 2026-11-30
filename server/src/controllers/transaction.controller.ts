@@ -4,6 +4,7 @@ import { AuthenticatedRequest } from '../types/auth.js';
 import { dispenseFuelSchema } from '../validators/dispense.validator.js';
 import { logAudit } from '../middleware/audit.js';
 import { AuthStatus, TransactionStatus, AssignmentStatus, AllocationStatus } from '@prisma/client';
+import { gregorianToEthiopian } from '../utils/ethiopianCalendar.js';
 
 export const dispenseFuel = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   try {
@@ -174,8 +175,8 @@ export const dispenseFuel = async (req: AuthenticatedRequest, res: Response): Pr
       where: {
         farmerId: auth.farmerId,
         fuelTypeId: auth.fuelTypeId,
-        month: auth.validFrom.getMonth() + 1,
-        year: auth.validFrom.getFullYear(),
+        month: gregorianToEthiopian(auth.validFrom).month,
+        year: gregorianToEthiopian(auth.validFrom).year,
       },
     });
 

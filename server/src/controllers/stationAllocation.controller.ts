@@ -555,3 +555,254 @@ export const deleteAllocation = async (req: AuthenticatedRequest, res: Response)
     res.status(500).json({ success: false, message: 'Failed to remove allocation', error });
   }
 };
+
+/**
+ * Assign or reassign a designated fuel station to a Sub-City.
+ * Enforces one active designated station per Sub-City by revoking previous active assignments.
+ */
+export const assignSubCityStation = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+  try {
+    const data = createStationAllocationSchema.parse(req.body);
+
+    const station = await prisma.fuelStation.findUnique({
+      where: { id: data.fuelStationId },
+    });
+
+    if (!station) {
+      res.status(404).json({ success: false, message: 'Fuel station not found' });
+      return;
+    }
+
+    if (!station.isActive) {
+      res.status(400).json({
+        success: false,
+        code: 'STATION_INACTIVE',
+        message: `Cannot assign inactive fuel station '${station.name}'. Activate station first.`,
+      });
+      return;
+    }
+
+    const subCity = await prisma.subCity.findUnique({
+      where: { id: data.subCityId },
+    });
+
+    if (!subCity) {
+      res.status(404).json({ success: false, message: 'Sub-City not found' });
+      return;
+    }
+
+    const result = await prisma.$transaction(
+      async (tx) => {
+        // 1. Deactivate / revoke any existing active assignments for this subCity
+        await tx.stationSubCityAssignment.updateMany({
+          where: {
+            subCityId: subCity.id,
+            status: AssignmentStatus.ACTIVE,
+            fuelStationId: { not: station.id },
+          },
+          data: {
+            status: AssignmentStatus.REVOKED,
+            notes: `Revoked due to reassignment to ${station.name}`,
+          },
+        });
+
+        // 2. Check if assignment for this station & subcity already exists
+        const existing = await tx.stationSubCityAssignment.findUnique({
+          where: {
+            subCityId_fuelStationId: {
+              subCityId: subCity.id,
+              fuelStationId: station.id,
+            },
+          },
+        });
+
+        let assignment;
+        if (existing) {
+          assignment = await tx.stationSubCityAssignment.update({
+            where: { id: existing.id },
+            data: {
+              status: AssignmentStatus.ACTIVE,
+              assignedById: req.user!.userId,
+              assignedAt: new Date(),
+              notes: data.notes || `Designated station for ${subCity.name}`,
+            },
+            include: { fuelStation: true, subCity: true },
+          });
+        } else {
+          assignment = await tx.stationSubCityAssignment.create({
+            data: {
+              fuelStationId: station.id,
+              subCityId: subCity.id,
+              assignedById: req.user!.userId,
+              status: AssignmentStatus.ACTIVE,
+              notes: data.notes || `Designated station for ${subCity.name}`,
+            },
+            include: { fuelStation: true, subCity: true },
+          });
+        }
+
+        await logAudit({
+          userId: req.user!.userId,
+          action: 'ASSIGN_SUBCITY_STATION',
+          entityType: 'StationSubCityAssignment',
+          entityId: assignment.id,
+          details: {
+            subCityId: subCity.id,
+            subCityName: subCity.name,
+            stationId: station.id,
+            stationName: station.name,
+            stationCode: station.code,
+            notes: data.notes || null,
+          },
+          ipAddress: req.ip,
+          tx,
+        });
+
+        return assignment;
+      },
+      TX_OPTIONS
+    );
+
+    res.json({
+      success: true,
+      message: `Station '${station.name}' successfully designated for Sub-City '${subCity.name}'.`,
+      allocation: result,
+      data: result,
+    });
+  } catch (error: any) {
+    if (error.name === 'ZodError') {
+      res.status(400).json({ success: false, message: error.errors[0]?.message || 'Invalid input' });
+      return;
+    }
+    console.error('Failed to assign sub-city station:', error);
+    res.status(500).json({ success: false, message: 'Failed to assign sub-city station', error });
+  }
+};
+
+/**
+ * Get the full administrative hierarchy for Station Assignment page.
+ * Returns ALL Sub-Cities → Kebeles → Farmers (not just those with monthly quotas).
+ * Also includes each Sub-City's designated fuel station.
+ */
+export const getStationAssignmentOverview = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+  try {
+    const [subCities, stations] = await Promise.all([
+      prisma.subCity.findMany({
+        include: {
+          stationAssignments: {
+            where: { status: AssignmentStatus.ACTIVE },
+            include: {
+              fuelStation: {
+                select: {
+                  id: true, code: true, name: true, nameAmharic: true,
+                  company: true, location: true, isActive: true,
+                },
+              },
+            },
+            take: 1,
+            orderBy: { assignedAt: 'desc' },
+          },
+          kebeles: {
+            orderBy: { name: 'asc' },
+            include: {
+              farmers: {
+                where: { isActive: true },
+                select: {
+                  id: true,
+                  farmerCode: true,
+                  fullName: true,
+                  phone: true,
+                  declaredFuelLiters: true,
+                  declaredDieselLiters: true,
+                  declaredBenzeneLiters: true,
+                  eligibilityStatus: true,
+                  irrigationProfile: {
+                    select: {
+                      pumpFuelType: true,
+                      landSizeHectares: true,
+                      declaredFuelLiters: true,
+                      declaredDieselLiters: true,
+                      declaredBenzeneLiters: true,
+                    },
+                  },
+                },
+                orderBy: { fullName: 'asc' },
+              },
+            },
+          },
+        },
+        orderBy: { name: 'asc' },
+      }),
+      prisma.fuelStation.findMany({
+        where: { isActive: true },
+        select: { id: true, code: true, name: true, nameAmharic: true, location: true, company: true, isActive: true, phone: true },
+        orderBy: { code: 'asc' },
+      }),
+    ]);
+
+    // Shape the data for the frontend hierarchy
+    const shaped = subCities.map((sc) => {
+      const activeAssignment = sc.stationAssignments[0];
+      const kebeles = sc.kebeles.map((kb) => {
+        const farmers = kb.farmers.map((f) => {
+          const fuelType = f.irrigationProfile?.pumpFuelType || 'Diesel';
+          const dieselL = Number(f.declaredDieselLiters || f.irrigationProfile?.declaredDieselLiters || 0);
+          const benzeneL = Number(f.declaredBenzeneLiters || f.irrigationProfile?.declaredBenzeneLiters || 0);
+          const totalL = Number(f.declaredFuelLiters || f.irrigationProfile?.declaredFuelLiters || 0) || (dieselL + benzeneL);
+          return {
+            id: f.id,
+            farmerId: f.id,
+            farmerCode: f.farmerCode,
+            fullName: f.fullName,
+            phone: f.phone,
+            fuelTypeName: fuelType,
+            monthlyQuota: totalL,
+            dieselLiters: dieselL,
+            benzeneLiters: benzeneL,
+            eligibilityStatus: f.eligibilityStatus,
+          };
+        });
+
+        const kbDiesel = farmers.reduce((s, f) => s + f.dieselLiters, 0);
+        const kbBenzene = farmers.reduce((s, f) => s + f.benzeneLiters, 0);
+
+        return {
+          id: kb.id,
+          name: kb.name,
+          code: kb.code,
+          totalFarmers: farmers.length,
+          dieselLiters: kbDiesel,
+          benzeneLiters: kbBenzene,
+          totalLiters: kbDiesel + kbBenzene,
+          farmers,
+        };
+      });
+
+      const scDiesel = kebeles.reduce((s, k) => s + k.dieselLiters, 0);
+      const scBenzene = kebeles.reduce((s, k) => s + k.benzeneLiters, 0);
+      const scFarmers = kebeles.reduce((s, k) => s + k.totalFarmers, 0);
+
+      return {
+        id: sc.id,
+        name: sc.name,
+        nameAmharic: sc.nameAmharic,
+        code: sc.code,
+        totalFarmers: scFarmers,
+        dieselLiters: scDiesel,
+        benzeneLiters: scBenzene,
+        totalLiters: scDiesel + scBenzene,
+        station: activeAssignment?.fuelStation || null,
+        kebeles,
+      };
+    });
+
+    res.json({
+      success: true,
+      subCities: shaped,
+      stations,
+    });
+  } catch (error: any) {
+    console.error('Failed to get station assignment overview:', error);
+    res.status(500).json({ success: false, message: 'Failed to load station assignment overview', error: error.message });
+  }
+};

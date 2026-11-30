@@ -1,6 +1,7 @@
 import React from 'react';
 import { Farmer } from '../../types';
 import { FarmerDigitalIdCard } from './FarmerDigitalIdCard';
+import { formatEthiopianDate } from '../../utils/ethiopianCalendar';
 
 interface A4BatchCardSheetProps {
   farmers: Farmer[];
@@ -18,7 +19,7 @@ export const A4BatchCardSheet: React.FC<A4BatchCardSheetProps> = ({
       {/* Cut guide header for print preview only */}
       <div className="hidden print:block text-[8pt] font-mono text-gray-500 pb-[3mm] border-b border-gray-300 mb-[4mm]">
         <span>Digital Fuel Coupon System · Bahir Dar City Administration Office of Agriculture (A4 Cut Sheet)</span>
-        <span className="float-right">{new Date().toLocaleDateString()}</span>
+        <span className="float-right">{formatEthiopianDate(new Date())}</span>
       </div>
 
       {/* 2-Column Grid of 85.60 mm x 53.98 mm Cards */}

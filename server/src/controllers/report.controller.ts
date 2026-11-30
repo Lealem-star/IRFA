@@ -2,12 +2,15 @@ import { Response } from 'express';
 import prisma from '../config/db.js';
 import { AuthenticatedRequest } from '../types/auth.js';
 import { EligibilityStatus, RequestStatus, VerificationResult, ShortageStatus } from '@prisma/client';
+import { buildXlsx } from '../utils/excel.js';
+import { currentEthiopian, formatEthiopianDate, formatPeriod } from '../utils/ethiopianCalendar.js';
 
 export const getReportsOverview = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   try {
     const { periodMonth, periodYear } = req.query;
-    const month = periodMonth ? parseInt(periodMonth as string) : new Date().getMonth() + 1;
-    const year = periodYear ? parseInt(periodYear as string) : new Date().getFullYear();
+    const today = currentEthiopian();
+    const month = periodMonth ? parseInt(periodMonth as string) : today.month;
+    const year = periodYear ? parseInt(periodYear as string) : today.year;
 
     // 1. Allocation vs Consumption by Fuel Type
     const fuelTypes = await prisma.fuelType.findMany({ where: { isActive: true } });
@@ -76,11 +79,49 @@ export const getReportsOverview = async (req: AuthenticatedRequest, res: Respons
       take: 20,
     });
 
+    // 5. Unconsumed Fuel by Sub-City (Strictly No Carryover)
+    const subCities = await prisma.subCity.findMany({
+      include: {
+        farmers: { select: { id: true } },
+      },
+    });
+
+    const unconsumedBySubCity = await Promise.all(
+      subCities.map(async (sc) => {
+        const farmerIds = sc.farmers.map((f) => f.id);
+        const allocations = await prisma.monthlyAllocation.findMany({
+          where: {
+            farmerId: { in: farmerIds },
+            month,
+            year,
+          },
+        });
+        const allocated = allocations.reduce((acc, a) => acc + Number(a.allocatedLiters), 0);
+        const used = allocations.reduce((acc, a) => acc + Number(a.usedLiters), 0);
+        const unconsumed = allocations.reduce((acc, a) => acc + Number(a.remainingLiters), 0);
+
+        return {
+          subCityId: sc.id,
+          subCityName: sc.name,
+          subCityCode: sc.code,
+          allocatedLiters: allocated,
+          consumedLiters: used,
+          unconsumedLiters: unconsumed,
+          carryoverLiters: 0, // Zero carryover policy
+        };
+      })
+    );
+
     res.json({
       success: true,
       period: { month, year },
       fuelSummary,
       stationSummary,
+      unconsumedReport: {
+        policy: 'ZERO_CARRYOVER',
+        policyNote: 'Unconsumed fuel quotas expire at the end of each calendar month. Zero rollover is permitted into subsequent allocations.',
+        subCityBreakdown: unconsumedBySubCity.filter((s) => s.allocatedLiters > 0),
+      },
       farmerStats: {
         eligible: eligibleCount,
         underReview: underReviewCount,
@@ -365,21 +406,13 @@ export const getStationReport = async (req: AuthenticatedRequest, res: Response)
  * SEC-05: CSV Formula Injection Protection
  * Neutralizes formula triggers (=, +, -, @, \t, \r) and escapes quotes per RFC 4180.
  */
-export const sanitizeCsvCell = (val: any): string => {
-  if (val === null || val === undefined) {
-    return '""';
-  }
-  if (typeof val === 'number') {
-    return Number.isFinite(val) ? String(val) : '0';
-  }
-  if (typeof val === 'boolean') {
-    return val ? 'YES' : 'NO';
-  }
+export const sanitizeCsvCell = (val: any): string | number => {
+  if (val === null || val === undefined) return '';
+  if (typeof val === 'number') return Number.isFinite(val) ? val : 0;
+  if (typeof val === 'boolean') return val ? 'YES' : 'NO';
   const str = String(val);
-  // Check if raw string or trimmed string begins with formula trigger or tab/carriage return
   const isFormula = /^[=+\-@\t\r]/.test(str) || /^[=+\-@]/.test(str.trimStart());
-  const safeStr = isFormula ? `'${str}` : str;
-  return `"${safeStr.replace(/"/g, '""')}"`;
+  return isFormula ? `'${str}` : str;
 };
 
 export const exportReportCsv = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
@@ -407,11 +440,12 @@ export const exportReportCsv = async (req: AuthenticatedRequest, res: Response):
       }
     }
 
-    const month = periodMonth ? parseInt(periodMonth as string) : new Date().getMonth() + 1;
-    const year = periodYear ? parseInt(periodYear as string) : new Date().getFullYear();
+    const today = currentEthiopian();
+    const month = periodMonth ? parseInt(periodMonth as string) : today.month;
+    const year = periodYear ? parseInt(periodYear as string) : today.year;
 
-    let csvContent = '';
-    let fileName = `irfa_report_${type}_${month}_${year}.csv`;
+    let sheetRows: (string | number)[][] = [];
+    const fileName = `irfa_report_${type}_${month}_${year}.xlsx`;
 
     if (type === 'agriculture') {
       const farmers = await prisma.farmer.findMany({
@@ -428,7 +462,7 @@ export const exportReportCsv = async (req: AuthenticatedRequest, res: Response):
         sanitizeCsvCell(f.eligibilityStatus),
         sanitizeCsvCell(f.isActive),
       ]);
-      csvContent = [headers.join(','), ...rows.map((r) => r.join(','))].join('\r\n');
+      sheetRows = [headers, ...rows];
     } else if (type === 'trade') {
       const stations = await prisma.fuelStation.findMany({
         include: {
@@ -455,7 +489,7 @@ export const exportReportCsv = async (req: AuthenticatedRequest, res: Response):
           sanitizeCsvCell(revenue),
         ];
       });
-      csvContent = [headers.join(','), ...rows.map((r) => r.join(','))].join('\r\n');
+      sheetRows = [headers, ...rows];
     } else if (type === 'station') {
       let targetStationId: string | undefined;
       if (user.role === 'STATION_ADMIN') {
@@ -464,7 +498,7 @@ export const exportReportCsv = async (req: AuthenticatedRequest, res: Response):
         targetStationId = String(stationId);
       }
       if (!targetStationId) {
-        res.status(400).json({ success: false, message: 'Station ID required for station CSV export' });
+        res.status(400).json({ success: false, message: 'Station ID required for station Excel export' });
         return;
       }
       const transactions = await prisma.fuelTransaction.findMany({
@@ -486,10 +520,10 @@ export const exportReportCsv = async (req: AuthenticatedRequest, res: Response):
         sanitizeCsvCell(Number(t.quantityLiters)),
         sanitizeCsvCell(Number(t.pricePerLiter)),
         sanitizeCsvCell(Number(t.totalAmount)),
-        sanitizeCsvCell(t.transactionDate.toISOString()),
+        formatEthiopianDate(t.transactionDate, true),
         sanitizeCsvCell(t.status),
       ]);
-      csvContent = [headers.join(','), ...rows.map((r) => r.join(','))].join('\r\n');
+      sheetRows = [headers, ...rows];
     } else {
       // Default: overview
       const stations = await prisma.fuelStation.findMany({
@@ -510,14 +544,438 @@ export const exportReportCsv = async (req: AuthenticatedRequest, res: Response):
         sanitizeCsvCell(st.transactions.reduce((acc, t) => acc + Number(t.quantityLiters), 0)),
         sanitizeCsvCell(st.transactions.reduce((acc, t) => acc + Number(t.totalAmount), 0)),
       ]);
-      csvContent = [headers.join(','), ...rows.map((r) => r.join(','))].join('\r\n');
+      sheetRows = [headers, ...rows];
     }
 
-    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    const workbook = buildXlsx('Report', sheetRows);
+    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
-    res.status(200).send(csvContent);
+    res.status(200).send(workbook);
   } catch (error: any) {
     console.error('Error in exportReportCsv:', error);
-    res.status(500).json({ success: false, message: 'Failed to export CSV report', error: error.message });
+    res.status(500).json({ success: false, message: 'Failed to export Excel report', error: error.message });
+  }
+};
+
+/**
+ * Monthly Fuel Performance Report:
+ * Aggregates requested liters, dispensed liters, remaining unused liters,
+ * and collection status (completed, partial, not collected) across months.
+ */
+export const getMonthlyPerformanceReport = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+  try {
+    const { year } = req.query;
+    const targetYear = year ? parseInt(year as string) : currentEthiopian().year;
+
+    const requests = await prisma.fuelRequest.findMany({
+      where: {
+        periodYear: targetYear,
+        status: { in: [RequestStatus.APPROVED, RequestStatus.PARTIALLY_APPROVED, RequestStatus.SUBMITTED, RequestStatus.UNDER_REVIEW] },
+      },
+      include: {
+        items: {
+          include: {
+            farmer: {
+              include: {
+                subCity: true,
+                kebele: { include: { subCity: true } },
+              },
+            },
+            fuelType: true,
+            authorization: {
+              include: {
+                assignments: { include: { fuelStation: true } },
+                transactions: true,
+              },
+            },
+          },
+        },
+      },
+      orderBy: [{ periodMonth: 'desc' }],
+    });
+
+    const allocations = await prisma.monthlyAllocation.findMany({
+      where: { year: targetYear },
+      include: {
+        farmer: {
+          include: {
+            subCity: true,
+            kebele: { include: { subCity: true } },
+          },
+        },
+        fuelType: true,
+      },
+    });
+
+    const monthsSet = new Set<number>();
+    requests.forEach((r) => monthsSet.add(r.periodMonth));
+    allocations.forEach((a) => monthsSet.add(a.month));
+
+    if (monthsSet.size === 0) {
+      monthsSet.add(currentEthiopian().month);
+    }
+
+    const sortedMonths = Array.from(monthsSet).sort((a, b) => b - a);
+
+    const monthlySummaries = sortedMonths.map((m) => {
+      const monthRequests = requests.filter((r) => r.periodMonth === m);
+      const monthAllocations = allocations.filter((a) => a.month === m);
+
+      const farmerMap = new Map<
+        string,
+        {
+          farmerId: string;
+          fullName: string;
+          farmerCode: string;
+          requestedLiters: number;
+          authorizedLiters: number;
+          dispensedLiters: number;
+          remainingLiters: number;
+        }
+      >();
+
+      monthRequests.forEach((r) => {
+        r.items.forEach((it) => {
+          const fid = it.farmerId;
+          const reqLit = Number(it.requestedLiters);
+          const authLit = Number(it.approvedLiters || (it.authorization ? it.authorization.authorizedLiters : 0));
+          const dispLit = it.authorization ? Number(it.authorization.consumedLiters) : 0;
+
+          if (!farmerMap.has(fid)) {
+            farmerMap.set(fid, {
+              farmerId: fid,
+              fullName: it.farmer.fullName,
+              farmerCode: it.farmer.farmerCode,
+              requestedLiters: reqLit,
+              authorizedLiters: authLit,
+              dispensedLiters: dispLit,
+              remainingLiters: Math.max(0, (authLit > 0 ? authLit : reqLit) - dispLit),
+            });
+          } else {
+            const cur = farmerMap.get(fid)!;
+            cur.requestedLiters += reqLit;
+            cur.authorizedLiters += authLit;
+            cur.dispensedLiters += dispLit;
+            cur.remainingLiters = Math.max(0, (cur.authorizedLiters > 0 ? cur.authorizedLiters : cur.requestedLiters) - cur.dispensedLiters);
+          }
+        });
+      });
+
+      monthAllocations.forEach((a) => {
+        const fid = a.farmerId;
+        const allocLit = Number(a.allocatedLiters);
+        const usedLit = Number(a.usedLiters);
+        const remLit = Number(a.remainingLiters);
+        if (!farmerMap.has(fid)) {
+          farmerMap.set(fid, {
+            farmerId: fid,
+            fullName: a.farmer.fullName,
+            farmerCode: a.farmer.farmerCode,
+            requestedLiters: allocLit,
+            authorizedLiters: allocLit,
+            dispensedLiters: usedLit,
+            remainingLiters: remLit,
+          });
+        }
+      });
+
+      const totalFarmers = farmerMap.size;
+      let requestedLiters = 0;
+      let dispensedLiters = 0;
+      let remainingLiters = 0;
+      let completedFarmers = 0;
+      let partialFarmers = 0;
+      let notCollectedFarmers = 0;
+
+      farmerMap.forEach((f) => {
+        requestedLiters += f.requestedLiters;
+        dispensedLiters += f.dispensedLiters;
+        remainingLiters += f.remainingLiters;
+
+        const effectiveAuth = f.authorizedLiters > 0 ? f.authorizedLiters : f.requestedLiters;
+        if (f.dispensedLiters >= effectiveAuth && effectiveAuth > 0) {
+          completedFarmers++;
+        } else if (f.dispensedLiters > 0) {
+          partialFarmers++;
+        } else {
+          notCollectedFarmers++;
+        }
+      });
+
+      return {
+        month: m,
+        year: targetYear,
+        monthLabel: formatPeriod(m, targetYear),
+        totalFarmers,
+        requestedLiters: Math.round(requestedLiters * 100) / 100,
+        dispensedLiters: Math.round(dispensedLiters * 100) / 100,
+        remainingLiters: Math.round(remainingLiters * 100) / 100,
+        completionRate: totalFarmers > 0 ? Math.round((completedFarmers / totalFarmers) * 100) : 0,
+        dispensedRate: requestedLiters > 0 ? Math.round((dispensedLiters / requestedLiters) * 100) : 0,
+        completedFarmers,
+        partialFarmers,
+        notCollectedFarmers,
+        carryoverPolicy: 'ZERO_CARRYOVER',
+        carryoverLiters: 0,
+        policyNote: 'Unused fuel expires at the end of the Ethiopian month; strict zero carryover.',
+      };
+    });
+
+    res.json({
+      success: true,
+      year: targetYear,
+      data: monthlySummaries,
+    });
+  } catch (error: any) {
+    console.error('Error in getMonthlyPerformanceReport:', error);
+    res.status(500).json({ success: false, message: 'Failed to generate monthly performance report', error: error?.message || error });
+  }
+};
+
+/**
+ * Monthly Performance Drilldown:
+ * Detailed administrative hierarchy (Sub-city -> Kebele) and individual farmer collection roster.
+ */
+export const getMonthlyPerformanceDrilldown = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+  try {
+    const year = parseInt(req.params.year);
+    const month = parseInt(req.params.month);
+
+    if (!year || !month || month < 1 || month > 13) {
+      res.status(400).json({ success: false, message: 'Invalid year or month parameters' });
+      return;
+    }
+
+    const requests = await prisma.fuelRequest.findMany({
+      where: {
+        periodYear: year,
+        periodMonth: month,
+        status: { in: [RequestStatus.APPROVED, RequestStatus.PARTIALLY_APPROVED, RequestStatus.SUBMITTED, RequestStatus.UNDER_REVIEW] },
+      },
+      include: {
+        items: {
+          include: {
+            farmer: {
+              include: {
+                subCity: true,
+                kebele: { include: { subCity: true } },
+                irrigationProfile: true,
+              },
+            },
+            fuelType: true,
+            authorization: {
+              include: {
+                assignments: {
+                  include: { fuelStation: true },
+                },
+                transactions: {
+                  include: { fuelStation: true },
+                },
+              },
+            },
+          },
+        },
+      },
+    });
+
+    const allocations = await prisma.monthlyAllocation.findMany({
+      where: { year, month },
+      include: {
+        farmer: {
+          include: {
+            subCity: true,
+            kebele: { include: { subCity: true } },
+            irrigationProfile: true,
+          },
+        },
+        fuelType: true,
+      },
+    });
+
+    const subCityAssignments = await prisma.stationSubCityAssignment.findMany({
+      where: { status: 'ACTIVE' },
+      include: { fuelStation: true },
+    });
+    const scStationMap = new Map<string, any>();
+    subCityAssignments.forEach((a) => scStationMap.set(a.subCityId, a.fuelStation));
+
+    const farmerEntries: any[] = [];
+    const seenFarmerIds = new Set<string>();
+
+    for (const reqItem of requests) {
+      for (const item of reqItem.items) {
+        if (seenFarmerIds.has(item.farmerId)) continue;
+        seenFarmerIds.add(item.farmerId);
+
+        const sc = item.farmer.subCity || item.farmer.kebele?.subCity;
+        const kb = item.farmer.kebele;
+        const reqLit = Number(item.requestedLiters);
+        const authLit = Number(item.approvedLiters || (item.authorization ? item.authorization.authorizedLiters : reqLit));
+        const dispLit = item.authorization ? Number(item.authorization.consumedLiters) : 0;
+        const remLit = Math.max(0, authLit - dispLit);
+
+        let collectionStatus: 'COMPLETED' | 'PARTIAL' | 'NOT_COLLECTED' = 'NOT_COLLECTED';
+        if (dispLit >= authLit && authLit > 0) {
+          collectionStatus = 'COMPLETED';
+        } else if (dispLit > 0) {
+          collectionStatus = 'PARTIAL';
+        }
+
+        const assignedStation =
+          item.authorization?.assignments[0]?.fuelStation ||
+          (sc ? scStationMap.get(sc.id) : null) || { name: 'Assigned Station', code: 'BD-ST' };
+
+        farmerEntries.push({
+          farmerId: item.farmer.id,
+          farmerCode: item.farmer.farmerCode,
+          fullName: item.farmer.fullName,
+          phone: item.farmer.phone,
+          subCityId: sc?.id || 'unknown',
+          subCityName: sc?.name || 'Unknown Sub-City',
+          kebeleId: kb?.id || 'unknown',
+          kebeleName: kb?.name || 'Unknown Kebele',
+          fuelTypeId: item.fuelTypeId,
+          fuelTypeName: item.fuelType.name,
+          fuelTypeCode: item.fuelType.code,
+          pumpFuelType: item.farmer.irrigationProfile?.pumpFuelType || item.fuelType.name,
+          requestedLiters: reqLit,
+          authorizedLiters: authLit,
+          dispensedLiters: dispLit,
+          remainingLiters: remLit,
+          collectionStatus,
+          stationName: assignedStation.name,
+          stationCode: assignedStation.code,
+        });
+      }
+    }
+
+    for (const alloc of allocations) {
+      if (seenFarmerIds.has(alloc.farmerId)) continue;
+      seenFarmerIds.add(alloc.farmerId);
+
+      const sc = alloc.farmer.subCity || alloc.farmer.kebele?.subCity;
+      const kb = alloc.farmer.kebele;
+      const allocLit = Number(alloc.allocatedLiters);
+      const usedLit = Number(alloc.usedLiters);
+      const remLit = Number(alloc.remainingLiters);
+
+      let collectionStatus: 'COMPLETED' | 'PARTIAL' | 'NOT_COLLECTED' = 'NOT_COLLECTED';
+      if (usedLit >= allocLit && allocLit > 0) {
+        collectionStatus = 'COMPLETED';
+      } else if (usedLit > 0) {
+        collectionStatus = 'PARTIAL';
+      }
+
+      const assignedStation = (sc ? scStationMap.get(sc.id) : null) || { name: 'Assigned Station', code: 'BD-ST' };
+
+      farmerEntries.push({
+        farmerId: alloc.farmer.id,
+        farmerCode: alloc.farmer.farmerCode,
+        fullName: alloc.farmer.fullName,
+        phone: alloc.farmer.phone,
+        subCityId: sc?.id || 'unknown',
+        subCityName: sc?.name || 'Unknown Sub-City',
+        kebeleId: kb?.id || 'unknown',
+        kebeleName: kb?.name || 'Unknown Kebele',
+        fuelTypeId: alloc.fuelTypeId,
+        fuelTypeName: alloc.fuelType.name,
+        fuelTypeCode: alloc.fuelType.code,
+        pumpFuelType: alloc.farmer.irrigationProfile?.pumpFuelType || alloc.fuelType.name,
+        requestedLiters: allocLit,
+        authorizedLiters: allocLit,
+        dispensedLiters: usedLit,
+        remainingLiters: remLit,
+        collectionStatus,
+        stationName: assignedStation.name,
+        stationCode: assignedStation.code,
+      });
+    }
+
+    const subCityAggs: Record<string, any> = {};
+    for (const f of farmerEntries) {
+      if (!subCityAggs[f.subCityId]) {
+        subCityAggs[f.subCityId] = {
+          subCityId: f.subCityId,
+          subCityName: f.subCityName,
+          totalFarmers: 0,
+          requestedLiters: 0,
+          dispensedLiters: 0,
+          remainingLiters: 0,
+          completedFarmers: 0,
+          partialFarmers: 0,
+          notCollectedFarmers: 0,
+          kebeles: {} as Record<string, any>,
+        };
+      }
+      const scObj = subCityAggs[f.subCityId];
+      scObj.totalFarmers++;
+      scObj.requestedLiters += f.requestedLiters;
+      scObj.dispensedLiters += f.dispensedLiters;
+      scObj.remainingLiters += f.remainingLiters;
+      if (f.collectionStatus === 'COMPLETED') scObj.completedFarmers++;
+      else if (f.collectionStatus === 'PARTIAL') scObj.partialFarmers++;
+      else scObj.notCollectedFarmers++;
+
+      if (!scObj.kebeles[f.kebeleId]) {
+        scObj.kebeles[f.kebeleId] = {
+          kebeleId: f.kebeleId,
+          kebeleName: f.kebeleName,
+          totalFarmers: 0,
+          requestedLiters: 0,
+          dispensedLiters: 0,
+          remainingLiters: 0,
+          completedFarmers: 0,
+          partialFarmers: 0,
+          notCollectedFarmers: 0,
+        };
+      }
+      const kbObj = scObj.kebeles[f.kebeleId];
+      kbObj.totalFarmers++;
+      kbObj.requestedLiters += f.requestedLiters;
+      kbObj.dispensedLiters += f.dispensedLiters;
+      kbObj.remainingLiters += f.remainingLiters;
+      if (f.collectionStatus === 'COMPLETED') kbObj.completedFarmers++;
+      else if (f.collectionStatus === 'PARTIAL') kbObj.partialFarmers++;
+      else kbObj.notCollectedFarmers++;
+    }
+
+    const subCityList = Object.values(subCityAggs).map((sc: any) => ({
+      ...sc,
+      kebeles: Object.values(sc.kebeles),
+    }));
+
+    const totalFarmers = farmerEntries.length;
+    const requestedLiters = farmerEntries.reduce((acc, f) => acc + f.requestedLiters, 0);
+    const dispensedLiters = farmerEntries.reduce((acc, f) => acc + f.dispensedLiters, 0);
+    const remainingLiters = farmerEntries.reduce((acc, f) => acc + f.remainingLiters, 0);
+    const completedFarmers = farmerEntries.filter((f) => f.collectionStatus === 'COMPLETED').length;
+    const partialFarmers = farmerEntries.filter((f) => f.collectionStatus === 'PARTIAL').length;
+    const notCollectedFarmers = farmerEntries.filter((f) => f.collectionStatus === 'NOT_COLLECTED').length;
+
+    res.json({
+      success: true,
+      period: {
+        year,
+        month,
+        monthLabel: formatPeriod(month, year),
+      },
+      summary: {
+        totalFarmers,
+        requestedLiters: Math.round(requestedLiters * 100) / 100,
+        dispensedLiters: Math.round(dispensedLiters * 100) / 100,
+        remainingLiters: Math.round(remainingLiters * 100) / 100,
+        completionRate: totalFarmers > 0 ? Math.round((completedFarmers / totalFarmers) * 100) : 0,
+        completedFarmers,
+        partialFarmers,
+        notCollectedFarmers,
+        carryoverPolicy: 'ZERO_CARRYOVER',
+        carryoverLiters: 0,
+      },
+      subCities: subCityList,
+      farmers: farmerEntries,
+    });
+  } catch (error: any) {
+    console.error('Error in getMonthlyPerformanceDrilldown:', error);
+    res.status(500).json({ success: false, message: 'Failed to retrieve monthly performance drilldown', error: error?.message || error });
   }
 };

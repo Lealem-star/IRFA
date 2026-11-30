@@ -3,6 +3,7 @@ import prisma from '../config/db.js';
 import { AuthenticatedRequest } from '../types/auth.js';
 import { verifyQrSchema } from '../validators/dispense.validator.js';
 import { VerificationResult, AuthStatus, CardStatus, EligibilityStatus, AssignmentStatus, AllocationStatus } from '@prisma/client';
+import { gregorianToEthiopian } from '../utils/ethiopianCalendar.js';
 
 export const verifyFarmerForDispensing = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   try {
@@ -253,8 +254,9 @@ export const verifyFarmerForDispensing = async (req: AuthenticatedRequest, res: 
     }
 
     // Check applicable monthly allocation quota if one exists
-    const authMonth = authorization.validFrom.getMonth() + 1;
-    const authYear = authorization.validFrom.getFullYear();
+    const authPeriod = gregorianToEthiopian(authorization.validFrom);
+    const authMonth = authPeriod.month;
+    const authYear = authPeriod.year;
     const monthlyAlloc = await prisma.monthlyAllocation.findFirst({
       where: {
         farmerId: farmer.id,

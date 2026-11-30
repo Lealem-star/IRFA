@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
 import { StatCard } from '../components/common/StatCard';
 import { StatusBadge } from '../components/common/StatusBadge';
+import { formatPeriod, currentEthiopian } from '../utils/ethiopianCalendar';
 import {
   Users,
   CheckCircle2,
@@ -16,11 +17,14 @@ import {
   ShieldCheck,
   RefreshCw,
   ArrowRight,
+  UserCheck,
+  FileText,
 } from 'lucide-react';
 
 export const DashboardPage: React.FC = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const currentPeriod = currentEthiopian();
 
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -95,8 +99,8 @@ export const DashboardPage: React.FC = () => {
               {user?.role === 'AGRICULTURE_OFFICE'
                 ? 'Manage irrigation farmers, monthly fuel allocations and office requests'
                 : user?.role === 'TRADE_OFFICE'
-                ? 'Authorize fuel quotas, assign stations and monitor regional distribution'
-                : 'System health, user access control and technical audit trail'}
+                  ? 'Authorize fuel quotas, assign stations and monitor regional distribution'
+                  : 'System health, user access control and technical audit trail'}
             </p>
           )}
         </div>
@@ -208,7 +212,7 @@ export const DashboardPage: React.FC = () => {
                     <tr key={req.id} className="hover:bg-gray-50/60 transition-colors">
                       <td className="p-3 font-semibold text-gov-ink">{req.requestNumber}</td>
                       <td className="p-3 text-gov-muted">
-                        Month {req.periodMonth}, {req.periodYear}
+                        {formatPeriod(req.periodMonth, req.periodYear)}
                       </td>
                       <td className="p-3 font-medium">{req.totalFarmersCount}</td>
                       <td className="p-3 font-bold text-gov-ink">
@@ -287,107 +291,178 @@ export const DashboardPage: React.FC = () => {
 
       {/* ROLE 2: TRADE OFFICE DASHBOARD */}
       {user?.role === 'TRADE_OFFICE' && (
-        <div className="grid grid-cols-1 lg:grid-cols-[1.5fr_1fr] gap-4">
-          <div className="bg-white border border-gov-line rounded-[13px] overflow-hidden shadow-sm">
-            <div className="p-[16px_18px] border-b border-gov-line flex justify-between items-center">
-              <h3 className="text-sm font-bold text-gov-ink m-0">Requests Awaiting Review</h3>
-              <button
-                onClick={() => navigate('/trade/requests')}
-                className="text-xs text-gov-blue hover:underline font-semibold"
-              >
-                Review Queue →
-              </button>
-            </div>
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead>
-                  <tr className="border-b border-gov-line bg-gray-50/50">
-                    <th className="p-3 text-[10px] font-bold text-gov-muted uppercase tracking-wider">
-                      Request
-                    </th>
-                    <th className="p-3 text-[10px] font-bold text-gov-muted uppercase tracking-wider">
-                      From
-                    </th>
-                    <th className="p-3 text-[10px] font-bold text-gov-muted uppercase tracking-wider">
-                      Farmers
-                    </th>
-                    <th className="p-3 text-[10px] font-bold text-gov-muted uppercase tracking-wider">
-                      Volume
-                    </th>
-                    <th className="p-3 text-[10px] font-bold text-gov-muted uppercase tracking-wider">
-                      Action
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-100">
-                  {data?.recentRequests?.map((req: any) => (
-                    <tr key={req.id} className="hover:bg-gray-50/60 transition-colors">
-                      <td className="p-3 font-semibold text-gov-ink">{req.requestNumber}</td>
-                      <td className="p-3 text-gov-muted">Agriculture Office</td>
-                      <td className="p-3 font-medium">{req.totalFarmersCount}</td>
-                      <td className="p-3 font-bold text-gov-ink">
-                        {Number(req.totalLitersRequested).toLocaleString()} L
-                      </td>
-                      <td className="p-3">
-                        <button
-                          onClick={() => navigate('/trade/requests')}
-                          className="bg-gov-softBlue text-gov-blue hover:bg-[#d6e4ff] px-2.5 py-1 rounded-[6px] font-semibold text-xs transition-colors"
-                        >
-                          Review
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                  {(!data?.recentRequests || data.recentRequests.length === 0) && (
-                    <tr>
-                      <td colSpan={5} className="p-6 text-center text-gov-muted text-xs">
-                        Review queue is clear. No pending requests.
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          <div className="bg-white border border-gov-line rounded-[13px] overflow-hidden shadow-sm p-[16px_18px] flex flex-col justify-between">
-            <div>
-              <h3 className="text-sm font-bold text-gov-ink mb-4">Distribution Monitoring</h3>
-              <div className="space-y-4">
-                <div className="space-y-1.5">
-                  <div className="flex justify-between items-center text-xs">
-                    <span className="text-gov-muted">Authorized Quota Dispensed</span>
-                    <b className="text-gov-ink">{data?.monitoring?.percentageDispensed || 0}%</b>
-                  </div>
-                  <div className="h-2 rounded-full bg-[#edf1f7] overflow-hidden">
-                    <div
-                      className="h-full bg-gov-blue rounded-full"
-                      style={{ width: `${data?.monitoring?.percentageDispensed || 0}%` }}
-                    />
-                  </div>
+        <div className="space-y-4">
+          {/* Current Month Operational Banner */}
+          <div className="p-4 rounded-xl bg-[#fafbfe] border border-gov-line flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-2xs">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-blue-50 text-gov-blue grid place-items-center shrink-0">
+                <Building2 size={20} />
+              </div>
+              <div>
+                <div className="flex items-center gap-2">
+                  <h3 className="font-bold text-sm text-gov-ink">
+                    {formatPeriod(currentPeriod.month, currentPeriod.year)} Monthly Fuel Distribution
+                  </h3>
+                  <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
+                    Municipal Trade Authority
+                  </span>
                 </div>
-
-                <div className="p-3 rounded-[9px] bg-gov-iceBlue text-[#405a88] text-xs leading-relaxed border border-[#e0e9fa]">
-                  Trade Office authorizes fuel access and maps farmers to designated fuel stations. Once authorized, stations verify farmer QR identity before dispensing.
-                </div>
+                <p className="text-xs text-gov-muted mt-0.5">
+                  {data?.requestMetrics?.pending || data?.recentRequests?.length || 0} incoming requirement(s) pending review · Established station distribution active.
+                </p>
               </div>
             </div>
 
-            <div className="pt-4 grid grid-cols-2 gap-2">
-              <button
-                onClick={() => navigate('/trade/authorizations')}
-                className="p-3 border border-gov-line rounded-lg bg-gray-50 hover:bg-gray-100 text-left text-xs font-semibold text-gov-ink transition-colors flex items-center justify-between"
-              >
-                <span>Authorizations</span>
-                <ArrowRight size={13} className="text-gov-muted" />
-              </button>
-              <button
-                onClick={() => navigate('/trade/stations')}
-                className="p-3 border border-gov-line rounded-lg bg-gray-50 hover:bg-gray-100 text-left text-xs font-semibold text-gov-ink transition-colors flex items-center justify-between"
-              >
-                <span>Station Links</span>
-                <ArrowRight size={13} className="text-gov-muted" />
-              </button>
+            <button
+              onClick={() => navigate('/trade/requests')}
+              className="bg-gov-blue hover:bg-[#124b9e] text-white text-xs font-semibold px-3.5 py-2 rounded-lg transition-colors flex items-center gap-1.5 shadow-xs shrink-0"
+            >
+              <span>Review Monthly Requirements</span>
+              <ArrowRight size={13} />
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-[1.5fr_1fr] gap-4">
+            {/* Incoming Monthly Requirements Queue */}
+            <div className="bg-white border border-gov-line rounded-[13px] overflow-hidden shadow-sm">
+              <div className="p-[16px_18px] border-b border-gov-line flex justify-between items-center bg-[#fafbfe]">
+                <div>
+                  <h3 className="text-sm font-bold text-gov-ink m-0">Incoming Monthly Requirements</h3>
+                  <p className="text-[11px] text-gov-muted m-0 mt-0.5">Submitted by Agriculture Office for review & authorization</p>
+                </div>
+                <button
+                  onClick={() => navigate('/trade/requests')}
+                  className="text-xs text-gov-blue hover:underline font-semibold"
+                >
+                  View All ({data?.recentRequests?.length || 0}) →
+                </button>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead>
+                    <tr className="border-b border-gov-line bg-gray-50/50">
+                      <th className="p-3 text-[10px] font-bold text-gov-muted uppercase tracking-wider">
+                        Allocation Ref
+                      </th>
+                      <th className="p-3 text-[10px] font-bold text-gov-muted uppercase tracking-wider">
+                        Period
+                      </th>
+                      <th className="p-3 text-[10px] font-bold text-gov-muted uppercase tracking-wider text-right">
+                        Farmers
+                      </th>
+                      <th className="p-3 text-[10px] font-bold text-gov-muted uppercase tracking-wider text-right">
+                        Volume
+                      </th>
+                      <th className="p-3 text-[10px] font-bold text-gov-muted uppercase tracking-wider">
+                        Status
+                      </th>
+                      <th className="p-3 text-[10px] font-bold text-gov-muted uppercase tracking-wider text-right">
+                        Action
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gray-100">
+                    {data?.recentRequests?.map((req: any) => (
+                      <tr key={req.id} className="hover:bg-gray-50/60 transition-colors">
+                        <td className="p-3 font-semibold text-gov-ink">
+                          <div>{req.title || req.requestNumber}</div>
+                          <div className="font-mono text-[10px] text-slate-400">{req.requestNumber}</div>
+                        </td>
+                        <td className="p-3 text-gov-muted">
+                          {formatPeriod(req.periodMonth, req.periodYear)}
+                        </td>
+                        <td className="p-3 text-right font-medium">{req.totalFarmersCount}</td>
+                        <td className="p-3 text-right font-bold text-gov-ink">
+                          {Number(req.totalLitersRequested).toLocaleString()} L
+                        </td>
+                        <td className="p-3">
+                          <StatusBadge status={req.status} />
+                        </td>
+                        <td className="p-3 text-right">
+                          <button
+                            onClick={() => navigate('/trade/requests')}
+                            className="bg-gov-softBlue text-gov-blue hover:bg-[#d6e4ff] px-2.5 py-1 rounded-[6px] font-semibold text-xs transition-colors"
+                          >
+                            Review
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                    {(!data?.recentRequests || data.recentRequests.length === 0) && (
+                      <tr>
+                        <td colSpan={6} className="p-6 text-center text-gov-muted text-xs">
+                          Review queue is clear. No pending monthly requirements.
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            {/* Station Distribution & Quick Actions */}
+            <div className="bg-white border border-gov-line rounded-[13px] overflow-hidden shadow-sm p-[16px_18px] flex flex-col justify-between">
+              <div>
+                <div className="flex items-center justify-between mb-3">
+                  <h3 className="text-sm font-bold text-gov-ink m-0">Station Distribution & Monitoring</h3>
+                  <span className="text-[10px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full">
+                    {data?.stationMetrics?.activeStations || 21} Stations Active
+                  </span>
+                </div>
+
+                <div className="space-y-3.5">
+                  <div className="space-y-1.5">
+                    <div className="flex justify-between items-center text-xs">
+                      <span className="text-gov-muted">Authorized Quota Dispensed</span>
+                      <b className="text-gov-ink">{data?.monitoring?.percentageDispensed || 0}%</b>
+                    </div>
+                    <div className="h-2 rounded-full bg-[#edf1f7] overflow-hidden">
+                      <div
+                        className="h-full bg-gov-blue rounded-full transition-all duration-500"
+                        style={{ width: `${data?.monitoring?.percentageDispensed || 0}%` }}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="p-3 rounded-lg bg-blue-50/60 border border-blue-100 text-blue-900 text-xs leading-relaxed">
+                    <strong>Zero Rollover Enforcement:</strong> Unconsumed monthly fuel quotas expire automatically at month end. Stations verify farmer QR coupons linked to designated stations before dispensing.
+                  </div>
+                </div>
+              </div>
+
+              {/* Direct links to the 3 other Core Modules */}
+              <div className="pt-4 space-y-2 border-t border-gov-line mt-4">
+                <button
+                  onClick={() => navigate('/trade/stations')}
+                  className="w-full p-2.5 border border-gov-line rounded-lg bg-gray-50 hover:bg-gray-100 text-left text-xs font-semibold text-gov-ink transition-colors flex items-center justify-between"
+                >
+                  <div className="flex items-center gap-2">
+                    <Building2 size={14} className="text-gov-blue" />
+                    <span>Station Assignment (One-Time Setup)</span>
+                  </div>
+                  <ArrowRight size={13} className="text-gov-muted" />
+                </button>
+                <button
+                  onClick={() => navigate('/trade/representatives')}
+                  className="w-full p-2.5 border border-gov-line rounded-lg bg-gray-50 hover:bg-gray-100 text-left text-xs font-semibold text-gov-ink transition-colors flex items-center justify-between"
+                >
+                  <div className="flex items-center gap-2">
+                    <UserCheck size={14} className="text-gov-blue" />
+                    <span>Station Representatives Directory</span>
+                  </div>
+                  <ArrowRight size={13} className="text-gov-muted" />
+                </button>
+                <button
+                  onClick={() => navigate('/reports')}
+                  className="w-full p-2.5 border border-gov-line rounded-lg bg-gray-50 hover:bg-gray-100 text-left text-xs font-semibold text-gov-ink transition-colors flex items-center justify-between"
+                >
+                  <div className="flex items-center gap-2">
+                    <FileText size={14} className="text-gov-blue" />
+                    <span>Monthly Distribution Reports</span>
+                  </div>
+                  <ArrowRight size={13} className="text-gov-muted" />
+                </button>
+              </div>
             </div>
           </div>
         </div>

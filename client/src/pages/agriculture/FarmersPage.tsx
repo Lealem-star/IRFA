@@ -3,7 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import api, { getAssetUrl } from '../../services/api';
 import { Farmer, Kebele, SubCity } from '../../types';
 import { StatusBadge } from '../../components/common/StatusBadge';
-import { Search, Plus, Upload, Filter, Eye, UserPlus, RefreshCw, X, AlertCircle, Camera, User, CheckCircle2 } from 'lucide-react';
+import { Search, Plus, Upload, Filter, Eye, UserPlus, RefreshCw, X, AlertCircle, Camera, User, CheckCircle2, FileSpreadsheet } from 'lucide-react';
+import { downloadExcel, readExcelRows } from '../../utils/excel';
 
 export const FarmersPage: React.FC = () => {
   const navigate = useNavigate();
@@ -40,19 +41,16 @@ export const FarmersPage: React.FC = () => {
     primaryCrops: '',
     pumpFuelType: 'Diesel',
     declaredFuelLiters: '',
+    declaredDieselLiters: '',
+    declaredBenzeneLiters: '',
     phone: '',
     nationalId: '',
   };
 
   const [formData, setFormData] = useState(initialFormData);
 
-  // CSV Import State
-  const [csvText, setCsvText] = useState(
-    `fullName,phone,nationalId,landSizeHectares,pumpFuelType,pumpHorsepower,primaryCrops
-Girma Wolde,+251 918 881 122,ETH-BD-2024-1010,2.5,Diesel,12 HP,Onion
-Tirunesh Dibaba,+251 918 882 233,ETH-BD-2024-1011,1.8,Benzene,7.5 HP,Pepper
-Getachew Reda,+251 918 883 344,ETH-BD-2024-1012,3.2,Diesel,14 HP,Tomato`
-  );
+  const [importFileName, setImportFileName] = useState('');
+  const [importRows, setImportRows] = useState<Record<string, string>[]>([]);
 
   const fetchFarmers = async () => {
     setLoading(true);
@@ -174,11 +172,37 @@ Getachew Reda,+251 918 883 344,ETH-BD-2024-1012,3.2,Diesel,14 HP,Tomato`
       return;
     }
 
-    const declaredLiters = parseFloat(formData.declaredFuelLiters as string);
-    if (isNaN(declaredLiters) || declaredLiters <= 0) {
-      setModalError('Required fuel quantity must be greater than 0 / የሚያስፈልግ ነዳጅ መጠን ከ 0 በላይ መሆን አለበት');
-      setFormLoading(false);
-      return;
+    let totalLiters = 0;
+    let dieselLiters: number | undefined = undefined;
+    let benzeneLiters: number | undefined = undefined;
+
+    if (formData.pumpFuelType === 'Both') {
+      const dL = parseFloat(formData.declaredDieselLiters as string);
+      const bL = parseFloat(formData.declaredBenzeneLiters as string);
+
+      if (isNaN(dL) || dL <= 0) {
+        setModalError('Required Diesel quantity must be greater than 0 / የሚያስፈልግ ናፍጣ መጠን ከ 0 በላይ መሆን አለበት');
+        setFormLoading(false);
+        return;
+      }
+      if (isNaN(bL) || bL <= 0) {
+        setModalError('Required Benzene quantity must be greater than 0 / የሚያስፈልግ ቤንዚል መጠን ከ 0 በላይ መሆን አለበት');
+        setFormLoading(false);
+        return;
+      }
+      dieselLiters = dL;
+      benzeneLiters = bL;
+      totalLiters = dL + bL;
+    } else {
+      const declaredLiters = parseFloat(formData.declaredFuelLiters as string);
+      if (isNaN(declaredLiters) || declaredLiters <= 0) {
+        setModalError('Required fuel quantity must be greater than 0 / የሚያስፈልግ ነዳጅ መጠን ከ 0 በላይ መሆን አለበት');
+        setFormLoading(false);
+        return;
+      }
+      totalLiters = declaredLiters;
+      if (formData.pumpFuelType === 'Diesel') dieselLiters = totalLiters;
+      if (formData.pumpFuelType === 'Benzene') benzeneLiters = totalLiters;
     }
 
     if (!formData.phone.trim() || formData.phone.trim().length < 9) {
@@ -198,7 +222,9 @@ Getachew Reda,+251 918 883 344,ETH-BD-2024-1012,3.2,Diesel,14 HP,Tomato`
         payload.append('landSizeHectares', String(landSize));
         payload.append('primaryCrops', formData.primaryCrops.trim());
         payload.append('pumpFuelType', formData.pumpFuelType);
-        payload.append('declaredFuelLiters', String(declaredLiters));
+        payload.append('declaredFuelLiters', String(totalLiters));
+        if (dieselLiters !== undefined) payload.append('declaredDieselLiters', String(dieselLiters));
+        if (benzeneLiters !== undefined) payload.append('declaredBenzeneLiters', String(benzeneLiters));
         payload.append('phone', formData.phone.trim());
         if (formData.nationalId) payload.append('nationalId', formData.nationalId.trim());
         payload.append('photo', photoFile);
@@ -224,7 +250,9 @@ Getachew Reda,+251 918 883 344,ETH-BD-2024-1012,3.2,Diesel,14 HP,Tomato`
           landSizeHectares: landSize,
           primaryCrops: formData.primaryCrops.trim(),
           pumpFuelType: formData.pumpFuelType,
-          declaredFuelLiters: declaredLiters,
+          declaredFuelLiters: totalLiters,
+          declaredDieselLiters: dieselLiters,
+          declaredBenzeneLiters: benzeneLiters,
           phone: formData.phone.trim(),
           nationalId: formData.nationalId ? formData.nationalId.trim() : null,
         });
@@ -249,25 +277,42 @@ Getachew Reda,+251 918 883 344,ETH-BD-2024-1012,3.2,Diesel,14 HP,Tomato`
     }
   };
 
-  const handleCsvImport = async () => {
+  const downloadImportTemplate = () => {
+    downloadExcel('farmer_import_template.xlsx', 'Farmers', [
+      ['fullName', 'phone', 'nationalId', 'landSizeHectares', 'pumpFuelType', 'pumpHorsepower', 'primaryCrops'],
+      ['Girma Wolde', '+251 918 881 122', 'ETH-BD-2024-1010', '2.5', 'Diesel', '12 HP', 'Onion'],
+      ['Tirunesh Dibaba', '+251 918 882 233', 'ETH-BD-2024-1011', '1.8', 'Benzene', '7.5 HP', 'Pepper'],
+    ]);
+  };
+
+  const handleExcelFile = async (file: File) => {
+    setModalError(null);
+    const buffer = await file.arrayBuffer();
+    const rows = readExcelRows(buffer);
+    if (rows.length === 0) {
+      setModalError('The workbook has no farmer rows. Use the template columns.');
+      setImportRows([]);
+      setImportFileName('');
+      return;
+    }
+    setImportRows(rows);
+    setImportFileName(file.name);
+  };
+
+  const handleExcelImport = async () => {
+    if (importRows.length === 0) {
+      setModalError('Choose an Excel file before importing.');
+      return;
+    }
     setFormLoading(true);
     setModalError(null);
 
     try {
-      const lines = csvText.trim().split('\n');
-      const headers = lines[0].split(',').map((h) => h.trim());
-      const farmersList = lines.slice(1).map((line) => {
-        const values = line.split(',').map((v) => v.trim());
-        const item: any = {};
-        headers.forEach((h, i) => {
-          item[h] = values[i];
-        });
-        return item;
-      });
-
-      const res = await api.post('/farmers/bulk-import', { farmers: farmersList });
+      const res = await api.post('/farmers/bulk-import', { farmers: importRows });
       if (res.data.success) {
         setShowImportModal(false);
+        setImportRows([]);
+        setImportFileName('');
         fetchFarmers();
       }
     } catch (err: any) {
@@ -296,7 +341,7 @@ Getachew Reda,+251 918 883 344,ETH-BD-2024-1012,3.2,Diesel,14 HP,Tomato`
             className="border border-gov-line bg-white hover:bg-gray-50 text-gov-ink text-xs font-semibold px-3 py-2 rounded-[8px] transition-colors flex items-center gap-1.5 shadow-sm"
           >
             <Upload size={14} className="text-gov-muted" />
-            <span>Import CSV</span>
+            <span>Import Excel</span>
           </button>
 
           <button
@@ -365,6 +410,7 @@ Getachew Reda,+251 918 883 344,ETH-BD-2024-1012,3.2,Diesel,14 HP,Tomato`
           <option value="">All Fuel Types / ነዳጅ ዓይነት</option>
           <option value="Diesel">ናፍጣ — Diesel</option>
           <option value="Benzene">ቤንዚል — Benzene</option>
+          <option value="Both">ሁለቱም — Both (Dual)</option>
         </select>
 
         <select
@@ -467,15 +513,23 @@ Getachew Reda,+251 918 883 344,ETH-BD-2024-1012,3.2,Diesel,14 HP,Tomato`
                   <td className="p-3">
                     <span
                       className={`inline-block px-2 py-0.5 rounded text-[11px] font-mono font-bold ${
-                        farmer.irrigationProfile?.pumpFuelType === 'Diesel'
+                        farmer.irrigationProfile?.pumpFuelType === 'Both'
+                          ? 'bg-purple-100 text-purple-800 border border-purple-200'
+                          : farmer.irrigationProfile?.pumpFuelType === 'Diesel'
                           ? 'bg-blue-50 text-blue-700'
                           : 'bg-amber-50 text-amber-700'
                       }`}
                     >
-                      {farmer.irrigationProfile?.pumpFuelType === 'Benzene' ? 'ቤንዚል' : 'ናፍጣ'}
+                      {farmer.irrigationProfile?.pumpFuelType === 'Both'
+                        ? 'ሁለቱም — Both'
+                        : farmer.irrigationProfile?.pumpFuelType === 'Benzene'
+                        ? 'ቤንዚል'
+                        : 'ናፍጣ'}
                     </span>
                     <span className="block text-[10px] text-gov-muted mt-0.5 font-mono">
-                      Req: {farmer.declaredFuelLiters || farmer.irrigationProfile?.declaredFuelLiters || '—'} L
+                      {farmer.irrigationProfile?.pumpFuelType === 'Both'
+                        ? `Req: ${farmer.declaredFuelLiters || farmer.irrigationProfile?.declaredFuelLiters || '—'} L (${farmer.declaredDieselLiters || farmer.irrigationProfile?.declaredDieselLiters || '—'}D + ${farmer.declaredBenzeneLiters || farmer.irrigationProfile?.declaredBenzeneLiters || '—'}B)`
+                        : `Req: ${farmer.declaredFuelLiters || farmer.irrigationProfile?.declaredFuelLiters || '—'} L`}
                     </span>
                   </td>
                   <td className="p-3">
@@ -799,7 +853,7 @@ Getachew Reda,+251 918 883 344,ETH-BD-2024-1012,3.2,Diesel,14 HP,Tomato`
                   <span>Fuel Requirement (የነዳጅ ፍላጎት)</span>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-3">
                   {/* Fuel Type */}
                   <div>
                     <label className="block text-xs font-semibold text-slate-700 mb-1">
@@ -813,30 +867,90 @@ Getachew Reda,+251 918 883 344,ETH-BD-2024-1012,3.2,Diesel,14 HP,Tomato`
                     >
                       <option value="Diesel">ናፍጣ — Diesel</option>
                       <option value="Benzene">ቤንዚል — Benzene</option>
+                      <option value="Both">ሁለቱም — Both (Diesel & Benzene)</option>
                     </select>
                   </div>
 
-                  {/* Required Fuel Quantity */}
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Required Fuel Quantity (የሚያስፈልግ ነዳጅ በሌትር) <span className="text-red-500">*</span>
-                    </label>
-                    <div className="relative">
-                      <input
-                        type="number"
-                        step="0.5"
-                        min="1"
-                        required
-                        value={formData.declaredFuelLiters}
-                        onChange={(e) => setFormData({ ...formData, declaredFuelLiters: e.target.value })}
-                        placeholder="e.g. 100"
-                        className="w-full pl-3 pr-12 py-2 border border-slate-300 rounded-lg text-xs focus:outline-none focus:border-blue-600 bg-white font-mono"
-                      />
-                      <span className="absolute right-3 top-2 text-xs font-semibold text-slate-400 pointer-events-none">
-                        L / ሌትር
-                      </span>
+                  {formData.pumpFuelType === 'Both' ? (
+                    <div className="bg-purple-50/70 border border-purple-200 rounded-xl p-3.5 space-y-3">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold text-purple-950 flex items-center gap-1.5">
+                          <span className="w-2 h-2 rounded-full bg-purple-600"></span>
+                          Dual Fuel Requirement / የሁለቱም ነዳጅ መጠን ዝርዝር
+                        </span>
+                        <span className="text-[11px] font-mono font-bold text-purple-700 bg-white px-2 py-0.5 rounded border border-purple-300">
+                          Total: {(parseFloat(formData.declaredDieselLiters || '0') || 0) + (parseFloat(formData.declaredBenzeneLiters || '0') || 0)} L
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        {/* Required Diesel */}
+                        <div>
+                          <label className="block text-xs font-semibold text-slate-700 mb-1">
+                            Required Diesel (የሚያስፈልግ ናፍጣ) <span className="text-red-500">*</span>
+                          </label>
+                          <div className="relative">
+                            <input
+                              type="number"
+                              step="0.5"
+                              min="1"
+                              required
+                              value={formData.declaredDieselLiters}
+                              onChange={(e) => setFormData({ ...formData, declaredDieselLiters: e.target.value })}
+                              placeholder="e.g. 100"
+                              className="w-full pl-3 pr-16 py-2 border border-slate-300 rounded-lg text-xs focus:outline-none focus:border-purple-600 bg-white font-mono"
+                            />
+                            <span className="absolute right-3 top-2 text-[11px] font-semibold text-slate-400 pointer-events-none">
+                              L / ናፍጣ
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* Required Benzene */}
+                        <div>
+                          <label className="block text-xs font-semibold text-slate-700 mb-1">
+                            Required Benzene (የሚያስፈልግ ቤንዚል) <span className="text-red-500">*</span>
+                          </label>
+                          <div className="relative">
+                            <input
+                              type="number"
+                              step="0.5"
+                              min="1"
+                              required
+                              value={formData.declaredBenzeneLiters}
+                              onChange={(e) => setFormData({ ...formData, declaredBenzeneLiters: e.target.value })}
+                              placeholder="e.g. 50"
+                              className="w-full pl-3 pr-16 py-2 border border-slate-300 rounded-lg text-xs focus:outline-none focus:border-purple-600 bg-white font-mono"
+                            />
+                            <span className="absolute right-3 top-2 text-[11px] font-semibold text-slate-400 pointer-events-none">
+                              L / ቤንዚል
+                            </span>
+                          </div>
+                        </div>
+                      </div>
                     </div>
-                  </div>
+                  ) : (
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                        Required Fuel Quantity (የሚያስፈልግ ነዳጅ በሌትር) <span className="text-red-500">*</span>
+                      </label>
+                      <div className="relative">
+                        <input
+                          type="number"
+                          step="0.5"
+                          min="1"
+                          required
+                          value={formData.declaredFuelLiters}
+                          onChange={(e) => setFormData({ ...formData, declaredFuelLiters: e.target.value })}
+                          placeholder="e.g. 100"
+                          className="w-full pl-3 pr-12 py-2 border border-slate-300 rounded-lg text-xs focus:outline-none focus:border-blue-600 bg-white font-mono"
+                        />
+                        <span className="absolute right-3 top-2 text-xs font-semibold text-slate-400 pointer-events-none">
+                          L / ሌትር
+                        </span>
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 <p className="text-[10px] text-slate-500 italic pt-1">
@@ -877,12 +991,11 @@ Getachew Reda,+251 918 883 344,ETH-BD-2024-1012,3.2,Diesel,14 HP,Tomato`
         </div>
       )}
 
-      {/* CSV IMPORT MODAL */}
       {showImportModal && (
         <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl max-w-xl w-full border border-gov-line shadow-2xl overflow-hidden">
             <div className="p-5 border-b border-gov-line flex justify-between items-center bg-gray-50/50">
-              <h3 className="text-sm font-bold text-gov-ink m-0">Bulk Import Farmers via CSV</h3>
+              <h3 className="text-sm font-bold text-gov-ink m-0">Bulk Import Farmers from Excel</h3>
               <button
                 onClick={() => setShowImportModal(false)}
                 className="text-gov-muted hover:text-gov-ink p-1"
@@ -900,15 +1013,36 @@ Getachew Reda,+251 918 883 344,ETH-BD-2024-1012,3.2,Diesel,14 HP,Tomato`
 
             <div className="p-5 space-y-3">
               <p className="text-xs text-gov-muted">
-                Paste CSV formatted text with the required column headers (fullName, phone, landSizeHectares, pumpFuelType, pumpHorsepower).
+                Upload an .xlsx workbook. The first row must use the columns fullName, phone, landSizeHectares, pumpFuelType, and pumpHorsepower.
               </p>
 
-              <textarea
-                rows={8}
-                value={csvText}
-                onChange={(e) => setCsvText(e.target.value)}
-                className="w-full p-3 font-mono text-[11px] border border-gov-line rounded-lg focus:outline-none focus:border-gov-blue bg-gray-50"
-              />
+              <button
+                type="button"
+                onClick={downloadImportTemplate}
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-gov-blue"
+              >
+                <FileSpreadsheet size={14} />
+                Download Excel template
+              </button>
+
+              <label className="flex flex-col items-center justify-center gap-2 border border-dashed border-gov-line rounded-xl p-6 bg-gray-50 cursor-pointer">
+                <Upload size={18} className="text-gov-muted" />
+                <span className="text-xs font-semibold text-gov-ink">
+                  {importFileName || 'Choose an Excel file'}
+                </span>
+                <span className="text-[11px] text-gov-muted">
+                  {importRows.length > 0 ? `${importRows.length} farmer row(s) ready` : '.xlsx'}
+                </span>
+                <input
+                  type="file"
+                  accept=".xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                  className="hidden"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) void handleExcelFile(file);
+                  }}
+                />
+              </label>
 
               <div className="pt-2 flex justify-end gap-2">
                 <button
@@ -920,11 +1054,11 @@ Getachew Reda,+251 918 883 344,ETH-BD-2024-1012,3.2,Diesel,14 HP,Tomato`
                 </button>
                 <button
                   type="button"
-                  onClick={handleCsvImport}
-                  disabled={formLoading}
+                  onClick={handleExcelImport}
+                  disabled={formLoading || importRows.length === 0}
                   className="px-4 py-2 bg-gov-blue hover:bg-gov-blueHover text-white rounded-lg text-xs font-semibold disabled:opacity-50"
                 >
-                  {formLoading ? 'Importing...' : 'Execute Import'}
+                  {formLoading ? 'Importing...' : 'Import farmers'}
                 </button>
               </div>
             </div>

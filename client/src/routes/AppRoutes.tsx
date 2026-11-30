@@ -69,11 +69,7 @@ export const AppRoutes: React.FC = () => {
         />
         <Route
           path="/allocations"
-          element={
-            <RoleRoute allowedRoles={['AGRICULTURE_OFFICE']}>
-              <AllocationPage />
-            </RoleRoute>
-          }
+          element={<Navigate to="/requests" replace />}
         />
         <Route
           path="/requests"

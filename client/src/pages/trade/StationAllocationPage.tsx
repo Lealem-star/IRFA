@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import api from '../../services/api';
 import { StatCard } from '../../components/common/StatCard';
+import { formatEthiopianDate } from '../../utils/ethiopianCalendar';
 import {
   Building2,
   MapPin,
@@ -669,7 +670,7 @@ export const StationAllocationPage: React.FC = () => {
                         {a.assignedBy?.fullName || 'Trade Office'}
                       </td>
                       <td className="py-3 px-4 text-gov-muted">
-                        {new Date(a.createdAt).toLocaleDateString()}
+                        {formatEthiopianDate(a.createdAt)}
                       </td>
                       <td className="py-3 px-4 text-right">
                         <button

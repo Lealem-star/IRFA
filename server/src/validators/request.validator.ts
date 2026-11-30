@@ -1,25 +1,25 @@
 import { z } from 'zod';
 
 export const createFuelRequestSchema = z.object({
-  periodMonth: z.number().int().min(1).max(12),
-  periodYear: z.number().int().min(2025).max(2035),
-  title: z.string().min(3, 'Request title is required'),
+  periodMonth: z.number().int().min(1).max(13),
+  periodYear: z.number().int().min(2010).max(2040),
+  title: z.string().optional(),
   items: z
     .array(
       z.object({
         farmerId: z.string().min(1, 'Farmer ID is required'),
-        fuelTypeId: z.string().min(1, 'Fuel Type ID is required'),
-        requestedLiters: z.number().positive('Requested liters must be positive'),
+        fuelTypeId: z.string().optional(),
+        requestedLiters: z.number().positive('Requested liters must be positive').optional(),
         remarks: z.string().optional(),
       })
     )
-    .min(1, 'At least one farmer item must be included in the request'),
+    .optional(),
 });
 
 export const updateFuelRequestSchema = z.object({
   title: z.string().min(3).optional(),
-  periodMonth: z.number().int().min(1).max(12).optional(),
-  periodYear: z.number().int().min(2025).max(2035).optional(),
+  periodMonth: z.number().int().min(1).max(13).optional(),
+  periodYear: z.number().int().min(2010).max(2040).optional(),
   items: z
     .array(
       z.object({

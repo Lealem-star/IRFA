@@ -3,6 +3,8 @@ import api from '../../services/api';
 import { FuelTransaction } from '../../types';
 import { StatusBadge } from '../../components/common/StatusBadge';
 import { Search, RefreshCw, Download, Receipt } from 'lucide-react';
+import { formatEthiopianDate } from '../../utils/ethiopianCalendar';
+import { downloadExcel } from '../../utils/excel';
 
 export const TransactionsPage: React.FC = () => {
   const [transactions, setTransactions] = useState<FuelTransaction[]>([]);
@@ -29,30 +31,22 @@ export const TransactionsPage: React.FC = () => {
     fetchTransactions();
   }, [search]);
 
-  const handleExportCsv = () => {
+  const handleExportExcel = () => {
     if (transactions.length === 0) return;
     const headers = ['Receipt', 'Date', 'Farmer ID', 'Farmer Name', 'Station', 'Fuel Type', 'Volume (L)', 'Price/L (ETB)', 'Total (ETB)', 'Status'];
     const rows = transactions.map((t) => [
       t.receiptNumber,
-      new Date(t.transactionDate).toLocaleString(),
+      formatEthiopianDate(t.transactionDate, true),
       t.farmer?.farmerCode,
-      `"${t.farmer?.fullName}"`,
-      `"${t.fuelStation?.name}"`,
+      t.farmer?.fullName,
+      t.fuelStation?.name,
       t.fuelType?.name,
       t.quantityLiters,
       t.pricePerLiter,
       t.totalAmount,
       t.status,
     ]);
-
-    const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map((e) => e.join(','))].join('\n');
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement('a');
-    link.setAttribute('href', encodedUri);
-    link.setAttribute('download', `irfa_fuel_transactions_${new Date().toISOString().slice(0, 10)}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    downloadExcel(`irfa_fuel_transactions_${formatEthiopianDate(new Date()).replace(/\s+/g, '_')}.xlsx`, 'Transactions', [headers, ...rows]);
   };
 
   return (
@@ -69,11 +63,11 @@ export const TransactionsPage: React.FC = () => {
         </div>
 
         <button
-          onClick={handleExportCsv}
+          onClick={handleExportExcel}
           className="border border-gov-line bg-white hover:bg-gray-50 text-gov-ink text-xs font-semibold px-3.5 py-2 rounded-lg transition-colors flex items-center gap-1.5 shadow-sm"
         >
           <Download size={14} className="text-gov-muted" />
-          <span>Export CSV</span>
+          <span>Export Excel</span>
         </button>
       </div>
 
@@ -127,7 +121,7 @@ export const TransactionsPage: React.FC = () => {
 
             <div className="flex justify-between items-center text-[11px] text-gov-muted pt-2 border-t border-dashed border-gray-100">
               <span>
-                {new Date(tx.transactionDate).toLocaleDateString()}{' '}
+                {formatEthiopianDate(tx.transactionDate)}{' '}
                 {new Date(tx.transactionDate).toLocaleTimeString([], {
                   hour: '2-digit',
                   minute: '2-digit',
@@ -183,7 +177,7 @@ export const TransactionsPage: React.FC = () => {
               {transactions.map((tx) => (
                 <tr key={tx.id} className="hover:bg-gray-50/60 transition-colors">
                   <td className="p-3 font-semibold text-gov-ink font-mono">{tx.receiptNumber}</td>
-                  <td className="p-3 text-gov-muted">{new Date(tx.transactionDate).toLocaleString()}</td>
+                  <td className="p-3 text-gov-muted">{formatEthiopianDate(tx.transactionDate, true)}</td>
                   <td className="p-3">
                     <div className="font-semibold text-gov-ink">{tx.farmer?.fullName}</div>
                     <div className="text-[10px] text-gov-muted">{tx.farmer?.farmerCode}</div>

@@ -98,6 +98,8 @@ export interface FarmerIrrigationProfile {
   pumpModel?: string | null;
   primaryCrops?: string | null;
   declaredFuelLiters?: number | string | null;
+  declaredDieselLiters?: number | string | null;
+  declaredBenzeneLiters?: number | string | null;
   irrigationSeason?: string | null;
 }
 
@@ -125,6 +127,8 @@ export interface Farmer {
   kebeleId: string;
   kebele: Kebele;
   declaredFuelLiters?: number | string | null;
+  declaredDieselLiters?: number | string | null;
+  declaredBenzeneLiters?: number | string | null;
   eligibilityStatus: EligibilityStatus;
   isActive: boolean;
   suspensionReason?: string | null;
@@ -161,6 +165,7 @@ export interface FuelRequestItem {
   approvedLiters: number | string;
   itemStatus: string;
   remarks?: string | null;
+  authorization?: any;
 }
 
 export interface FuelRequestHistory {
@@ -195,17 +200,142 @@ export interface FuelRequest {
     id: string;
     fullName: string;
     username: string;
+    role?: string;
   };
   submittedAt: string;
+  createdAt?: string;
   reviewedBy?: {
     id: string;
     fullName: string;
     username: string;
+    role?: string;
   } | null;
   reviewedAt?: string | null;
   reviewRemarks?: string | null;
   items?: FuelRequestItem[];
   history?: FuelRequestHistory[];
+  snapshot?: AllocationSnapshot | null;
+}
+
+export interface BuilderFarmer {
+  id: string;
+  farmerCode: string;
+  fullName: string;
+  phone: string;
+  nationalId?: string | null;
+  kebeleId: string;
+  kebeleName: string;
+  subCityId: string;
+  subCityName: string;
+  subCityNameAmharic?: string | null;
+  primaryCrop: string;
+  landSizeHectares: number;
+  pumpFuelType: string;
+  pumpHorsepower?: string | null;
+  pumpModel?: string | null;
+  fuelTypeId: string;
+  fuelTypeName: string;
+  fuelTypeCode: string;
+  monthlyQuota: number;
+  assignedStation: {
+    id: string;
+    code: string;
+    name: string;
+    location: string;
+  } | null;
+  isAlreadySubmitted: boolean;
+}
+
+export interface BuilderKebele {
+  id: string;
+  code: string;
+  name: string;
+  subCityId: string;
+  subCityName: string;
+  farmers: BuilderFarmer[];
+  totalFarmers: number;
+  totalLiters: number;
+  dieselLiters: number;
+  benzeneLiters: number;
+}
+
+export interface BuilderSubCity {
+  id: string;
+  code: string;
+  name: string;
+  nameAmharic?: string | null;
+  primaryStation: {
+    id: string;
+    code: string;
+    name: string;
+    location: string;
+  } | null;
+  kebeles: BuilderKebele[];
+  totalFarmers: number;
+  totalLiters: number;
+  dieselLiters: number;
+  benzeneLiters: number;
+}
+
+export interface AllocationSnapshot {
+  submissionTimestamp: string;
+  periodMonth: number;
+  periodYear: number;
+  periodName: string;
+  title: string;
+  submittedBy: {
+    id: string;
+    fullName: string;
+    role: string;
+  };
+  summary: {
+    totalFarmers: number;
+    totalLitersRequested: number;
+    dieselLitersRequested?: number;
+    benzeneLitersRequested?: number;
+    totalLitersApproved?: number;
+    subCityCount: number;
+    stationCount: number;
+  };
+  administrativeBreakdown: Array<{
+    subCityId: string;
+    subCityName: string;
+    subCityNameAmharic?: string | null;
+    farmerCount: number;
+    dieselLiters: number;
+    benzeneLiters: number;
+    totalLiters: number;
+    kebeles: Array<{
+      kebeleId?: string;
+      kebeleName: string;
+      farmerCount: number;
+      dieselLiters: number;
+      benzeneLiters: number;
+      totalLiters: number;
+    }>;
+  }>;
+  stationDistribution: Array<{
+    stationId: string;
+    stationName: string;
+    stationCode: string;
+    location: string;
+    farmerCount: number;
+    dieselLiters: number;
+    benzeneLiters: number;
+    totalLiters: number;
+  }>;
+  farmerRoster?: Array<{
+    farmerId: string;
+    farmerCode: string;
+    fullName: string;
+    subCity: string;
+    kebele: string;
+    crop: string;
+    farmSizeHa: number;
+    fuelType: string;
+    quotaLiters: number;
+    assignedStation: { id: string; code: string; name: string } | null;
+  }>;
 }
 
 export interface FuelAuthorization {

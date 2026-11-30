@@ -11,6 +11,7 @@ import {
   QrCode,
   FileText,
   CheckCircle,
+  ClipboardCheck,
   Building2,
   ScanLine,
   Receipt,
@@ -42,13 +43,12 @@ export const Sidebar: React.FC = () => {
         group: 'FARMER MANAGEMENT',
         items: [
           { label: 'Farmer Registry', path: '/farmers', icon: <Users size={17} /> },
-          { label: 'Monthly Allocation', path: '/allocations', icon: <Layers size={17} /> },
         ],
       },
       {
-        group: 'FUEL REQUESTS',
+        group: 'MONTHLY OPERATIONS',
         items: [
-          { label: 'Requests to Trade', path: '/requests', icon: <Send size={17} /> },
+          { label: 'Monthly Fuel Requirements', path: '/requests', icon: <ClipboardCheck size={17} /> },
           { label: 'Farmer Cards / QR', path: '/cards', icon: <QrCode size={17} /> },
         ],
       },
@@ -59,25 +59,13 @@ export const Sidebar: React.FC = () => {
     ],
     TRADE_OFFICE: [
       {
-        group: 'OVERVIEW',
-        items: [{ label: 'Dashboard', path: '/dashboard', icon: <LayoutDashboard size={17} /> }],
-      },
-      {
-        group: 'AUTHORIZATION',
+        group: 'CORE OPERATIONS',
         items: [
-          { label: 'Incoming Requests', path: '/trade/requests', icon: <Send size={17} /> },
-          { label: 'Fuel Authorizations', path: '/trade/authorizations', icon: <CheckCircle size={17} /> },
+          { label: 'Dashboard', path: '/dashboard', icon: <LayoutDashboard size={17} /> },
+          { label: 'Monthly Fuel Requirements', path: '/trade/requests', icon: <ClipboardCheck size={17} /> },
           { label: 'Station Assignment', path: '/trade/stations', icon: <Building2 size={17} /> },
           { label: 'Station Representatives', path: '/trade/representatives', icon: <UserCheck size={17} /> },
-          { label: 'Sub-City Allocations', path: '/trade/allocations', icon: <Layers size={17} /> },
-          { label: 'Shortage Incidents', path: '/trade/shortages', icon: <AlertTriangle size={17} /> },
-        ],
-      },
-      {
-        group: 'MONITORING',
-        items: [
-          { label: 'Distribution Reports', path: '/reports', icon: <FileText size={17} /> },
-          { label: 'Transaction History', path: '/transactions', icon: <Receipt size={17} /> },
+          { label: 'Reports', path: '/reports', icon: <FileText size={17} /> },
         ],
       },
     ],

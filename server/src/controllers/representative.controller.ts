@@ -7,6 +7,7 @@ import {
   updateRepresentativeStatusSchema,
   replaceRepresentativeSchema,
   reassignRepresentativeSchema,
+  updateRepresentativeSchema,
   resetRepresentativePasswordSchema,
 } from '../validators/representative.validator.js';
 import { logAudit } from '../middleware/audit.js';
@@ -122,6 +123,101 @@ export const listRepresentatives = async (req: AuthenticatedRequest, res: Respon
       }
     }
 
+    // Fetch all representatives directly
+    const reps = await prisma.user.findMany({
+      where: { role: UserRole.STATION_ADMIN },
+      select: {
+        id: true,
+        username: true,
+        fullName: true,
+        email: true,
+        isActive: true,
+        lastLoginAt: true,
+        createdAt: true,
+        updatedAt: true,
+        fuelStationId: true,
+        fuelStation: {
+          select: {
+            id: true,
+            code: true,
+            name: true,
+            nameAmharic: true,
+            company: true,
+            location: true,
+            phone: true,
+            isActive: true,
+            _count: {
+              select: {
+                transactions: true,
+                verificationLogs: true,
+              },
+            },
+          },
+        },
+      },
+      orderBy: [
+        { isActive: 'desc' },
+        { createdAt: 'desc' },
+      ],
+    });
+
+    const formattedRepresentatives = reps.map((r) => ({
+      id: r.id,
+      username: r.username,
+      fullName: r.fullName,
+      email: r.email,
+      isActive: r.isActive,
+      lastLoginAt: r.lastLoginAt,
+      createdAt: r.createdAt,
+      updatedAt: r.updatedAt,
+      fuelStationId: r.fuelStationId,
+      station: r.fuelStation
+        ? {
+            id: r.fuelStation.id,
+            code: r.fuelStation.code,
+            name: r.fuelStation.name,
+            nameAmharic: r.fuelStation.nameAmharic,
+            company: r.fuelStation.company,
+            location: r.fuelStation.location,
+            phone: r.fuelStation.phone,
+            isActive: r.fuelStation.isActive,
+            transactionCount: r.fuelStation._count.transactions,
+            verificationCount: r.fuelStation._count.verificationLogs,
+          }
+        : null,
+    }));
+
+    let filteredReps = formattedRepresentatives;
+
+    if (search && typeof search === 'string') {
+      const query = search.toLowerCase().trim();
+      filteredReps = filteredReps.filter((r) => {
+        return (
+          r.fullName.toLowerCase().includes(query) ||
+          r.username.toLowerCase().includes(query) ||
+          (r.email && r.email.toLowerCase().includes(query)) ||
+          (r.station && (
+            r.station.name.toLowerCase().includes(query) ||
+            r.station.code.toLowerCase().includes(query) ||
+            (r.station.nameAmharic && r.station.nameAmharic.toLowerCase().includes(query)) ||
+            (r.station.company && r.station.company.toLowerCase().includes(query)) ||
+            r.station.location.toLowerCase().includes(query)
+          ))
+        );
+      });
+    }
+
+    if (status && typeof status === 'string') {
+      const s = status.toUpperCase();
+      if (s === 'ACTIVE') {
+        filteredReps = filteredReps.filter((r) => r.isActive);
+      } else if (s === 'INACTIVE') {
+        filteredReps = filteredReps.filter((r) => !r.isActive);
+      } else if (s === 'UNASSIGNED') {
+        filteredReps = filteredReps.filter((r) => !r.fuelStationId);
+      }
+    }
+
     res.json({
       success: true,
       metrics: {
@@ -129,7 +225,11 @@ export const listRepresentatives = async (req: AuthenticatedRequest, res: Respon
         stationsWithActiveRep,
         stationsWithoutRep,
         totalInactiveReps,
+        totalRepresentatives: reps.length,
+        activeRepresentatives: reps.filter((r) => r.isActive).length,
+        inactiveRepresentatives: reps.filter((r) => !r.isActive).length,
       },
+      representatives: filteredReps,
       stations: filteredStations,
     });
   } catch (error) {
@@ -806,5 +906,202 @@ export const resetRepresentativePassword = async (req: AuthenticatedRequest, res
     }
     console.error('Failed to reset representative password:', error);
     res.status(500).json({ success: false, message: 'Failed to reset password', error });
+  }
+};
+
+/**
+ * Update station representative details and/or change assigned fuel station.
+ */
+export const updateRepresentative = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+  try {
+    const { id } = req.params;
+    const data = updateRepresentativeSchema.parse(req.body);
+
+    const rep = await prisma.user.findFirst({
+      where: { id, role: UserRole.STATION_ADMIN },
+      include: { fuelStation: true },
+    });
+
+    if (!rep) {
+      res.status(404).json({ success: false, message: 'Station representative not found' });
+      return;
+    }
+
+    // Check if fuel station changed
+    const isChangingStation = data.fuelStationId !== undefined && data.fuelStationId !== rep.fuelStationId;
+
+    if (isChangingStation && data.fuelStationId) {
+      const targetStation = await prisma.fuelStation.findUnique({
+        where: { id: data.fuelStationId },
+      });
+
+      if (!targetStation) {
+        res.status(404).json({ success: false, message: 'Target fuel station not found' });
+        return;
+      }
+
+      await prisma.$transaction(
+        async (tx) => {
+          const stationIdsToLock = [rep.fuelStationId, targetStation.id]
+            .filter((sid): sid is string => Boolean(sid))
+            .sort();
+
+          for (const sid of stationIdsToLock) {
+            await tx.$queryRaw`SELECT id FROM fuel_stations WHERE id = ${sid} FOR UPDATE`;
+          }
+
+          const targetActiveState = data.isActive !== undefined ? data.isActive : rep.isActive;
+
+          if (targetActiveState) {
+            const activeAtTarget = await tx.user.findFirst({
+              where: {
+                fuelStationId: targetStation.id,
+                role: UserRole.STATION_ADMIN,
+                isActive: true,
+                id: { not: rep.id },
+              },
+            });
+
+            if (activeAtTarget && !data.forceReplace) {
+              const err: any = new Error('ACTIVE_CONFLICT');
+              err.conflict = true;
+              err.currentRepresentative = {
+                id: activeAtTarget.id,
+                fullName: activeAtTarget.fullName,
+                username: activeAtTarget.username,
+              };
+              throw err;
+            }
+
+            if (activeAtTarget && data.forceReplace) {
+              await tx.user.update({
+                where: { id: activeAtTarget.id },
+                data: { isActive: false },
+              });
+
+              await logAudit({
+                userId: req.user!.userId,
+                action: 'DEACTIVATE_REPRESENTATIVE',
+                entityType: 'User',
+                entityId: activeAtTarget.id,
+                details: {
+                  reason: `Deactivated due to representative ${rep.username} transferring to ${targetStation.code}`,
+                  stationId: targetStation.id,
+                },
+                ipAddress: req.ip,
+                tx,
+              });
+            }
+          }
+
+          const updatePayload: any = {};
+          if (data.fullName !== undefined) updatePayload.fullName = data.fullName.trim();
+          if (data.email !== undefined) updatePayload.email = data.email ? data.email.trim() : null;
+          if (data.isActive !== undefined) updatePayload.isActive = data.isActive;
+          updatePayload.fuelStationId = targetStation.id;
+
+          const updated = await tx.user.update({
+            where: { id: rep.id },
+            data: updatePayload,
+          });
+
+          await logAudit({
+            userId: req.user!.userId,
+            action: 'UPDATE_REPRESENTATIVE',
+            entityType: 'User',
+            entityId: rep.id,
+            details: {
+              previousStationId: rep.fuelStationId,
+              previousStationCode: rep.fuelStation?.code,
+              newStationId: targetStation.id,
+              newStationCode: targetStation.code,
+              changes: updatePayload,
+              reason: data.reason || 'Representative profile and station updated',
+            },
+            ipAddress: req.ip,
+            tx,
+          });
+
+          return updated;
+        },
+        TX_OPTIONS
+      );
+    } else {
+      // Station not changing, regular profile/status update
+      const updatePayload: any = {};
+      if (data.fullName !== undefined) updatePayload.fullName = data.fullName.trim();
+      if (data.email !== undefined) updatePayload.email = data.email ? data.email.trim() : null;
+      if (data.isActive !== undefined) updatePayload.isActive = data.isActive;
+
+      // If activating and station has another active rep, check conflict
+      if (data.isActive === true && !rep.isActive && rep.fuelStationId) {
+        const activeAtStation = await prisma.user.findFirst({
+          where: {
+            fuelStationId: rep.fuelStationId,
+            role: UserRole.STATION_ADMIN,
+            isActive: true,
+            id: { not: rep.id },
+          },
+        });
+
+        if (activeAtStation && !data.forceReplace) {
+          res.status(409).json({
+            success: false,
+            conflict: true,
+            message: `Station ${rep.fuelStation?.code || ''} already has an active representative: ${activeAtStation.fullName} (@${activeAtStation.username}).`,
+            currentRepresentative: {
+              id: activeAtStation.id,
+              fullName: activeAtStation.fullName,
+              username: activeAtStation.username,
+            },
+          });
+          return;
+        }
+
+        if (activeAtStation && data.forceReplace) {
+          await prisma.user.update({
+            where: { id: activeAtStation.id },
+            data: { isActive: false },
+          });
+        }
+      }
+
+      await prisma.user.update({
+        where: { id: rep.id },
+        data: updatePayload,
+      });
+
+      await logAudit({
+        userId: req.user!.userId,
+        action: 'UPDATE_REPRESENTATIVE',
+        entityType: 'User',
+        entityId: rep.id,
+        details: {
+          changes: updatePayload,
+        },
+        ipAddress: req.ip,
+      });
+    }
+
+    res.json({
+      success: true,
+      message: `Representative ${data.fullName || rep.fullName} updated successfully.`,
+    });
+  } catch (error: any) {
+    if (error.message === 'ACTIVE_CONFLICT' && error.conflict) {
+      res.status(409).json({
+        success: false,
+        conflict: true,
+        message: `Target station already has an active representative: ${error.currentRepresentative.fullName} (@${error.currentRepresentative.username}). Confirm replacement to proceed.`,
+        currentRepresentative: error.currentRepresentative,
+      });
+      return;
+    }
+    if (error.name === 'ZodError') {
+      res.status(400).json({ success: false, message: error.errors[0]?.message || 'Invalid input' });
+      return;
+    }
+    console.error('Failed to update representative:', error);
+    res.status(500).json({ success: false, message: 'Failed to update representative', error });
   }
 };

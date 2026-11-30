@@ -1,6 +1,7 @@
 import React from 'react';
 import { FuelTransaction } from '../../../types';
 import { printReceiptDocument } from '../../../utils/print';
+import { formatEthiopianDate } from '../../../utils/ethiopianCalendar';
 import {
   CheckCircle2,
   Printer,
@@ -127,7 +128,7 @@ export const ScannerReceiptView: React.FC<ScannerReceiptViewProps> = ({
         {/* Footer Meta */}
         <div className="pt-3 border-t border-dashed border-slate-200 text-[10px] text-slate-400 flex flex-col items-center gap-0.5 text-center">
           <div>
-            Date: {new Date(receipt.transactionDate).toLocaleString('en-GB', { dateStyle: 'short', timeStyle: 'short' })}
+            Date: {formatEthiopianDate(receipt.transactionDate, true)}
           </div>
           <div>Authorized Station Operator: {operatorUsername || 'station'}</div>
         </div>

@@ -3,6 +3,7 @@ import api from '../../services/api';
 import { User, FuelStation } from '../../types';
 import { StatusBadge } from '../../components/common/StatusBadge';
 import { Plus, UserPlus, KeyRound, RefreshCw, X, AlertCircle } from 'lucide-react';
+import { formatEthiopianDate } from '../../utils/ethiopianCalendar';
 
 export const UsersPage: React.FC = () => {
   const [users, setUsers] = useState<any[]>([]);
@@ -184,7 +185,7 @@ export const UsersPage: React.FC = () => {
                     <StatusBadge status={u.isActive ? 'ACTIVE' : 'SUSPENDED'} />
                   </td>
                   <td className="p-3 text-gov-muted">
-                    {u.lastLoginAt ? new Date(u.lastLoginAt).toLocaleString() : 'Never logged in'}
+                    {u.lastLoginAt ? formatEthiopianDate(u.lastLoginAt, true) : 'Never logged in'}
                   </td>
                   <td className="p-3 text-right space-x-2">
                     <button

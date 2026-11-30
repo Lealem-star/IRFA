@@ -2,13 +2,12 @@ import { Response } from 'express';
 import prisma from '../config/db.js';
 import { AuthenticatedRequest } from '../types/auth.js';
 import { EligibilityStatus, RequestStatus, VerificationResult, ShortageStatus } from '@prisma/client';
+import { currentEthiopian } from '../utils/ethiopianCalendar.js';
 
 export const getDashboardStats = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   try {
     const role = req.user?.role;
-    const now = new Date();
-    const month = now.getMonth() + 1;
-    const year = now.getFullYear();
+    const { month, year } = currentEthiopian();
 
     // ==================== AGRICULTURE OFFICE DASHBOARD ====================
     if (role === 'AGRICULTURE_OFFICE') {

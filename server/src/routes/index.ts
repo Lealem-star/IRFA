@@ -123,6 +123,7 @@ router.post(
 );
 
 // Fuel Requests Management, Review & Resubmission (Agriculture Office)
+router.get('/fuel-requests/builder-data', authenticateJWT, requireRole('AGRICULTURE_OFFICE', 'TRADE_OFFICE'), reqCtrl.getMonthlyAllocationBuilderData);
 router.get('/fuel-requests', authenticateJWT, requireRole('AGRICULTURE_OFFICE', 'TRADE_OFFICE'), reqCtrl.listRequests);
 router.get('/fuel-requests/:id', authenticateJWT, requireRole('AGRICULTURE_OFFICE', 'TRADE_OFFICE'), reqCtrl.getRequestById);
 router.post(
@@ -195,6 +196,12 @@ router.post(
   requireRole('TRADE_OFFICE'),
   repCtrl.createRepresentative
 );
+router.put(
+  '/trade/representatives/:id',
+  authenticateJWT,
+  requireRole('TRADE_OFFICE'),
+  repCtrl.updateRepresentative
+);
 router.patch(
   '/trade/representatives/:id/status',
   authenticateJWT,
@@ -222,6 +229,12 @@ router.post(
 
 // Station–Sub-City Allocation Management (Trade Office Authority)
 router.get(
+  '/trade/station-assignment-overview',
+  authenticateJWT,
+  requireRole('TRADE_OFFICE'),
+  stationAllocCtrl.getStationAssignmentOverview
+);
+router.get(
   '/trade/station-allocations',
   authenticateJWT,
   requireRole('TRADE_OFFICE'),
@@ -232,6 +245,12 @@ router.post(
   authenticateJWT,
   requireRole('TRADE_OFFICE'),
   stationAllocCtrl.createAllocation
+);
+router.post(
+  '/trade/assign-subcity-station',
+  authenticateJWT,
+  requireRole('TRADE_OFFICE'),
+  stationAllocCtrl.assignSubCityStation
 );
 router.put(
   '/trade/station-allocations/station/:stationId',
@@ -274,6 +293,8 @@ router.get('/reports/overview', authenticateJWT, requireRole('AGRICULTURE_OFFICE
 router.get('/reports/agriculture', authenticateJWT, requireRole('AGRICULTURE_OFFICE', 'TRADE_OFFICE'), reportCtrl.getAgricultureReport);
 router.get('/reports/trade', authenticateJWT, requireRole('TRADE_OFFICE'), reportCtrl.getTradeReport);
 router.get('/reports/station', authenticateJWT, requireRole('STATION_ADMIN', 'TRADE_OFFICE'), reportCtrl.getStationReport);
+router.get('/reports/monthly-performance', authenticateJWT, requireRole('AGRICULTURE_OFFICE', 'TRADE_OFFICE', 'SYSTEM_ADMIN'), reportCtrl.getMonthlyPerformanceReport);
+router.get('/reports/monthly-performance/:year/:month', authenticateJWT, requireRole('AGRICULTURE_OFFICE', 'TRADE_OFFICE', 'SYSTEM_ADMIN'), reportCtrl.getMonthlyPerformanceDrilldown);
 router.get('/reports/export', authenticateJWT, disallowAdminOperational, reportCtrl.exportReportCsv);
 
 // ==================== FUEL SHORTAGE MANAGEMENT ====================

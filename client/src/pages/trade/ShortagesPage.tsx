@@ -13,6 +13,7 @@ import {
   Calendar,
   Filter,
 } from 'lucide-react';
+import { formatEthiopianDate } from '../../utils/ethiopianCalendar';
 
 interface FuelShortage {
   id: string;
@@ -285,7 +286,7 @@ export const ShortagesPage: React.FC = () => {
                     {s.estimatedShortage ? `${Number(s.estimatedShortage).toLocaleString()} L` : 'Not specified'}
                   </td>
                   <td className="p-3 text-gov-muted">
-                    {new Date(s.reportedAt).toLocaleDateString()}
+                    {formatEthiopianDate(s.reportedAt)}
                   </td>
                   <td className="p-3">
                     <StatusBadge status={s.status} />

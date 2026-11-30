@@ -242,7 +242,9 @@ model Farmer {
   suspensionReason   String?
   createdAt          DateTime                 @default(now())
   updatedAt          DateTime                 @updatedAt
-  declaredFuelLiters Decimal?                 @db.Decimal(10, 2)
+  declaredFuelLiters    Decimal?                 @db.Decimal(10, 2)
+  declaredDieselLiters  Decimal?                 @db.Decimal(10, 2)
+  declaredBenzeneLiters Decimal?                 @db.Decimal(10, 2)
   gender             String?
   subCityId          String?
   subCity            SubCity?                 @relation(fields: [subCityId], references: [id])
@@ -274,7 +276,9 @@ model FarmerIrrigationProfile {
   irrigationSeason   String?
   createdAt          DateTime     @default(now())
   updatedAt          DateTime     @updatedAt
-  declaredFuelLiters Decimal?     @db.Decimal(10, 2)
+  declaredFuelLiters    Decimal?     @db.Decimal(10, 2)
+  declaredDieselLiters  Decimal?     @db.Decimal(10, 2)
+  declaredBenzeneLiters Decimal?     @db.Decimal(10, 2)
 
   @@map("farmer_irrigation_profiles")
 }

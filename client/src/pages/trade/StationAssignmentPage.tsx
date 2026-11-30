@@ -1,39 +1,138 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import api from '../../services/api';
-import { FuelAuthorization, FuelStation } from '../../types';
-import { StatusBadge } from '../../components/common/StatusBadge';
-import { Building2, Search, RefreshCw, CheckCircle2, X, AlertCircle } from 'lucide-react';
+import { StatCard } from '../../components/common/StatCard';
+import {
+  Building2,
+  Search,
+  RefreshCw,
+  CheckCircle2,
+  X,
+  AlertCircle,
+  MapPin,
+  ChevronDown,
+  ChevronRight,
+  ShieldCheck,
+  UserCheck,
+  Layers,
+  Edit2,
+  Users,
+  Fuel,
+  Info,
+  Loader2,
+} from 'lucide-react';
+
+interface FarmerEntry {
+  id: string;
+  farmerId: string;
+  farmerCode: string;
+  fullName: string;
+  phone: string;
+  kebeleId: string;
+  kebeleName: string;
+  subCityId: string;
+  subCityName: string;
+  fuelTypeId: string;
+  fuelTypeName: string;
+  monthlyQuota: number;
+  assignedStation?: {
+    id: string;
+    name: string;
+    code: string;
+    location: string;
+  } | null;
+}
+
+interface KebeleGroup {
+  id: string;
+  name: string;
+  code: string;
+  totalFarmers: number;
+  totalLiters: number;
+  dieselLiters: number;
+  benzeneLiters: number;
+  farmers: FarmerEntry[];
+}
+
+interface SubCityGroup {
+  id: string;
+  name: string;
+  code: string;
+  nameAmharic: string | null;
+  totalFarmers: number;
+  totalLiters: number;
+  dieselLiters: number;
+  benzeneLiters: number;
+  station?: {
+    id: string;
+    name: string;
+    code: string;
+    location: string;
+    company?: string | null;
+  } | null;
+  kebeles: KebeleGroup[];
+}
+
+interface StationOption {
+  id: string;
+  code: string;
+  name: string;
+  nameAmharic: string | null;
+  location: string;
+  company: string | null;
+  isActive: boolean;
+  phone?: string | null;
+}
 
 export const StationAssignmentPage: React.FC = () => {
-  const [authorizations, setAuthorizations] = useState<FuelAuthorization[]>([]);
-  const [stations, setStations] = useState<FuelStation[]>([]);
+  const [subCities, setSubCities] = useState<SubCityGroup[]>([]);
+  const [stations, setStations] = useState<StationOption[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
+  const [selectedSubCityFilter, setSelectedSubCityFilter] = useState('ALL');
+  const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
 
-  // Assign Station Modal
-  const [selectedAuth, setSelectedAuth] = useState<FuelAuthorization | null>(null);
-  const [selectedStationId, setSelectedStationId] = useState('');
-  const [assignNotes, setAssignNotes] = useState('Authorized for convenient collection');
-  const [formLoading, setFormLoading] = useState(false);
+  // Expand / collapse states
+  const [expandedSubCities, setExpandedSubCities] = useState<Record<string, boolean>>({});
+  const [expandedKebeles, setExpandedKebeles] = useState<Record<string, boolean>>({});
+
+  // Reassignment Modal state
+  const [modalOpen, setModalOpen] = useState(false);
+  const [selectedSubCity, setSelectedSubCity] = useState<SubCityGroup | null>(null);
+  const [targetStationId, setTargetStationId] = useState('');
+  const [reassignNotes, setReassignNotes] = useState('');
+  const [submitting, setSubmitting] = useState(false);
   const [modalError, setModalError] = useState<string | null>(null);
 
   const fetchData = async () => {
     setLoading(true);
     try {
-      const [resAuth, resStations] = await Promise.all([
-        api.get('/trade/authorizations', { params: { search: search || undefined, limit: 50 } }),
+      const [overviewRes, stationsRes] = await Promise.all([
+        api.get('/trade/station-assignment-overview'),
         api.get('/meta/stations'),
       ]);
 
-      if (resAuth.data.success) setAuthorizations(resAuth.data.data);
-      if (resStations.data.success) {
-        setStations(resStations.data.stations);
-        if (resStations.data.stations.length > 0) {
-          setSelectedStationId(resStations.data.stations[0].id);
-        }
+      if (overviewRes.data.success) {
+        const scList: SubCityGroup[] = overviewRes.data.subCities || [];
+        setSubCities(scList);
+
+        // Auto-expand all sub-cities by default
+        const expSc: Record<string, boolean> = {};
+        scList.forEach((sc) => {
+          expSc[sc.id] = true;
+        });
+        setExpandedSubCities(expSc);
       }
-    } catch (err) {
-      console.error('Failed to load station assignments', err);
+
+      if (stationsRes.data.success) {
+        const activeStations = (stationsRes.data.stations || []).filter((s: StationOption) => s.isActive);
+        setStations(activeStations);
+      }
+    } catch (err: any) {
+      console.error('Failed to load station assignment data:', err);
+      setFeedback({
+        type: 'error',
+        message: err.response?.data?.message || 'Failed to load administrative station assignments.',
+      });
     } finally {
       setLoading(false);
     }
@@ -41,229 +140,533 @@ export const StationAssignmentPage: React.FC = () => {
 
   useEffect(() => {
     fetchData();
-  }, [search]);
+  }, []);
 
-  const handleAssignSubmit = async (e: React.FormEvent) => {
+  // Filtered hierarchy
+  const filteredSubCities = useMemo(() => {
+    const q = search.trim().toLowerCase();
+
+    return subCities
+      .filter((sc) => {
+        if (selectedSubCityFilter !== 'ALL' && sc.id !== selectedSubCityFilter) {
+          return false;
+        }
+        return true;
+      })
+      .map((sc) => {
+        if (!q) return sc;
+
+        const scMatches =
+          sc.name.toLowerCase().includes(q) ||
+          sc.code.toLowerCase().includes(q) ||
+          (sc.station &&
+            (sc.station.name.toLowerCase().includes(q) || sc.station.code.toLowerCase().includes(q)));
+
+        const filteredKebeles = sc.kebeles
+          .map((kb) => {
+            const kbMatches = kb.name.toLowerCase().includes(q) || kb.code.toLowerCase().includes(q);
+            const filteredFarmers = kb.farmers.filter(
+              (f) =>
+                f.fullName.toLowerCase().includes(q) ||
+                f.farmerCode.toLowerCase().includes(q) ||
+                (f.phone && f.phone.includes(q))
+            );
+
+            if (scMatches || kbMatches) {
+              return kb;
+            }
+
+            if (filteredFarmers.length > 0) {
+              return {
+                ...kb,
+                farmers: filteredFarmers,
+              };
+            }
+
+            return null;
+          })
+          .filter(Boolean) as KebeleGroup[];
+
+        if (scMatches || filteredKebeles.length > 0) {
+          return {
+            ...sc,
+            kebeles: filteredKebeles.length > 0 ? filteredKebeles : sc.kebeles,
+          };
+        }
+
+        return null;
+      })
+      .filter(Boolean) as SubCityGroup[];
+  }, [subCities, search, selectedSubCityFilter]);
+
+  // Aggregate Metrics
+  const totalSubCitiesCount = subCities.length;
+  const totalKebelesCount = useMemo(
+    () => subCities.reduce((acc, sc) => acc + (sc.kebeles?.length || 0), 0),
+    [subCities]
+  );
+  const totalFarmersCount = useMemo(
+    () => subCities.reduce((acc, sc) => acc + (sc.totalFarmers || 0), 0),
+    [subCities]
+  );
+  const assignedStationsCount = useMemo(() => {
+    const uniqueStationIds = new Set<string>();
+    subCities.forEach((sc) => {
+      if (sc.station?.id) uniqueStationIds.add(sc.station.id);
+    });
+    return uniqueStationIds.size;
+  }, [subCities]);
+
+  // Open Reassign Modal
+  const handleOpenReassign = (sc: SubCityGroup) => {
+    setSelectedSubCity(sc);
+    setTargetStationId(sc.station?.id || (stations[0]?.id ?? ''));
+    setReassignNotes(`Official administrative assignment for ${sc.name} Sub-City`);
+    setModalError(null);
+    setModalOpen(true);
+  };
+
+  // Submit Reassignment
+  const handleReassignSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const targetStationId = selectedStationId || (stations.length > 0 ? stations[0].id : '');
-    if (!selectedAuth || !targetStationId) return;
+    if (!selectedSubCity || !targetStationId) return;
 
-    setFormLoading(true);
+    setSubmitting(true);
     setModalError(null);
 
     try {
-      const res = await api.post('/trade/assign-station', {
-        authorizationId: selectedAuth.id,
+      const res = await api.post('/trade/assign-subcity-station', {
+        subCityId: selectedSubCity.id,
         fuelStationId: targetStationId,
-        notes: assignNotes,
+        notes: reassignNotes.trim() || undefined,
       });
 
       if (res.data.success) {
-        setSelectedAuth(null);
-        fetchData();
+        setModalOpen(false);
+        setFeedback({
+          type: 'success',
+          message: res.data.message || `Station successfully designated for ${selectedSubCity.name}.`,
+        });
+        await fetchData();
       }
     } catch (err: any) {
-      setModalError(err.response?.data?.message || 'Failed to assign station');
+      setModalError(err.response?.data?.message || 'Failed to update station assignment');
     } finally {
-      setFormLoading(false);
+      setSubmitting(false);
     }
   };
 
   return (
-    <div className="space-y-5">
-      {/* Header */}
+    <div className="space-y-6">
+      {/* Page Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-gov-ink mb-1">
-            Fuel Station Assignment
-          </h1>
+          <div className="flex items-center gap-2 mb-1">
+            <h1 className="text-2xl font-bold tracking-tight text-gov-ink">Station Assignment (የነዳጅ ማደያ ምደባ)</h1>
+            <span className="text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+              One-Time Administrative Arrangement
+            </span>
+          </div>
           <p className="text-xs text-gov-muted">
-            Map authorized irrigation farmers to licensed fuel stations for verified dispensing
+            Establish the official municipal station distribution policy mapping Sub-Cities, Kebeles, and Farmers to designated Bahir Dar fuel stations.
           </p>
         </div>
 
         <button
           onClick={fetchData}
-          className="border border-gov-line bg-white hover:bg-gray-50 text-gov-ink text-xs font-semibold px-3 py-2 rounded-lg transition-colors flex items-center gap-1.5 shadow-sm"
+          disabled={loading}
+          className="border border-gov-line bg-white hover:bg-gray-50 text-gov-ink text-xs font-semibold px-3 py-2 rounded-lg transition-colors flex items-center gap-1.5 shadow-xs shrink-0"
         >
-          <RefreshCw size={13} className="text-gov-muted" />
-          <span>Refresh</span>
+          <RefreshCw size={13} className={loading ? 'animate-spin text-gov-muted' : 'text-gov-muted'} />
+          <span>Refresh Assignments</span>
         </button>
       </div>
 
-      {/* Available Stations Overview */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-        {stations.map((st) => (
-          <div key={st.id} className="bg-white border border-gov-line rounded-[13px] p-4 shadow-sm flex items-start gap-3">
-            <div className="w-9 h-9 rounded-lg bg-gov-softBlue text-gov-blue grid place-items-center shrink-0">
-              <Building2 size={18} />
-            </div>
-            <div>
-              <div className="font-bold text-xs text-gov-ink">{st.name}</div>
-              <div className="text-[11px] text-gov-muted leading-tight mt-0.5">{st.location}</div>
-              <div className="text-[10px] text-gov-blue font-semibold mt-2">
-                {st._count?.assignments || 0} farmers assigned · {st._count?.transactions || 0} transactions
-              </div>
-            </div>
+      {/* Feedback Banner */}
+      {feedback && (
+        <div
+          className={`p-3.5 rounded-xl border flex items-center justify-between text-xs font-medium animate-fadeIn ${
+            feedback.type === 'success'
+              ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+              : 'bg-rose-50 border-rose-200 text-rose-800'
+          }`}
+        >
+          <div className="flex items-center gap-2">
+            {feedback.type === 'success' ? <CheckCircle2 size={16} /> : <AlertCircle size={16} />}
+            <span>{feedback.message}</span>
           </div>
-        ))}
+          <button onClick={() => setFeedback(null)} className="opacity-70 hover:opacity-100 p-0.5">
+            <X size={14} />
+          </button>
+        </div>
+      )}
+
+      {/* Policy Guarantee Banner */}
+      <div className="p-4 rounded-xl bg-blue-50/70 border border-blue-200/80 text-blue-950 flex items-start gap-3 shadow-2xs">
+        <ShieldCheck size={20} className="text-gov-blue shrink-0 mt-0.5" />
+        <div className="text-xs leading-relaxed">
+          <p className="font-semibold text-gov-blue">Stable Administrative Distribution Arrangement</p>
+          <p className="text-blue-900/90 mt-0.5">
+            Station assignment is a <strong>one-time setup</strong> and remains stable across all monthly allocations. When the Agriculture Office submits monthly requirements, farmers automatically route to their designated stations without requiring monthly re-assignment. Any station reassignment performed here is an authorized policy change recorded in the official audit ledger.
+          </p>
+        </div>
       </div>
 
-      {/* Table matching prototype */}
-      <div className="bg-white border border-gov-line rounded-[13px] overflow-hidden shadow-sm">
-        <div className="p-3 border-b border-gov-line flex items-center gap-3">
-          <div className="relative flex-1">
+      {/* Overview KPI Cards */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <StatCard
+          title="Administrative Sub-Cities"
+          value={totalSubCitiesCount}
+          note="Bahir Dar urban & rural sectors"
+          icon={<Layers size={18} className="text-gov-blue" />}
+        />
+        <StatCard
+          title="Total Kebeles"
+          value={totalKebelesCount}
+          note="Mapped administrative units"
+          icon={<Building2 size={18} className="text-slate-600" />}
+        />
+        <StatCard
+          title="Covered Farmers"
+          value={totalFarmersCount}
+          note="Eligible irrigation farmers"
+          icon={<Users size={18} className="text-emerald-600" />}
+        />
+        <StatCard
+          title="Designated Stations"
+          value={`${assignedStationsCount} / ${stations.length}`}
+          note="Licensed municipal stations active"
+          icon={<Fuel size={18} className="text-amber-600" />}
+        />
+      </div>
+
+      {/* Main Hierarchy Workspace */}
+      <div className="bg-white border border-gov-line rounded-[13px] shadow-sm overflow-hidden">
+        {/* Table Toolbar */}
+        <div className="p-4 border-b border-gov-line flex flex-col md:flex-row justify-between items-stretch md:items-center gap-3 bg-[#fafbfe]">
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-semibold text-gov-ink">Filter Sub-City:</span>
+            <select
+              value={selectedSubCityFilter}
+              onChange={(e) => setSelectedSubCityFilter(e.target.value)}
+              className="text-xs px-2.5 py-1.5 bg-white border border-gov-line rounded-lg text-gov-ink focus:outline-none focus:border-gov-blue"
+            >
+              <option value="ALL">All Sub-Cities ({subCities.length})</option>
+              {subCities.map((sc) => (
+                <option key={sc.id} value={sc.id}>
+                  {sc.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="relative min-w-[280px] max-w-sm">
+            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gov-muted" />
             <input
               type="text"
+              placeholder="Search Sub-City, Kebele, farmer, or station..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search by Auth Code, Farmer ID, or Name..."
-              className="w-full pl-9 pr-3 py-2 border border-gov-line rounded-lg text-xs text-gov-ink focus:outline-none"
+              className="w-full pl-9 pr-3 py-1.5 text-xs bg-white border border-gov-line rounded-lg text-gov-ink placeholder-gov-muted focus:outline-none focus:border-gov-blue transition-colors"
             />
-            <Search size={15} className="absolute left-3 top-2.5 text-gov-muted" />
+            {search && (
+              <button
+                onClick={() => setSearch('')}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gov-muted hover:text-gov-ink"
+              >
+                <X size={12} />
+              </button>
+            )}
           </div>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead>
-              <tr className="border-b border-gov-line bg-gray-50/50">
-                <th className="p-3 text-[10px] font-bold text-gov-muted uppercase tracking-wider">
-                  Auth Ref
-                </th>
-                <th className="p-3 text-[10px] font-bold text-gov-muted uppercase tracking-wider">
-                  Farmer Beneficiary
-                </th>
-                <th className="p-3 text-[10px] font-bold text-gov-muted uppercase tracking-wider">
-                  Fuel Type
-                </th>
-                <th className="p-3 text-[10px] font-bold text-gov-muted uppercase tracking-wider">
-                  Authorized Volume
-                </th>
-                <th className="p-3 text-[10px] font-bold text-gov-muted uppercase tracking-wider">
-                  Assigned Fuel Station
-                </th>
-                <th className="p-3 text-[10px] font-bold text-gov-muted uppercase tracking-wider">
-                  Assignment Status
-                </th>
-                <th className="p-3 text-[10px] font-bold text-gov-muted uppercase tracking-wider text-right">
-                  Action
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100">
-              {authorizations.map((auth) => {
-                const assignedStation = auth.assignments?.[0]?.fuelStation;
-                return (
-                  <tr key={auth.id} className="hover:bg-gray-50/60 transition-colors">
-                    <td className="p-3 font-semibold text-gov-ink font-mono">{auth.authCode}</td>
-                    <td className="p-3">
-                      <div className="font-semibold text-gov-ink">{auth.farmer?.fullName}</div>
-                      <div className="text-[10px] text-gov-muted">{auth.farmer?.farmerCode}</div>
-                    </td>
-                    <td className="p-3 font-medium">{auth.fuelType?.name}</td>
-                    <td className="p-3 font-bold text-gov-blue">{auth.authorizedLiters} L</td>
-                    <td className="p-3 text-gov-ink font-medium">
-                      {assignedStation ? assignedStation.name : <span className="text-amber-600 font-semibold">Unassigned</span>}
-                    </td>
-                    <td className="p-3">
-                      <StatusBadge status={assignedStation ? 'ASSIGNED' : 'PENDING'} />
-                    </td>
-                    <td className="p-3 text-right">
-                      <button
-                        onClick={() => setSelectedAuth(auth)}
-                        className="bg-gov-softBlue text-gov-blue hover:bg-[#d6e4ff] px-2.5 py-1 rounded-[6px] font-semibold text-xs transition-colors"
-                      >
-                        {assignedStation ? 'Change Station' : '+ Assign Station'}
+        {/* Hierarchical Content Tree */}
+        <div className="p-4 space-y-4">
+          {loading ? (
+            <div className="py-16 text-center text-gov-muted text-xs">
+              <Loader2 size={24} className="animate-spin mx-auto mb-2 text-gov-blue" />
+              <span>Loading administrative hierarchy and station assignments...</span>
+            </div>
+          ) : filteredSubCities.length === 0 ? (
+            <div className="py-16 text-center text-gov-muted">
+              <Building2 size={36} className="mx-auto mb-2 text-slate-300" />
+              <p className="font-semibold text-gov-ink text-sm">No matching hierarchy records</p>
+              <p className="text-xs text-gov-muted mt-0.5">Try clearing your search query or filter.</p>
+            </div>
+          ) : (
+            filteredSubCities.map((sc) => {
+              const isScExp = expandedSubCities[sc.id] ?? true;
+
+              return (
+                <div key={sc.id} className="border border-slate-200 rounded-xl overflow-hidden shadow-2xs">
+                  {/* LEVEL 1: SUB-CITY ROW */}
+                  <div className="bg-[#f0f4fa] p-3.5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-b border-slate-200">
+                    <div
+                      className="flex items-center gap-2.5 cursor-pointer select-none flex-1"
+                      onClick={() =>
+                        setExpandedSubCities((prev) => ({ ...prev, [sc.id]: !prev[sc.id] }))
+                      }
+                    >
+                      <button className="text-slate-500 hover:text-slate-800 p-0.5">
+                        {isScExp ? <ChevronDown size={17} /> : <ChevronRight size={17} />}
                       </button>
-                    </td>
-                  </tr>
-                );
-              })}
-              {authorizations.length === 0 && !loading && (
-                <tr>
-                  <td colSpan={7} className="p-8 text-center text-gov-muted text-xs">
-                    No active authorizations awaiting station assignment.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
+                      <div>
+                        <div className="font-bold text-sm text-[#12315B] flex items-center gap-2">
+                          <span>{sc.name}</span>
+                          <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-white text-slate-600 border border-slate-200">
+                            {sc.code}
+                          </span>
+                        </div>
+                        <div className="text-[11px] text-slate-500 mt-0.5 flex items-center gap-2">
+                          <span>{sc.kebeles.length} Kebeles</span>
+                          <span>•</span>
+                          <span>{sc.totalFarmers} Farmers</span>
+                          <span>•</span>
+                          <span>Total Demand: {sc.totalLiters.toLocaleString()} L</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Designated Station Badge & Reassign Action */}
+                    <div className="flex items-center gap-2.5 w-full sm:w-auto justify-between sm:justify-end border-t sm:border-t-0 pt-2 sm:pt-0 border-slate-200/60">
+                      {sc.station ? (
+                        <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white border border-blue-200 shadow-2xs">
+                          <MapPin size={13} className="text-gov-blue shrink-0" />
+                          <div className="text-left">
+                            <div className="font-bold text-xs text-gov-ink flex items-center gap-1.5">
+                              <span>{sc.station.name}</span>
+                              <span className="text-[10px] font-mono px-1 rounded bg-blue-50 text-gov-blue font-bold">
+                                {sc.station.code}
+                              </span>
+                            </div>
+                            <div className="text-[10px] text-gov-muted truncate max-w-[180px]">
+                              {sc.station.location}
+                            </div>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold flex items-center gap-1.5">
+                          <AlertCircle size={13} className="text-amber-600" />
+                          <span>No Station Designated</span>
+                        </div>
+                      )}
+
+                      <button
+                        onClick={() => handleOpenReassign(sc)}
+                        className="px-3 py-1.5 rounded-lg bg-gov-blue hover:bg-[#124b9e] text-white text-xs font-semibold flex items-center gap-1.5 transition-colors shadow-2xs shrink-0"
+                      >
+                        <Edit2 size={12} />
+                        <span>{sc.station ? 'Change Station' : 'Designate Station'}</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* LEVEL 2 & 3: KEBELES & FARMERS */}
+                  {isScExp && (
+                    <div className="p-3 bg-white space-y-3">
+                      {sc.kebeles.map((kb) => {
+                        const isKbExp = expandedKebeles[kb.id] ?? false;
+
+                        return (
+                          <div key={kb.id} className="border border-slate-200 rounded-lg overflow-hidden">
+                            {/* KEBELE HEADER */}
+                            <div
+                              onClick={() =>
+                                setExpandedKebeles((prev) => ({ ...prev, [kb.id]: !prev[kb.id] }))
+                              }
+                              className="bg-slate-50/80 hover:bg-slate-100/70 p-2.5 flex items-center justify-between text-xs cursor-pointer select-none border-b border-slate-100"
+                            >
+                              <div className="flex items-center gap-2">
+                                <button className="text-slate-400 hover:text-slate-700">
+                                  {isKbExp ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                                </button>
+                                <span className="font-semibold text-slate-800">{kb.name}</span>
+                                <span className="text-[10px] font-mono px-1 rounded bg-slate-200/60 text-slate-600">
+                                  {kb.code}
+                                </span>
+                                <span className="text-slate-400 text-[11px]">
+                                  ({kb.farmers.length} Farmers • {kb.totalLiters.toLocaleString()} L)
+                                </span>
+                              </div>
+
+                              <div className="text-[11px] text-gov-muted flex items-center gap-1.5">
+                                <span className="hidden sm:inline">Assigned:</span>
+                                <span className="font-semibold text-gov-ink">
+                                  {sc.station?.name || 'Inherited from Sub-City'}
+                                </span>
+                              </div>
+                            </div>
+
+                            {/* FARMER LIST TABLE */}
+                            {isKbExp && (
+                              <div className="overflow-x-auto">
+                                <table className="w-full text-left text-xs">
+                                  <thead>
+                                    <tr className="bg-slate-50/40 border-b border-slate-100 text-[10.5px] font-bold text-slate-500 uppercase tracking-wider">
+                                      <th className="py-2 px-3">#</th>
+                                      <th className="py-2 px-3">Farmer Name</th>
+                                      <th className="py-2 px-3">Farmer ID</th>
+                                      <th className="py-2 px-3">Phone</th>
+                                      <th className="py-2 px-3">Fuel Type</th>
+                                      <th className="py-2 px-3 text-right">Monthly Quota</th>
+                                      <th className="py-2 px-3">Assigned Station</th>
+                                    </tr>
+                                  </thead>
+                                  <tbody className="divide-y divide-slate-100">
+                                    {kb.farmers.map((f, idx) => (
+                                      <tr key={f.id} className="hover:bg-slate-50/60 transition-colors">
+                                        <td className="py-2 px-3 text-slate-400 text-[11px]">{idx + 1}</td>
+                                        <td className="py-2 px-3 font-semibold text-slate-800">{f.fullName}</td>
+                                        <td className="py-2 px-3 font-mono text-[11px] text-gov-blue">{f.farmerCode}</td>
+                                        <td className="py-2 px-3 text-slate-600 font-mono text-[11px]">{f.phone || '—'}</td>
+                                        <td className="py-2 px-3">
+                                          <span className="px-1.5 py-0.2 rounded text-[10.5px] bg-blue-50 text-gov-blue font-medium border border-blue-100">
+                                            {f.fuelTypeName}
+                                          </span>
+                                        </td>
+                                        <td className="py-2 px-3 text-right font-mono font-bold text-slate-800">
+                                          {f.monthlyQuota.toLocaleString()} L
+                                        </td>
+                                        <td className="py-2 px-3">
+                                          <div className="flex items-center gap-1 text-slate-700">
+                                            <MapPin size={11} className="text-gov-blue shrink-0" />
+                                            <span className="font-medium">
+                                              {sc.station?.name || f.assignedStation?.name || 'Unassigned'}
+                                            </span>
+                                            {sc.station?.code && (
+                                              <span className="text-[9.5px] font-mono text-slate-400">
+                                                ({sc.station.code})
+                                              </span>
+                                            )}
+                                          </div>
+                                        </td>
+                                      </tr>
+                                    ))}
+                                    {kb.farmers.length === 0 && (
+                                      <tr>
+                                        <td colSpan={7} className="py-4 text-center text-slate-400 text-xs">
+                                          No farmers registered in this Kebele.
+                                        </td>
+                                      </tr>
+                                    )}
+                                  </tbody>
+                                </table>
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              );
+            })
+          )}
         </div>
       </div>
 
-      {/* ASSIGN STATION MODAL */}
-      {selectedAuth && (
-        <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full border border-gov-line shadow-2xl overflow-hidden">
-            <div className="p-5 border-b border-gov-line flex justify-between items-center bg-gray-50/50">
-              <h3 className="text-sm font-bold text-gov-ink m-0">Assign Station for Dispensing</h3>
-              <button onClick={() => setSelectedAuth(null)} className="text-gov-muted hover:text-gov-ink">
+      {/* ==================== REASSIGN STATION MODAL ==================== */}
+      {modalOpen && selectedSubCity && (
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto animate-fadeIn">
+          <div className="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-gov-line overflow-hidden animate-scaleIn">
+            <div className="p-5 border-b border-gov-line flex items-center justify-between bg-[#fafbfe]">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-blue-50 text-gov-blue grid place-items-center">
+                  <Building2 size={18} />
+                </div>
+                <div>
+                  <h3 className="font-bold text-base text-gov-ink">Designate Fuel Station</h3>
+                  <p className="text-xs text-gov-muted mt-0.5">
+                    Assign authorized station for {selectedSubCity.name} Sub-City ({selectedSubCity.code})
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={() => setModalOpen(false)}
+                className="text-gov-muted hover:text-gov-ink p-1 rounded-lg"
+              >
                 <X size={18} />
               </button>
             </div>
 
-            {modalError && (
-              <div className="m-5 mb-0 bg-red-50 border border-red-200 text-red-700 p-3 rounded-lg text-xs flex items-center gap-2">
-                <AlertCircle size={15} />
-                <span>{modalError}</span>
-              </div>
-            )}
-
-            <form onSubmit={handleAssignSubmit} className="p-5 space-y-4 text-xs">
-              <div className="bg-gray-50 p-3 rounded-lg space-y-1">
-                <div>
-                  <span className="text-gov-muted">Farmer:</span>{' '}
-                  <b className="text-gov-ink">{selectedAuth.farmer?.fullName}</b> ({selectedAuth.farmer?.farmerCode})
+            <form onSubmit={handleReassignSubmit} className="p-5 space-y-4 text-xs">
+              {modalError && (
+                <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 flex items-start gap-2">
+                  <AlertCircle size={15} className="shrink-0 mt-0.5" />
+                  <span>{modalError}</span>
                 </div>
-                <div>
-                  <span className="text-gov-muted">Authorized Quota:</span>{' '}
-                  <b className="text-gov-blue">{selectedAuth.authorizedLiters} L {selectedAuth.fuelType?.name}</b>
+              )}
+
+              {/* Current Station Info */}
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+                <span className="text-[10.5px] uppercase font-bold text-slate-500">Current Arrangement</span>
+                <div className="font-semibold text-slate-800 text-xs">
+                  {selectedSubCity.station ? (
+                    <span className="flex items-center gap-1.5">
+                      <MapPin size={12} className="text-gov-blue" />
+                      {selectedSubCity.station.name} ({selectedSubCity.station.code}) — {selectedSubCity.station.location}
+                    </span>
+                  ) : (
+                    <span className="text-amber-700">No designated station assigned currently.</span>
+                  )}
                 </div>
+                <p className="text-[10.5px] text-slate-500 mt-1">
+                  Applies to {selectedSubCity.totalFarmers} registered farmers across {selectedSubCity.kebeles.length} Kebeles.
+                </p>
               </div>
 
+              {/* Station Selection */}
               <div>
-                <label className="block text-xs font-semibold text-[#526177] mb-1">
-                  Select Fuel Station (የነዳጅ ማደያ) *
+                <label className="block font-semibold text-gov-ink mb-1.5">
+                  Select Designated Municipal Fuel Station *
                 </label>
                 <select
+                  value={targetStationId}
+                  onChange={(e) => setTargetStationId(e.target.value)}
                   required
-                  value={selectedStationId}
-                  onChange={(e) => setSelectedStationId(e.target.value)}
-                  className="w-full px-3 py-2 border border-gov-line rounded-lg text-xs bg-white focus:outline-none"
+                  className="w-full p-2.5 bg-white border border-gov-line rounded-lg text-gov-ink focus:outline-none focus:border-gov-blue text-xs"
                 >
                   {stations.map((st) => (
                     <option key={st.id} value={st.id}>
-                      {st.name} - {st.location}
+                      {st.code} — {st.name} ({st.location})
                     </option>
                   ))}
                 </select>
+                <p className="text-[11px] text-gov-muted mt-1">
+                  Selecting a station permanently maps all farmers in this Sub-City to this station for monthly fuel distribution.
+                </p>
               </div>
 
+              {/* Official Reason / Notes */}
               <div>
-                <label className="block text-xs font-semibold text-[#526177] mb-1">Notes / Instructions</label>
-                <textarea
-                  rows={2}
-                  value={assignNotes}
-                  onChange={(e) => setAssignNotes(e.target.value)}
-                  className="w-full px-3 py-2 border border-gov-line rounded-lg text-xs focus:outline-none"
+                <label className="block font-semibold text-gov-ink mb-1">
+                  Official Administrative Notes / Justification
+                </label>
+                <input
+                  type="text"
+                  placeholder="e.g., Trade Office municipal corridor distribution adjustment"
+                  value={reassignNotes}
+                  onChange={(e) => setReassignNotes(e.target.value)}
+                  className="w-full p-2.5 bg-white border border-gov-line rounded-lg text-gov-ink focus:outline-none focus:border-gov-blue text-xs"
                 />
               </div>
 
-              <div className="pt-2 flex justify-end gap-2 border-t border-gov-line">
+              {/* Action Buttons */}
+              <div className="pt-3 border-t border-gov-line flex items-center justify-end gap-2.5">
                 <button
                   type="button"
-                  onClick={() => setSelectedAuth(null)}
-                  className="px-4 py-2 border border-gov-line rounded-lg text-xs font-semibold text-gov-ink hover:bg-gray-50"
+                  onClick={() => setModalOpen(false)}
+                  className="px-4 py-2 rounded-lg border border-gov-line bg-white hover:bg-gray-50 text-gov-ink font-semibold"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  disabled={formLoading}
-                  className="px-4 py-2 bg-gov-blue hover:bg-gov-blueHover text-white rounded-lg text-xs font-semibold disabled:opacity-50"
+                  disabled={submitting}
+                  className="px-4 py-2 rounded-lg bg-gov-blue hover:bg-[#124b9e] text-white font-semibold flex items-center gap-1.5 shadow-sm"
                 >
-                  {formLoading ? 'Assigning...' : 'Confirm Assignment'}
+                  {submitting && <Loader2 size={13} className="animate-spin" />}
+                  <span>Save Designated Station</span>
                 </button>
               </div>
             </form>
@@ -273,3 +676,5 @@ export const StationAssignmentPage: React.FC = () => {
     </div>
   );
 };
+
+export default StationAssignmentPage;

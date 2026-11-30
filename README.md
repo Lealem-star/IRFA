@@ -107,13 +107,6 @@ npm run dev
 ```
 The React frontend will be accessible at `http://localhost:5173`.
 
-### Step 4: Run Automated Verification Tests
-To run the automated end-to-end integration test suite:
-```bash
-cd server
-npx tsx test_e2e.ts
-```
-
 ---
 
 ## 7. Project Structure
@@ -152,7 +145,6 @@ IRFA/
 │   │   ├── validators/         # Zod schemas for input validation
 │   │   ├── app.ts              # Express application setup
 │   │   └── server.ts           # HTTP server entry point
-│   ├── test_e2e.ts             # Automated 25-step verification test suite
 │   ├── .env                    # Environment variables
 │   └── .env.example
 └── README.md
