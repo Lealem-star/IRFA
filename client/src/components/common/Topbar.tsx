@@ -30,11 +30,12 @@ export const Topbar: React.FC<TopbarProps> = ({ onOpenMobileMenu, onOpenProfile 
 
   // Breadcrumb generation based on route
   const getBreadcrumb = (path: string) => {
+    if (path.includes('/monthly-requirements/')) return 'Monthly Fuel Requirements / Requirement Details';
     if (path.includes('/farmers')) return 'Farmer Management / Farmer Registry';
     if (path.includes('/allocations')) return 'Farmer Management / Monthly Allocation';
+    if (path.includes('/trade/requests')) return 'Monthly Fuel Requirements / Trade Review';
     if (path.includes('/requests')) return 'Fuel Requests / Submitted to Trade';
     if (path.includes('/cards')) return 'Fuel Requests / Farmer Cards & QR';
-    if (path.includes('/trade/requests')) return 'Trade Authorization / Incoming Requests';
     if (path.includes('/trade/authorizations')) return 'Trade Authorization / Active Authorizations';
     if (path.includes('/trade/stations')) return 'Trade Authorization / Station Assignment';
     if (path.includes('/scanner')) return 'Operations / QR Legality Scanner';

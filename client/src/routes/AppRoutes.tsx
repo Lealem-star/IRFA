@@ -22,6 +22,7 @@ import { SettingsPage } from '../pages/sysadmin/SettingsPage';
 import { AuditLogsPage } from '../pages/sysadmin/AuditLogsPage';
 import { SystemHealthPage } from '../pages/sysadmin/SystemHealthPage';
 import { ReportsPage } from '../pages/ReportsPage';
+import { MonthlyRequirementDetailPage } from '../pages/MonthlyRequirementDetailPage';
 import { useAuth } from '../context/AuthContext';
 
 interface RoleRouteProps {
@@ -76,6 +77,14 @@ export const AppRoutes: React.FC = () => {
           element={
             <RoleRoute allowedRoles={['AGRICULTURE_OFFICE']}>
               <RequestsPage />
+            </RoleRoute>
+          }
+        />
+        <Route
+          path="/monthly-requirements/:requestId"
+          element={
+            <RoleRoute allowedRoles={['AGRICULTURE_OFFICE', 'TRADE_OFFICE']}>
+              <MonthlyRequirementDetailPage />
             </RoleRoute>
           }
         />

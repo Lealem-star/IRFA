@@ -10,6 +10,7 @@ import {
   Send,
   QrCode,
   CheckCircle,
+  FileText,
   Building2,
   UserCheck,
   Shield,
@@ -239,18 +240,6 @@ export const BottomNav: React.FC<BottomNavProps> = ({ onOpenMore, onOpenProfile 
           </NavLink>
 
           <NavLink
-            to="/trade/authorizations"
-            className={({ isActive }) =>
-              `flex flex-col items-center justify-center py-1 px-2 flex-1 rounded-lg transition-colors ${
-                isActive ? 'text-blue-400 font-bold' : 'text-[#8da2bf]'
-              }`
-            }
-          >
-            <CheckCircle size={19} />
-            <span className="text-[9.5px] mt-0.5">Approved</span>
-          </NavLink>
-
-          <NavLink
             to="/trade/stations"
             className={({ isActive }) =>
               `flex flex-col items-center justify-center py-1 px-2 flex-1 rounded-lg transition-colors ${
@@ -259,7 +248,19 @@ export const BottomNav: React.FC<BottomNavProps> = ({ onOpenMore, onOpenProfile 
             }
           >
             <Building2 size={19} />
-            <span className="text-[9.5px] mt-0.5">Stations</span>
+            <span className="text-[9.5px] mt-0.5">Assignments</span>
+          </NavLink>
+
+          <NavLink
+            to="/reports"
+            className={({ isActive }) =>
+              `flex flex-col items-center justify-center py-1 px-2 flex-1 rounded-lg transition-colors ${
+                isActive ? 'text-blue-400 font-bold' : 'text-[#8da2bf]'
+              }`
+            }
+          >
+            <FileText size={19} />
+            <span className="text-[9.5px] mt-0.5">Reports</span>
           </NavLink>
 
           <button

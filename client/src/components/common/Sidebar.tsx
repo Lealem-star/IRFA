@@ -6,11 +6,8 @@ import { ProfileModal } from '../profile/ProfileModal';
 import {
   LayoutDashboard,
   Users,
-  Layers,
-  Send,
   QrCode,
   FileText,
-  CheckCircle,
   ClipboardCheck,
   Building2,
   ScanLine,
@@ -59,12 +56,11 @@ export const Sidebar: React.FC = () => {
     ],
     TRADE_OFFICE: [
       {
-        group: 'CORE OPERATIONS',
+        group: 'OPERATIONS',
         items: [
           { label: 'Dashboard', path: '/dashboard', icon: <LayoutDashboard size={17} /> },
           { label: 'Monthly Fuel Requirements', path: '/trade/requests', icon: <ClipboardCheck size={17} /> },
-          { label: 'Station Assignment', path: '/trade/stations', icon: <Building2 size={17} /> },
-          { label: 'Station Representatives', path: '/trade/representatives', icon: <UserCheck size={17} /> },
+          { label: 'Sub-City / Fuel Station Assignment', path: '/trade/stations', icon: <Building2 size={17} /> },
           { label: 'Reports', path: '/reports', icon: <FileText size={17} /> },
         ],
       },
