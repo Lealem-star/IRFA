@@ -129,14 +129,14 @@ export const MobileMenuDrawer: React.FC<MobileMenuDrawerProps> = ({
           <div className="flex items-center gap-2.5">
             <img
               src="/branding/dfcs-logo.png"
-              alt="DFCS"
+              alt="Bahir Dar's Farmer Digital Fuel Coupon System logo"
               className="w-8 h-8 object-contain drop-shadow-sm"
               onError={(e) => {
                 (e.target as HTMLImageElement).src = '/branding/irfa-logo.png';
               }}
             />
             <div>
-              <div className="text-xs font-bold text-white leading-tight">Digital Fuel Coupon</div>
+              <div className="text-xs font-bold text-white leading-tight">Bahir Dar's Farmer Digital Fuel Coupon System</div>
               <div className="text-[10px] text-blue-300 font-medium">{roleInfo.title}</div>
             </div>
           </div>

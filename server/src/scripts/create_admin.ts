@@ -11,7 +11,7 @@ const prisma = new PrismaClient();
 
 async function main() {
   console.log('====================================================');
-  console.log('  Digital Fuel Coupon System — Admin Account Creator');
+  console.log("  Bahir Dar's Farmer Digital Fuel Coupon System — Admin Account Creator");
   console.log('====================================================\n');
 
   // Parse arguments or use defaults

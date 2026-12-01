@@ -31,7 +31,7 @@ async function startServer() {
     await connectWithRetry(5, 3000);
 
     app.listen(PORT, () => {
-      console.log(`Digital Fuel Coupon System Server is running at http://localhost:${PORT}`);
+      console.log(`Bahir Dar's Farmer Digital Fuel Coupon System server is running at http://localhost:${PORT}`);
       console.log(`Target: Bahir Dar City Administration Office of Agriculture (የባሕር ዳር ከተማ አስተዳደር ግብርና መምሪያ), Ethiopia`);
     });
   } catch (err) {

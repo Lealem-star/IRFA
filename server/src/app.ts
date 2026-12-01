@@ -109,7 +109,7 @@ app.use('/uploads', (_req: Request, res: Response) => {
 app.get('/api/health', (_req: Request, res: Response) => {
   res.json({
     status: 'ok',
-    system: 'Digital Fuel Coupon System — Bahir Dar City Administration Office of Agriculture',
+    system: "Bahir Dar's Farmer Digital Fuel Coupon System",
     administration: 'Bahir Dar City Administration Office of Agriculture (የባሕር ዳር ከተማ አስተዳደር ግብርና መምሪያ)',
     timestamp: new Date().toISOString(),
   });

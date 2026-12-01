@@ -53,7 +53,7 @@ export const LoginPage: React.FC = () => {
           <div className="w-24 h-24 sm:w-28 sm:h-28 mb-3 drop-shadow-[0_4px_16px_rgba(18,49,91,0.3)] transition-transform hover:scale-105 duration-300">
             <img
               src="/branding/dfcs-logo.png"
-              alt="Digital Fuel Coupon System Emblem"
+              alt="Bahir Dar's Farmer Digital Fuel Coupon System emblem"
               className="w-full h-full object-contain"
               onError={(e) => {
                 (e.target as HTMLImageElement).src = '/branding/irfa-logo.png';
@@ -61,9 +61,9 @@ export const LoginPage: React.FC = () => {
             />
           </div>
 
-          {/* 2. Digital Fuel Coupon System Title - Single Line */}
-          <h1 className="text-2xl sm:text-[26px] font-black text-[#12315B] tracking-tight leading-none text-center drop-shadow-xs whitespace-nowrap">
-            Digital Fuel Coupon System
+          {/* 2. System Title */}
+          <h1 className="text-lg sm:text-xl font-black text-[#12315B] tracking-tight leading-tight text-center drop-shadow-xs">
+            Bahir Dar's Farmer Digital Fuel Coupon System
           </h1>
         </div>
 

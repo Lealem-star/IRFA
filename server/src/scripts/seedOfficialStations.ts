@@ -21,7 +21,7 @@ export async function seedOfficialStations() {
   await connectWithRetry();
 
   console.log('===============================================================');
-  console.log('   IRFA / DFCS — OFFICIAL FUEL STATION RECONCILIATION & SEED   ');
+  console.log("   BAHIR DAR'S FARMER DIGITAL FUEL COUPON SYSTEM — OFFICIAL FUEL STATION RECONCILIATION & SEED   ");
   console.log('===============================================================\n');
 
   // 1. Fetch current database stations

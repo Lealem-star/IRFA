@@ -85,11 +85,11 @@ export const FarmerDigitalIdCard: React.FC<FarmerDigitalIdCardProps> = ({
           </div>
         </div>
 
-        {/* Dedicated DFCS System Logo instead of plain text */}
+        {/* Dedicated system logo instead of plain text */}
         <div className="flex items-center">
           <img
             src="/branding/dfcs-logo.png"
-            alt="Digital Fuel Coupon System Logo"
+            alt="Bahir Dar's Farmer Digital Fuel Coupon System logo"
             className="h-[8.5mm] max-w-[26mm] object-contain drop-shadow-xs"
             onError={(e) => {
               (e.target as HTMLImageElement).src = '/branding/irfa-logo.png';
@@ -210,7 +210,7 @@ export const FarmerDigitalIdCard: React.FC<FarmerDigitalIdCardProps> = ({
         <div className="flex items-center gap-[1.5mm]">
           <img
             src="/branding/dfcs-logo.png"
-            alt="DFCS"
+            alt="Bahir Dar's Farmer Digital Fuel Coupon System logo"
             className="h-[4.5mm] object-contain"
           />
           <span className="text-[5pt] font-bold tracking-wider text-blue-200 uppercase">
@@ -244,10 +244,10 @@ export const FarmerDigitalIdCard: React.FC<FarmerDigitalIdCardProps> = ({
               <ShieldCheck size={11} className="text-[#1686D9] shrink-0 mt-[0.5mm]" />
               <div>
                 <p className="text-[5.5pt] font-bold text-gray-900 leading-tight m-0">
-                  የገበሬውን መረጃ እና የነዳጅ ፈቃድ ለማረጋገጥ QR ኮዱን በዲጂታል ነዳጅ ኩፖን ሥርዓት (Digital Fuel Coupon System) ይቃኙ።
+                  የገበሬውን መረጃ እና የነዳጅ ፈቃድ ለማረጋገጥ QR ኮዱን በዲጂታል ነዳጅ ኩፖን ሥርዓት (Bahir Dar's Farmer Digital Fuel Coupon System) ይቃኙ።
                 </p>
                 <p className="text-[4.8pt] font-medium text-gray-600 leading-tight m-0 mt-[0.3mm]">
-                  Scan this QR code through the official Digital Fuel Coupon System to verify farmer identity and current fuel authorization.
+                  Scan this QR code through Bahir Dar's Farmer Digital Fuel Coupon System to verify farmer identity and current fuel authorization.
                 </p>
               </div>
             </div>
@@ -255,10 +255,10 @@ export const FarmerDigitalIdCard: React.FC<FarmerDigitalIdCardProps> = ({
             {/* Disclaimer Block */}
             <div className="bg-amber-50/80 border border-amber-200/80 rounded-[1mm] p-[1.2mm] text-amber-900">
               <p className="text-[4.8pt] font-bold leading-tight m-0">
-                ይህ ካርድ በራሱ የነዳጅ መስጫ ፈቃድ አይደለም። ነዳጅ የሚሰጠው በDigital Fuel Coupon System የተረጋገጠ ወቅታዊ ፈቃድ እና ቀሪ መጠን ሲኖር ብቻ ነው።
+                ይህ ካርድ በራሱ የነዳጅ መስጫ ፈቃድ አይደለም። ነዳጅ የሚሰጠው በBahir Dar's Farmer Digital Fuel Coupon System የተረጋገጠ ወቅታዊ ፈቃድ እና ቀሪ መጠን ሲኖር ብቻ ነው።
               </p>
               <p className="text-[4.2pt] font-medium text-amber-800 leading-tight m-0 mt-[0.4mm]">
-                This card is an identity credential, not an unlimited fuel coupon. Dispensing is subject to live authorization and balance verification through Digital Fuel Coupon System.
+                This card is an identity credential, not an unlimited fuel coupon. Dispensing is subject to live authorization and balance verification through Bahir Dar's Farmer Digital Fuel Coupon System.
               </p>
             </div>
           </div>

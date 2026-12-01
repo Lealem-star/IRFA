@@ -201,7 +201,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose }) =
                 User Profile & Credentials
               </h2>
               <p className="text-[11px] text-slate-500">
-                Digital Fuel Coupon System — Account Settings
+                Bahir Dar's Farmer Digital Fuel Coupon System — Account Settings
               </p>
             </div>
           </div>
