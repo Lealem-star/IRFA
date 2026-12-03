@@ -240,7 +240,7 @@ export const DashboardPage: React.FC = () => {
             <div className="p-[16px_18px] border-b border-gov-line flex justify-between items-center">
               <h3 className="text-sm font-bold text-gov-ink m-0">Monthly Allocation Overview</h3>
               <button
-                onClick={() => navigate('/allocations')}
+                onClick={() => navigate('/requests')}
                 className="text-xs text-gov-blue hover:underline font-semibold"
               >
                 Manage →
@@ -308,7 +308,16 @@ export const DashboardPage: React.FC = () => {
                   </span>
                 </div>
                 <p className="text-xs text-gov-muted mt-0.5">
-                  {data?.requestMetrics?.pending || data?.recentRequests?.length || 0} incoming requirement(s) pending review · Established station distribution active.
+                  {data?.requestMetrics?.pending ?? data?.recentRequests?.length ?? 0} incoming requirement(s) pending review · Established station distribution active.
+                  {data?.shortages?.activeCount > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => navigate('/shortages')}
+                      className="ml-2 inline-flex items-center gap-1 font-semibold text-amber-700 hover:underline"
+                    >
+                      · {data.shortages.activeCount} active shortage alert(s) →
+                    </button>
+                  )}
                 </p>
               </div>
             </div>

@@ -223,9 +223,27 @@ export const verifyFarmerForDispensing = async (req: AuthenticatedRequest, res: 
     }
 
     // -------------------------------------------------------------
-    // 6. FUEL TYPE MATCHING
+    // 6. FUEL TYPE MATCHING & USABLE AUTHORIZATION DISCOVERY
     // -------------------------------------------------------------
-    let authorization = validPeriodAuths[0];
+    // Collect all valid authorizations that also have remaining balance and active monthly allocation
+    const usableAuthorizations: Array<{ authorization: typeof validPeriodAuths[number]; monthlyAlloc: any }> = [];
+    for (const candidate of validPeriodAuths) {
+      if (Number(candidate.remainingLiters) <= 0) continue;
+      const candPeriod = gregorianToEthiopian(candidate.validFrom);
+      const candAlloc = await prisma.monthlyAllocation.findFirst({
+        where: {
+          farmerId: farmer.id,
+          fuelTypeId: candidate.fuelTypeId,
+          month: candPeriod.month,
+          year: candPeriod.year,
+        },
+      });
+      if (candAlloc && candAlloc.status === AllocationStatus.ACTIVE && Number(candAlloc.remainingLiters) > 0) {
+        usableAuthorizations.push({ authorization: candidate, monthlyAlloc: candAlloc });
+      }
+    }
+
+    let authorization = usableAuthorizations[0]?.authorization || validPeriodAuths[0];
     if (fuelTypeId) {
       const matched = validPeriodAuths.find((a) => a.fuelTypeId === fuelTypeId);
       if (!matched) {
@@ -381,6 +399,20 @@ export const verifyFarmerForDispensing = async (req: AuthenticatedRequest, res: 
           stationName: station.name,
           stationCode: station.code,
         },
+        availableAuthorizations: usableAuthorizations.map(({ authorization: authItem }) => ({
+          id: authItem.id,
+          authCode: authItem.authCode,
+          fuelType: authItem.fuelType.name,
+          fuelTypeCode: authItem.fuelType.code,
+          pricePerLiter: authItem.fuelType.currentPricePerLiter,
+          authorizedLiters: authItem.authorizedLiters,
+          consumedLiters: authItem.consumedLiters,
+          remainingLiters: authItem.remainingLiters,
+          validFrom: authItem.validFrom,
+          validTo: authItem.validTo,
+          stationName: station.name,
+          stationCode: station.code,
+        })),
         allocation: {
           id: activeAllocation.id,
           subCityName: activeAllocation.subCity.name,

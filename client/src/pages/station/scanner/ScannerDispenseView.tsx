@@ -65,7 +65,9 @@ export const ScannerDispenseView: React.FC<ScannerDispenseViewProps> = ({
           <div className="text-sm sm:text-base font-extrabold text-white truncate mt-0.5">
             {farmer.fullName}
           </div>
-          <div className="text-xs text-slate-400 font-mono">{farmer.farmerCode}</div>
+          <div className="text-xs text-slate-400 font-mono">
+            {farmer.farmerCode} · <span className="text-blue-300 font-sans font-semibold">{authorization.fuelType}</span>
+          </div>
         </div>
 
         <div className="text-right shrink-0 bg-white/10 px-3 py-1.5 rounded-xl border border-white/10">

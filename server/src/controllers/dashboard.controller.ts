@@ -230,6 +230,10 @@ export const getDashboardStats = async (req: AuthenticatedRequest, res: Response
           activeCount: activeShortagesCount,
           recent: recentShortages,
         },
+        requestMetrics: {
+          pending: incomingRequests,
+          approved: approvedRequests,
+        },
         dispensingByFuelType,
         recentRequests: recentReviewQueue,
         recentTransactions,

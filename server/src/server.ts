@@ -3,6 +3,7 @@ dotenv.config();
 
 import app from './app.js';
 import prisma from './config/db.js';
+import { ensureReferenceData } from './utils/ensureReferenceData.js';
 
 const PORT = process.env.PORT || 5000;
 
@@ -29,6 +30,18 @@ async function startServer() {
   try {
     // Validate database connectivity with resilient retry (handles TiDB serverless wake-up)
     await connectWithRetry(5, 3000);
+
+    // Ensure official Bahir Dar Sub-Cities, Kebeles, Fuel Stations, and Fuel Types are present (zero sample data)
+    const [scCount, kbCount, ftCount, stCount] = await Promise.all([
+      prisma.subCity.count(),
+      prisma.kebele.count(),
+      prisma.fuelType.count(),
+      prisma.fuelStation.count(),
+    ]);
+    if (scCount < 4 || kbCount < 45 || ftCount < 2 || stCount < 21) {
+      const synced = await ensureReferenceData();
+      console.log('Initialized official Bahir Dar reference data:', synced);
+    }
 
     app.listen(PORT, () => {
       console.log(`Bahir Dar's Farmer Digital Fuel Coupon System server is running at http://localhost:${PORT}`);

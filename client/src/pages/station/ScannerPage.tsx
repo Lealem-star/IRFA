@@ -173,6 +173,10 @@ export const ScannerPage: React.FC = () => {
       {step === 'AUTHORIZED' && verifiedData && (
         <ScannerAuthorizedView
           data={verifiedData}
+          onSelectAuthorization={(selectedAuth) => {
+            setVerifiedData((prev) => (prev ? { ...prev, authorization: selectedAuth } : prev));
+            setDispenseIdempotencyKey(generateIdempotencyKey());
+          }}
           onContinueToDispense={() => setStep('DISPENSING')}
           onCancelScan={resetToNextFarmer}
           onExit={() => navigate('/dashboard')}

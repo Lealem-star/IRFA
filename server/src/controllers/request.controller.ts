@@ -607,14 +607,16 @@ export const getRequestById = async (req: AuthenticatedRequest, res: Response): 
       return;
     }
 
-    // Look up snapshotData from request history
+    // Look up the authoritative submission/resubmission snapshot (skip small trade decision snapshots)
     let snapshot: any = null;
-    const historyWithSnapshot = request.history.find(
-      (h) => h.snapshotData != null && h.snapshotData.trim().length > 0 && h.snapshotData.startsWith('{')
-    );
-    if (historyWithSnapshot && historyWithSnapshot.snapshotData) {
+    for (const h of request.history) {
+      if (!h.snapshotData || !h.snapshotData.trim().startsWith('{')) continue;
       try {
-        snapshot = JSON.parse(historyWithSnapshot.snapshotData);
+        const parsed = JSON.parse(h.snapshotData);
+        if (parsed && parsed.administrativeBreakdown) {
+          snapshot = parsed;
+          break;
+        }
       } catch (e) {
         console.warn('Failed to parse snapshotData JSON', e);
       }

@@ -2,6 +2,7 @@ import React from 'react';
 import { FuelTransaction } from '../../../types';
 import { printReceiptDocument } from '../../../utils/print';
 import { formatEthiopianDate } from '../../../utils/ethiopianCalendar';
+import { handleLogoError } from '../../../utils/branding';
 import {
   CheckCircle2,
   Printer,
@@ -62,9 +63,7 @@ export const ScannerReceiptView: React.FC<ScannerReceiptViewProps> = ({
             src="/branding/dfcs-logo.png"
             alt="Bahir Dar's Farmer Digital Fuel Coupon System logo"
             className="w-12 h-12 object-contain mb-1.5"
-            onError={(e) => {
-              (e.target as HTMLImageElement).src = '/branding/irfa-logo.png';
-            }}
+            onError={handleLogoError}
           />
           <h3 className="text-sm font-extrabold text-slate-900 leading-tight">
             የባሕር ዳር ከተማ አስተዳደር ግብርና መምሪያ

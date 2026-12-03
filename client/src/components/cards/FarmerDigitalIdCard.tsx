@@ -2,6 +2,7 @@ import React from 'react';
 import { Farmer, FarmerCard } from '../../types';
 import { User, AlertCircle, ShieldCheck } from 'lucide-react';
 import { getAssetUrl } from '../../services/api';
+import { handleLogoError } from '../../utils/branding';
 import { formatEthiopianDate } from '../../utils/ethiopianCalendar';
 
 interface FarmerDigitalIdCardProps {
@@ -71,9 +72,7 @@ export const FarmerDigitalIdCard: React.FC<FarmerDigitalIdCardProps> = ({
             src="/branding/official-bureau-emblem.jpg"
             alt="Office of Agriculture Emblem"
             className="w-[7.5mm] h-[7.5mm] object-contain drop-shadow-xs rounded-full bg-white p-[0.3mm]"
-            onError={(e) => {
-              (e.target as HTMLImageElement).src = '/branding/irfa-logo.png';
-            }}
+            onError={handleLogoError}
           />
           <div className="leading-tight">
             <div className="text-[7.5pt] font-black tracking-wide text-white leading-none">
@@ -91,9 +90,7 @@ export const FarmerDigitalIdCard: React.FC<FarmerDigitalIdCardProps> = ({
             src="/branding/dfcs-logo.png"
             alt="Bahir Dar's Farmer Digital Fuel Coupon System logo"
             className="h-[8.5mm] max-w-[26mm] object-contain drop-shadow-xs"
-            onError={(e) => {
-              (e.target as HTMLImageElement).src = '/branding/irfa-logo.png';
-            }}
+            onError={handleLogoError}
           />
         </div>
       </div>

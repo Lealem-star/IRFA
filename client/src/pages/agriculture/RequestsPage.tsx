@@ -67,7 +67,8 @@ export const RequestsPage: React.FC = () => {
 
       if (!append) {
         const periodRequests: FuelRequest[] = currentResponse.data.data || [];
-        setCurrentRequest(periodRequests[0]);
+        const activePeriodRequest = periodRequests.find((item) => item.status !== 'REJECTED');
+        setCurrentRequest(activePeriodRequest);
         const builder: BuilderResponse = builderResponse.data.data;
         setBuilderSummary(builder?.summary || null);
       }
@@ -83,14 +84,15 @@ export const RequestsPage: React.FC = () => {
     loadPage(1, false);
   }, [loadPage]);
 
-  const currentSummary = currentRequest
-    ? getRequirementSummary(currentRequest, currentRequest.snapshot)
-    : {
-        farmerCount: builderSummary?.totalEligibleFarmers || 0,
-        dieselLiters: builderSummary?.totalDieselLiters || 0,
-        benzeneLiters: builderSummary?.totalBenzeneLiters || 0,
-        totalLiters: builderSummary?.totalFuelDemandLiters || 0,
-      };
+  const currentSummary =
+    currentRequest && currentRequest.status !== 'RETURNED'
+      ? getRequirementSummary(currentRequest, currentRequest.snapshot)
+      : {
+          farmerCount: builderSummary?.totalEligibleFarmers || 0,
+          dieselLiters: builderSummary?.totalDieselLiters || 0,
+          benzeneLiters: builderSummary?.totalBenzeneLiters || 0,
+          totalLiters: builderSummary?.totalFuelDemandLiters || 0,
+        };
 
   const history = requests.filter((request) => request.id !== currentRequest?.id);
 

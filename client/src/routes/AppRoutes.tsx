@@ -211,7 +211,7 @@ export const AppRoutes: React.FC = () => {
         <Route
           path="/reports"
           element={
-            <RoleRoute allowedRoles={['AGRICULTURE_OFFICE', 'TRADE_OFFICE']}>
+            <RoleRoute allowedRoles={['AGRICULTURE_OFFICE', 'TRADE_OFFICE', 'STATION_ADMIN']}>
               <ReportsPage />
             </RoleRoute>
           }

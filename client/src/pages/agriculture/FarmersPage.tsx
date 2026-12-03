@@ -55,7 +55,7 @@ export const FarmersPage: React.FC = () => {
   const fetchFarmers = async () => {
     setLoading(true);
     try {
-      const [resFarmers, resSubCities, resKebeles] = await Promise.all([
+      const [farmersResult, subCitiesResult, kebelesResult] = await Promise.allSettled([
         api.get('/farmers', {
           params: {
             search: search || undefined,
@@ -70,14 +70,14 @@ export const FarmersPage: React.FC = () => {
         api.get('/meta/kebeles'),
       ]);
 
-      if (resFarmers.data.success) {
-        setFarmers(resFarmers.data.data);
+      if (farmersResult.status === 'fulfilled' && farmersResult.value.data.success) {
+        setFarmers(farmersResult.value.data.data);
       }
-      if (resSubCities.data.success) {
-        setSubCities(resSubCities.data.subCities);
+      if (subCitiesResult.status === 'fulfilled' && subCitiesResult.value.data.success) {
+        setSubCities(subCitiesResult.value.data.subCities);
       }
-      if (resKebeles.data.success) {
-        setKebeles(resKebeles.data.kebeles);
+      if (kebelesResult.status === 'fulfilled' && kebelesResult.value.data.success) {
+        setKebeles(kebelesResult.value.data.kebeles);
       }
     } catch (err) {
       console.error('Failed to load farmers', err);

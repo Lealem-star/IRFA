@@ -4,6 +4,7 @@ import { LogOut, ChevronDown, Menu } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { UserAvatar, getRoleTitle } from './UserAvatar';
 import { ProfileModal } from '../profile/ProfileModal';
+import { handleLogoError } from '../../utils/branding';
 
 interface TopbarProps {
   onOpenMobileMenu?: () => void;
@@ -60,9 +61,7 @@ export const Topbar: React.FC<TopbarProps> = ({ onOpenMobileMenu, onOpenProfile 
             src="/branding/dfcs-logo.png"
             alt="Bahir Dar's Farmer Digital Fuel Coupon System logo"
             className="w-7 h-7 sm:w-8 sm:h-8 object-contain drop-shadow-xs shrink-0"
-            onError={(e) => {
-              (e.target as HTMLImageElement).src = '/branding/irfa-logo.png';
-            }}
+            onError={handleLogoError}
           />
           <div className="overflow-hidden">
             <div className="text-[10px] font-black text-gov-ink tracking-tight leading-tight max-w-[150px]">

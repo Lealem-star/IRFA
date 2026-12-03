@@ -3,6 +3,7 @@ import { NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { UserAvatar, getRoleTitle } from './UserAvatar';
 import { ProfileModal } from '../profile/ProfileModal';
+import { handleLogoError } from '../../utils/branding';
 import {
   LayoutDashboard,
   Users,
@@ -100,9 +101,7 @@ export const Sidebar: React.FC = () => {
           src="/branding/dfcs-logo.png"
           alt="Bahir Dar's Farmer Digital Fuel Coupon System logo"
           className="w-10 h-10 object-contain drop-shadow-sm shrink-0"
-          onError={(e) => {
-            (e.target as HTMLImageElement).src = '/branding/irfa-logo.png';
-          }}
+          onError={handleLogoError}
         />
         <div className="overflow-hidden">
           <h2 className="text-[11px] font-bold leading-tight m-0 text-white tracking-tight">Bahir Dar's Farmer Digital Fuel Coupon System</h2>

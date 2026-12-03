@@ -1,5 +1,5 @@
 import React from 'react';
-import { VerificationResultData } from '../../../types';
+import { VerificationAuthorizationSummary, VerificationResultData } from '../../../types';
 import { getAssetUrl } from '../../../services/api';
 import {
   CheckCircle2,
@@ -15,6 +15,7 @@ import {
 
 interface ScannerAuthorizedViewProps {
   data: VerificationResultData;
+  onSelectAuthorization?: (auth: VerificationAuthorizationSummary) => void;
   onContinueToDispense: () => void;
   onCancelScan: () => void;
   onExit?: () => void;
@@ -22,12 +23,14 @@ interface ScannerAuthorizedViewProps {
 
 export const ScannerAuthorizedView: React.FC<ScannerAuthorizedViewProps> = ({
   data,
+  onSelectAuthorization,
   onContinueToDispense,
   onCancelScan,
   onExit,
 }) => {
-  const { farmer, authorization } = data;
+  const { farmer, authorization, availableAuthorizations } = data;
   const photoUrl = farmer.photoUrl ? getAssetUrl(farmer.photoUrl) : null;
+  const hasMultipleFuels = (availableAuthorizations?.length || 0) > 1;
 
   return (
     <div className="w-full max-w-xl mx-auto p-4 sm:p-6 space-y-4 sm:space-y-5 animate-fade-in">
@@ -102,6 +105,37 @@ export const ScannerAuthorizedView: React.FC<ScannerAuthorizedViewProps> = ({
           </div>
         </div>
       </div>
+
+      {/* 3. Dual-Fuel Switcher (when farmer is authorized for both Diesel & Benzene) */}
+      {hasMultipleFuels && availableAuthorizations && onSelectAuthorization && (
+        <div className="bg-blue-50/70 border border-blue-200 rounded-2xl p-3 space-y-2">
+          <div className="text-[11px] font-bold text-blue-900 uppercase tracking-wider">
+            Select Fuel Type to Dispense (Dual-Fuel Farmer)
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            {availableAuthorizations.map((opt) => {
+              const isSelected = opt.id === authorization.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => onSelectAuthorization(opt)}
+                  className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
+                    isSelected
+                      ? 'bg-gov-blue text-white border-gov-blue shadow-xs'
+                      : 'bg-white text-slate-700 border-slate-200 hover:border-blue-300'
+                  }`}
+                >
+                  <div className="text-xs font-extrabold">{opt.fuelType}</div>
+                  <div className={`text-[11px] font-mono mt-0.5 ${isSelected ? 'text-blue-100' : 'text-slate-500'}`}>
+                    {opt.remainingLiters} L available
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {/* 3. Fuel Quota Summary (3 Distinct High-Contrast Cards) */}
       <div className="grid grid-cols-3 gap-2.5 sm:gap-3">

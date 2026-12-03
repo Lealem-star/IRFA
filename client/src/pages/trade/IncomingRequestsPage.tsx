@@ -46,7 +46,9 @@ export const IncomingRequestsPage: React.FC = () => {
       setTotalPages(listResponse.data.pagination?.totalPages || 1);
       if (currentResponse) {
         const periodRequests: FuelRequest[] = currentResponse.data.data || [];
-        setCurrentRequest(periodRequests[0]);
+        const activePeriodRequest =
+          periodRequests.find((item) => item.status !== 'REJECTED') || periodRequests[0];
+        setCurrentRequest(activePeriodRequest);
       }
     } catch (loadError: any) {
       setError(loadError.response?.data?.message || 'Unable to load incoming monthly requirements.');

@@ -389,6 +389,21 @@ export interface FuelTransaction {
   notes?: string | null;
 }
 
+export interface VerificationAuthorizationSummary {
+  id: string;
+  authCode: string;
+  fuelType: string;
+  fuelTypeCode: string;
+  pricePerLiter: number | string;
+  authorizedLiters: number | string;
+  consumedLiters: number | string;
+  remainingLiters: number | string;
+  validFrom: string;
+  validTo: string;
+  stationName: string;
+  stationCode?: string;
+}
+
 export interface VerificationResultData {
   farmer: {
     id: string;
@@ -403,19 +418,8 @@ export interface VerificationResultData {
     pumpFuelType: string;
     pumpHorsepower?: string | null;
   };
-  authorization: {
-    id: string;
-    authCode: string;
-    fuelType: string;
-    fuelTypeCode: string;
-    pricePerLiter: number | string;
-    authorizedLiters: number | string;
-    consumedLiters: number | string;
-    remainingLiters: number | string;
-    validFrom: string;
-    validTo: string;
-    stationName: string;
-  };
+  authorization: VerificationAuthorizationSummary;
+  availableAuthorizations?: VerificationAuthorizationSummary[];
 }
 
 export interface AuditLog {

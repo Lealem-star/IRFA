@@ -800,12 +800,13 @@ export const getMonthlyPerformanceDrilldown = async (req: AuthenticatedRequest, 
     subCityAssignments.forEach((a) => scStationMap.set(a.subCityId, a.fuelStation));
 
     const farmerEntries: any[] = [];
-    const seenFarmerIds = new Set<string>();
+    const seenFarmerFuelKeys = new Set<string>();
 
     for (const reqItem of requests) {
       for (const item of reqItem.items) {
-        if (seenFarmerIds.has(item.farmerId)) continue;
-        seenFarmerIds.add(item.farmerId);
+        const key = `${item.farmerId}_${item.fuelTypeId}`;
+        if (seenFarmerFuelKeys.has(key)) continue;
+        seenFarmerFuelKeys.add(key);
 
         const sc = item.farmer.subCity || item.farmer.kebele?.subCity;
         const kb = item.farmer.kebele;
@@ -850,8 +851,9 @@ export const getMonthlyPerformanceDrilldown = async (req: AuthenticatedRequest, 
     }
 
     for (const alloc of allocations) {
-      if (seenFarmerIds.has(alloc.farmerId)) continue;
-      seenFarmerIds.add(alloc.farmerId);
+      const key = `${alloc.farmerId}_${alloc.fuelTypeId}`;
+      if (seenFarmerFuelKeys.has(key)) continue;
+      seenFarmerFuelKeys.add(key);
 
       const sc = alloc.farmer.subCity || alloc.farmer.kebele?.subCity;
       const kb = alloc.farmer.kebele;
@@ -944,7 +946,7 @@ export const getMonthlyPerformanceDrilldown = async (req: AuthenticatedRequest, 
       kebeles: Object.values(sc.kebeles),
     }));
 
-    const totalFarmers = farmerEntries.length;
+    const totalFarmers = new Set(farmerEntries.map((f) => f.farmerId)).size;
     const requestedLiters = farmerEntries.reduce((acc, f) => acc + f.requestedLiters, 0);
     const dispensedLiters = farmerEntries.reduce((acc, f) => acc + f.dispensedLiters, 0);
     const remainingLiters = farmerEntries.reduce((acc, f) => acc + f.remainingLiters, 0);

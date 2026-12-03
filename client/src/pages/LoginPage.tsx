@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { User, Lock, Eye, EyeOff, LogIn, ShieldCheck, AlertCircle } from 'lucide-react';
+import { handleLogoError } from '../utils/branding';
 
 export const LoginPage: React.FC = () => {
   const navigate = useNavigate();
@@ -55,9 +56,7 @@ export const LoginPage: React.FC = () => {
               src="/branding/dfcs-logo.png"
               alt="Bahir Dar's Farmer Digital Fuel Coupon System emblem"
               className="w-full h-full object-contain"
-              onError={(e) => {
-                (e.target as HTMLImageElement).src = '/branding/irfa-logo.png';
-              }}
+              onError={handleLogoError}
             />
           </div>
 

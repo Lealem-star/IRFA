@@ -28,14 +28,18 @@ const openingPeriod = currentEthiopian();
 
 export const ReportsPage: React.FC = () => {
   const { user } = useAuth();
-  const [reportType, setReportType] = useState<'overview' | 'monthly-performance' | 'agriculture' | 'trade' | 'station'>('overview');
+  const [reportType, setReportType] = useState<'overview' | 'monthly-performance' | 'agriculture' | 'trade' | 'station'>(() => {
+    if (user?.role === 'TRADE_OFFICE') return 'monthly-performance';
+    if (user?.role === 'STATION_ADMIN') return 'station';
+    return 'overview';
+  });
 
-  // Set sensible default tab per role after user data loads
+  // Keep reportType synced if user loads asynchronously
   useEffect(() => {
     if (!user) return;
-    if (user.role === 'TRADE_OFFICE') {
+    if (user.role === 'TRADE_OFFICE' && reportType === 'overview') {
       setReportType('monthly-performance');
-    } else if (user.role === 'STATION_ADMIN') {
+    } else if (user.role === 'STATION_ADMIN' && reportType !== 'station') {
       setReportType('station');
     }
   }, [user?.role]);
@@ -69,6 +73,9 @@ export const ReportsPage: React.FC = () => {
   };
 
   const fetchReports = async () => {
+    if (!user) return;
+    if (user.role === 'STATION_ADMIN' && reportType !== 'station') return;
+    if (user.role === 'TRADE_OFFICE' && (reportType === 'overview' || reportType === 'agriculture')) return;
     setLoading(true);
     try {
       if (reportType === 'monthly-performance') {
@@ -110,7 +117,7 @@ export const ReportsPage: React.FC = () => {
 
   useEffect(() => {
     fetchReports();
-  }, [reportType, periodMonth, periodYear]);
+  }, [reportType, periodMonth, periodYear, user?.role]);
 
   const exportReportCsv = async () => {
     setExporting(true);

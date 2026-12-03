@@ -15,6 +15,7 @@ import * as shortageCtrl from '../controllers/shortage.controller.js';
 import * as sysCtrl from '../controllers/system.controller.js';
 import * as dashCtrl from '../controllers/dashboard.controller.js';
 import { loginRateLimiter } from '../middleware/rateLimiter.js';
+import { ensureReferenceData } from '../utils/ensureReferenceData.js';
 import prisma from '../config/db.js';
 
 const router = Router();
@@ -31,7 +32,7 @@ router.get('/dashboard/stats', authenticateJWT, dashCtrl.getDashboardStats);
 
 // ==================== METADATA HELPERS (SubCities, Kebeles, FuelTypes, Stations) ====================
 router.get('/meta/sub-cities', authenticateJWT, async (_req, res) => {
-  const subCities = await prisma.subCity.findMany({
+  let subCities = await prisma.subCity.findMany({
     include: {
       kebeles: {
         orderBy: { name: 'asc' },
@@ -39,6 +40,17 @@ router.get('/meta/sub-cities', authenticateJWT, async (_req, res) => {
     },
     orderBy: { name: 'asc' },
   });
+  if (subCities.length === 0) {
+    await ensureReferenceData();
+    subCities = await prisma.subCity.findMany({
+      include: {
+        kebeles: {
+          orderBy: { name: 'asc' },
+        },
+      },
+      orderBy: { name: 'asc' },
+    });
+  }
   res.json({ success: true, subCities });
 });
 

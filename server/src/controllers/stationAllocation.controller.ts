@@ -746,9 +746,12 @@ export const getStationAssignmentOverview = async (req: AuthenticatedRequest, re
       const kebeles = sc.kebeles.map((kb) => {
         const farmers = kb.farmers.map((f) => {
           const fuelType = f.irrigationProfile?.pumpFuelType || 'Diesel';
-          const dieselL = Number(f.declaredDieselLiters || f.irrigationProfile?.declaredDieselLiters || 0);
-          const benzeneL = Number(f.declaredBenzeneLiters || f.irrigationProfile?.declaredBenzeneLiters || 0);
-          const totalL = Number(f.declaredFuelLiters || f.irrigationProfile?.declaredFuelLiters || 0) || (dieselL + benzeneL);
+          const rawDiesel = Number(f.declaredDieselLiters || f.irrigationProfile?.declaredDieselLiters || 0);
+          const rawBenzene = Number(f.declaredBenzeneLiters || f.irrigationProfile?.declaredBenzeneLiters || 0);
+          const totalL = Number(f.declaredFuelLiters || f.irrigationProfile?.declaredFuelLiters || 0) || (rawDiesel + rawBenzene);
+          const isBenzene = fuelType.toLowerCase().includes('benz');
+          const dieselL = rawDiesel || (!isBenzene && fuelType !== 'Both' ? totalL : 0);
+          const benzeneL = rawBenzene || (isBenzene ? totalL : 0);
           return {
             id: f.id,
             farmerId: f.id,

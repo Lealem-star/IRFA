@@ -21,6 +21,7 @@ import {
   AlertTriangle,
 } from 'lucide-react';
 import { UserAvatar, getRoleTitle } from './UserAvatar';
+import { handleLogoError } from '../../utils/branding';
 
 interface MobileMenuDrawerProps {
   isOpen: boolean;
@@ -53,9 +54,9 @@ export const MobileMenuDrawer: React.FC<MobileMenuDrawerProps> = ({
         ],
       },
       {
-        group: 'FUEL REQUESTS',
+        group: 'MONTHLY OPERATIONS',
         items: [
-          { label: 'Requests to Trade', path: '/requests', icon: <Send size={18} /> },
+          { label: 'Monthly Fuel Requirements', path: '/requests', icon: <Send size={18} /> },
           { label: 'Farmer Cards / QR', path: '/cards', icon: <QrCode size={18} /> },
         ],
       },
@@ -104,10 +105,6 @@ export const MobileMenuDrawer: React.FC<MobileMenuDrawerProps> = ({
           { label: 'System Health', path: '/sysadmin/health', icon: <Activity size={18} /> },
         ],
       },
-      {
-        group: 'REPORTS',
-        items: [{ label: 'System Analytics', path: '/reports', icon: <FileText size={18} /> }],
-      },
     ],
   };
 
@@ -131,9 +128,7 @@ export const MobileMenuDrawer: React.FC<MobileMenuDrawerProps> = ({
               src="/branding/dfcs-logo.png"
               alt="Bahir Dar's Farmer Digital Fuel Coupon System logo"
               className="w-8 h-8 object-contain drop-shadow-sm"
-              onError={(e) => {
-                (e.target as HTMLImageElement).src = '/branding/irfa-logo.png';
-              }}
+              onError={handleLogoError}
             />
             <div>
               <div className="text-xs font-bold text-white leading-tight">Bahir Dar's Farmer Digital Fuel Coupon System</div>

@@ -82,7 +82,8 @@ export const MonthlyRequirementDetailPage: React.FC = () => {
             }),
           ]);
           if (!active) return;
-          const existing = (requestsResponse.data.data as FuelRequest[] | undefined)?.[0];
+          const periodRequests = (requestsResponse.data.data as FuelRequest[] | undefined) || [];
+          const existing = periodRequests.find((item) => item.status !== 'REJECTED');
           if (existing) {
             navigate(`/monthly-requirements/${existing.id}`, { replace: true });
             return;
@@ -124,12 +125,27 @@ export const MonthlyRequirementDetailPage: React.FC = () => {
     };
   }, [isAgriculture, listPath, navigate, requestId]);
 
+  const usingLiveBuilderForReturned = Boolean(
+    isAgriculture && request?.status === 'RETURNED' && builderData,
+  );
+
   const hierarchy = useMemo<RequirementSubCity[]>(() => {
+    if (usingLiveBuilderForReturned && builderData) {
+      return getBuilderHierarchy(builderData.subCities);
+    }
     if (request) return getRequestHierarchy(request, snapshot);
     return builderData ? getBuilderHierarchy(builderData.subCities) : [];
-  }, [builderData, request, snapshot]);
+  }, [builderData, request, snapshot, usingLiveBuilderForReturned]);
 
   const summary = useMemo(() => {
+    if (usingLiveBuilderForReturned && builderData) {
+      return {
+        farmerCount: builderData.summary.totalEligibleFarmers,
+        dieselLiters: builderData.summary.totalDieselLiters,
+        benzeneLiters: builderData.summary.totalBenzeneLiters,
+        totalLiters: builderData.summary.totalFuelDemandLiters,
+      };
+    }
     if (request) return getRequirementSummary(request, snapshot);
     return {
       farmerCount: builderData?.summary.totalEligibleFarmers || 0,
@@ -137,7 +153,7 @@ export const MonthlyRequirementDetailPage: React.FC = () => {
       benzeneLiters: builderData?.summary.totalBenzeneLiters || 0,
       totalLiters: builderData?.summary.totalFuelDemandLiters || 0,
     };
-  }, [builderData, request, snapshot]);
+  }, [builderData, request, snapshot, usingLiveBuilderForReturned]);
 
   const canTradeReview =
     isTrade && request && ['SUBMITTED', 'UNDER_REVIEW'].includes(request.status);
