@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import api from '../../services/api';
 import { User, FuelStation } from '../../types';
 import { StatusBadge } from '../../components/common/StatusBadge';
-import { Plus, UserPlus, KeyRound, RefreshCw, X, AlertCircle } from 'lucide-react';
+import { Plus, UserPlus, KeyRound, RefreshCw, X, AlertCircle, Pencil } from 'lucide-react';
 import { formatEthiopianDate } from '../../utils/ethiopianCalendar';
 
 export const UsersPage: React.FC = () => {
@@ -12,6 +12,7 @@ export const UsersPage: React.FC = () => {
 
   // Modals
   const [showCreateModal, setShowCreateModal] = useState(false);
+  const [showEditModal, setShowEditModal] = useState(false);
   const [showResetModal, setShowResetModal] = useState(false);
   const [selectedUser, setSelectedUser] = useState<any>(null);
   const [formLoading, setFormLoading] = useState(false);
@@ -23,6 +24,14 @@ export const UsersPage: React.FC = () => {
     email: '',
     password: '',
     fullName: '',
+    role: 'AGRICULTURE_OFFICE',
+    fuelStationId: '',
+  });
+
+  // Edit Form State
+  const [editData, setEditData] = useState({
+    fullName: '',
+    email: '',
     role: 'AGRICULTURE_OFFICE',
     fuelStationId: '',
   });
@@ -57,6 +66,10 @@ export const UsersPage: React.FC = () => {
 
   const handleCreateUser = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (createData.role === 'STATION_ADMIN' && !createData.fuelStationId) {
+      setModalError('Please select a Fuel Station for this Station Administrator.');
+      return;
+    }
     setFormLoading(true);
     setModalError(null);
 
@@ -68,10 +81,60 @@ export const UsersPage: React.FC = () => {
 
       if (res.data.success) {
         setShowCreateModal(false);
+        setCreateData({
+          username: '',
+          email: '',
+          password: '',
+          fullName: '',
+          role: 'AGRICULTURE_OFFICE',
+          fuelStationId: stations[0]?.id || '',
+        });
         fetchData();
       }
     } catch (err: any) {
       setModalError(err.response?.data?.message || 'Failed to create user');
+    } finally {
+      setFormLoading(false);
+    }
+  };
+
+  const openEditModal = (userToEdit: any) => {
+    setSelectedUser(userToEdit);
+    setEditData({
+      fullName: userToEdit.fullName || '',
+      email: userToEdit.email || '',
+      role: userToEdit.role || 'AGRICULTURE_OFFICE',
+      fuelStationId: userToEdit.fuelStationId || stations[0]?.id || '',
+    });
+    setModalError(null);
+    setShowEditModal(true);
+  };
+
+  const handleEditUser = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedUser) return;
+    if (editData.role === 'STATION_ADMIN' && !editData.fuelStationId) {
+      setModalError('Please assign a Fuel Station for Fuel Station Administrator.');
+      return;
+    }
+    setFormLoading(true);
+    setModalError(null);
+
+    try {
+      const res = await api.put(`/system/users/${selectedUser.id}`, {
+        fullName: editData.fullName.trim(),
+        email: editData.email.trim(),
+        role: editData.role,
+        fuelStationId: editData.role === 'STATION_ADMIN' ? editData.fuelStationId : null,
+      });
+
+      if (res.data.success) {
+        setShowEditModal(false);
+        setSelectedUser(null);
+        fetchData();
+      }
+    } catch (err: any) {
+      setModalError(err.response?.data?.message || 'Failed to update user');
     } finally {
       setFormLoading(false);
     }
@@ -110,13 +173,15 @@ export const UsersPage: React.FC = () => {
     try {
       await api.put(`/system/users/${userToToggle.id}`, {
         fullName: userToToggle.fullName,
-        email: userToToggle.email,
+        email: userToToggle.email || '',
         role: userToToggle.role,
+        officeId: userToToggle.officeId || null,
+        fuelStationId: userToToggle.fuelStationId || null,
         isActive: !userToToggle.isActive,
       });
       fetchData();
-    } catch (err) {
-      alert('Failed to update user status');
+    } catch (err: any) {
+      alert(err.response?.data?.message || 'Failed to update user status');
     }
   };
 
@@ -187,7 +252,14 @@ export const UsersPage: React.FC = () => {
                   <td className="p-3 text-gov-muted">
                     {u.lastLoginAt ? formatEthiopianDate(u.lastLoginAt, true) : 'Never logged in'}
                   </td>
-                  <td className="p-3 text-right space-x-2">
+                  <td className="p-3 text-right space-x-2 whitespace-nowrap">
+                    <button
+                      onClick={() => openEditModal(u)}
+                      className="border border-gov-line hover:bg-gray-100 text-gov-ink px-2 py-1 rounded-[6px] text-xs font-semibold inline-flex items-center gap-1"
+                    >
+                      <Pencil size={12} />
+                      <span>Edit</span>
+                    </button>
                     <button
                       onClick={() => toggleUserStatus(u)}
                       className="text-xs text-gov-muted hover:text-gov-ink underline font-semibold"
@@ -312,6 +384,109 @@ export const UsersPage: React.FC = () => {
                   className="px-4 py-2 bg-gov-blue hover:bg-gov-blueHover text-white rounded-lg text-xs font-semibold disabled:opacity-50"
                 >
                   {formLoading ? 'Creating...' : 'Create Account'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* EDIT USER MODAL */}
+      {showEditModal && selectedUser && (
+        <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full border border-gov-line shadow-2xl overflow-hidden">
+            <div className="p-5 border-b border-gov-line flex justify-between items-center bg-gray-50/50">
+              <h3 className="text-sm font-bold text-gov-ink m-0">Edit User: @{selectedUser.username}</h3>
+              <button
+                onClick={() => {
+                  setShowEditModal(false);
+                  setModalError(null);
+                }}
+                className="text-gov-muted hover:text-gov-ink"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            {modalError && (
+              <div className="m-5 mb-0 bg-red-50 border border-red-200 text-red-700 p-3 rounded-lg text-xs flex items-center gap-2">
+                <AlertCircle size={15} />
+                <span>{modalError}</span>
+              </div>
+            )}
+
+            <form onSubmit={handleEditUser} className="p-5 space-y-3.5 text-xs">
+              <div>
+                <label className="block text-xs font-semibold text-[#526177] mb-1">Full Name *</label>
+                <input
+                  type="text"
+                  required
+                  value={editData.fullName}
+                  onChange={(e) => setEditData({ ...editData, fullName: e.target.value })}
+                  className="w-full px-3 py-2 border border-gov-line rounded-lg text-xs bg-white focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[#526177] mb-1">Email (Optional)</label>
+                <input
+                  type="email"
+                  value={editData.email}
+                  onChange={(e) => setEditData({ ...editData, email: e.target.value })}
+                  className="w-full px-3 py-2 border border-gov-line rounded-lg text-xs bg-white focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[#526177] mb-1">User Role *</label>
+                <select
+                  value={editData.role}
+                  onChange={(e) => setEditData({ ...editData, role: e.target.value })}
+                  className="w-full px-3 py-2 border border-gov-line rounded-lg text-xs bg-white focus:outline-none"
+                >
+                  <option value="AGRICULTURE_OFFICE">Agriculture Office</option>
+                  <option value="TRADE_OFFICE">Trade Office</option>
+                  <option value="STATION_ADMIN">Fuel Station Administrator</option>
+                  <option value="SYSTEM_ADMIN">System Administrator</option>
+                </select>
+              </div>
+
+              {editData.role === 'STATION_ADMIN' && (
+                <div>
+                  <label className="block text-xs font-semibold text-[#526177] mb-1">Assign to Fuel Station *</label>
+                  <select
+                    required
+                    value={editData.fuelStationId}
+                    onChange={(e) => setEditData({ ...editData, fuelStationId: e.target.value })}
+                    className="w-full px-3 py-2 border border-gov-line rounded-lg text-xs bg-white focus:outline-none"
+                  >
+                    <option value="">Select Fuel Station...</option>
+                    {stations.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.name} ({s.location})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
+              <div className="pt-2 flex justify-end gap-2 border-t border-gov-line">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowEditModal(false);
+                    setModalError(null);
+                  }}
+                  className="px-4 py-2 border border-gov-line rounded-lg text-xs font-semibold text-gov-ink hover:bg-gray-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={formLoading}
+                  className="px-4 py-2 bg-gov-blue hover:bg-gov-blueHover text-white rounded-lg text-xs font-semibold disabled:opacity-50"
+                >
+                  {formLoading ? 'Saving...' : 'Save Changes'}
                 </button>
               </div>
             </form>

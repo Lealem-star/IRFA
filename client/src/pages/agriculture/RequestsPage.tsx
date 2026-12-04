@@ -14,10 +14,19 @@ interface BuilderSummary {
   totalFuelDemandLiters: number;
   totalDieselLiters: number;
   totalBenzeneLiters: number;
+  blockedCount?: number;
 }
 
 interface BuilderResponse {
   summary: BuilderSummary;
+  blockedFarmers?: Array<{
+    farmerId: string;
+    farmerCode: string;
+    fullName: string;
+    subCityName: string;
+    kebeleName: string;
+    reason: string;
+  }>;
 }
 
 export const RequestsPage: React.FC = () => {
@@ -25,6 +34,7 @@ export const RequestsPage: React.FC = () => {
   const [requests, setRequests] = useState<FuelRequest[]>([]);
   const [currentRequest, setCurrentRequest] = useState<FuelRequest | undefined>();
   const [builderSummary, setBuilderSummary] = useState<BuilderSummary | null>(null);
+  const [blockedCount, setBlockedCount] = useState<number>(0);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -71,6 +81,7 @@ export const RequestsPage: React.FC = () => {
         setCurrentRequest(activePeriodRequest);
         const builder: BuilderResponse = builderResponse.data.data;
         setBuilderSummary(builder?.summary || null);
+        setBlockedCount(builder?.blockedFarmers?.length || builder?.summary?.blockedCount || 0);
       }
     } catch (loadError: any) {
       setError(loadError.response?.data?.message || 'Unable to load monthly requirements.');
@@ -117,6 +128,11 @@ export const RequestsPage: React.FC = () => {
                 <StatusBadge status="RETURNED" />
                 <span>Trade returned this month’s requirement. Correct farmer records, then open the current requirement to resubmit.</span>
               </div>
+            </div>
+          )}
+          {(!currentRequest || currentRequest.status === 'RETURNED') && blockedCount > 0 && (
+            <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900">
+              <strong>{blockedCount} eligible farmer(s)</strong> are currently excluded because their Sub-City has no fuel station assigned by Trade Office (or lacks fuel amounts). Open <strong>Prepare &amp; submit</strong> to see exact details.
             </div>
           )}
           <MonthlyRequirementList

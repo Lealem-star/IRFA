@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
+  AlertTriangle,
   ArrowLeft,
   CheckCircle2,
   Download,
@@ -23,6 +24,15 @@ import {
   RequirementSubCity,
 } from '../utils/monthlyRequirement';
 
+interface BlockedFarmerNotice {
+  farmerId: string;
+  farmerCode: string;
+  fullName: string;
+  kebeleName: string;
+  subCityName: string;
+  reason: string;
+}
+
 interface BuilderData {
   title: string;
   periodMonth: number;
@@ -33,7 +43,9 @@ interface BuilderData {
     totalFuelDemandLiters: number;
     totalDieselLiters: number;
     totalBenzeneLiters: number;
+    blockedCount?: number;
   };
+  blockedFarmers?: BlockedFarmerNotice[];
   subCities: BuilderSubCity[];
 }
 
@@ -303,6 +315,35 @@ export const MonthlyRequirementDetailPage: React.FC = () => {
           <p className="mt-1 text-amber-800">
             Update the relevant farmer records in Farmer Registry. Resubmission uses the current authoritative farmer and station data.
           </p>
+        </div>
+      )}
+
+      {isAgriculture && builderData?.blockedFarmers && builderData.blockedFarmers.length > 0 && (
+        <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3.5 text-xs text-amber-950 space-y-2">
+          <div className="flex items-start gap-2">
+            <AlertTriangle size={16} className="text-amber-600 shrink-0 mt-0.5" />
+            <div>
+              <p className="font-bold">
+                {builderData.blockedFarmers.length} eligible farmer(s) cannot be included in this month&apos;s submission yet
+              </p>
+              <p className="mt-0.5 text-amber-900">
+                Every Sub-City must have an assigned fuel station (set by the Trade Office under{' '}
+                <span className="font-semibold">Sub-City / Fuel Station Assignment</span>) and every farmer must have a positive fuel amount recorded.
+              </p>
+            </div>
+          </div>
+          <ul className="ml-6 list-disc space-y-1 text-[11px] text-amber-900">
+            {builderData.blockedFarmers.slice(0, 10).map((f) => (
+              <li key={f.farmerId}>
+                <span className="font-semibold">{f.fullName}</span>{' '}
+                <span className="font-mono text-[10px]">({f.farmerCode})</span> · {f.subCityName} / {f.kebeleName}:{' '}
+                <span className="font-medium">{f.reason}</span>
+              </li>
+            ))}
+            {builderData.blockedFarmers.length > 10 && (
+              <li className="italic">…and {builderData.blockedFarmers.length - 10} more farmer(s).</li>
+            )}
+          </ul>
         </div>
       )}
 

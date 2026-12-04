@@ -106,7 +106,15 @@ export const Sidebar: React.FC = () => {
         <div className="overflow-hidden">
           <h2 className="text-[11px] font-bold leading-tight m-0 text-white tracking-tight">Bahir Dar's Farmer Digital Fuel Coupon System</h2>
           <p className="text-[10px] text-[#aebbd0] m-0 mt-0.5 truncate font-medium">የባሕር ዳር ከተማ አስተዳደር ግብርና መምሪያ</p>
-          <p className="text-[9px] text-[#7a8ea8] m-0 leading-tight truncate">Office of Agriculture</p>
+          <p className="text-[9px] text-[#7a8ea8] m-0 leading-tight truncate">
+            {user.role === 'STATION_ADMIN'
+              ? (user.fuelStation?.name || 'Fuel Station Portal')
+              : user.role === 'TRADE_OFFICE'
+              ? 'Office of Trade & Market'
+              : user.role === 'SYSTEM_ADMIN'
+              ? 'System Administration'
+              : 'Office of Agriculture'}
+          </p>
         </div>
       </div>
 
