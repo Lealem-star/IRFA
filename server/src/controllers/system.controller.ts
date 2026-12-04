@@ -50,6 +50,14 @@ export const createUser = async (req: AuthenticatedRequest, res: Response): Prom
       return;
     }
 
+    if (data.role === UserRole.STATION_ADMIN && !data.fuelStationId) {
+      res.status(400).json({
+        success: false,
+        message: 'A Fuel Station must be selected for Fuel Station Administrator accounts.',
+      });
+      return;
+    }
+
     const passwordHash = await bcrypt.hash(data.password, 10);
 
     const newUser = await prisma.user.create({
@@ -59,8 +67,8 @@ export const createUser = async (req: AuthenticatedRequest, res: Response): Prom
         passwordHash,
         fullName: data.fullName,
         role: data.role as UserRole,
-        officeId: data.officeId || null,
-        fuelStationId: data.fuelStationId || null,
+        officeId: data.role === UserRole.STATION_ADMIN ? null : (data.officeId || null),
+        fuelStationId: data.role === UserRole.STATION_ADMIN ? (data.fuelStationId || null) : null,
         isActive: true,
       },
       select: {
@@ -115,14 +123,27 @@ export const updateUser = async (req: AuthenticatedRequest, res: Response): Prom
       }
     }
 
+    const nextFuelStationId =
+      data.role === UserRole.STATION_ADMIN
+        ? (data.fuelStationId !== undefined ? data.fuelStationId : user.fuelStationId)
+        : null;
+
+    if (data.role === UserRole.STATION_ADMIN && !nextFuelStationId) {
+      res.status(400).json({
+        success: false,
+        message: 'A Fuel Station must be assigned for Fuel Station Administrator accounts.',
+      });
+      return;
+    }
+
     const updated = await prisma.user.update({
       where: { id },
       data: {
         fullName: data.fullName,
         email: data.email || null,
         role: data.role as UserRole,
-        officeId: data.officeId || null,
-        fuelStationId: data.fuelStationId || null,
+        officeId: data.role === UserRole.STATION_ADMIN ? null : (data.officeId !== undefined ? data.officeId : user.officeId),
+        fuelStationId: nextFuelStationId,
         isActive: data.isActive !== undefined ? data.isActive : user.isActive,
       },
       select: {
@@ -131,6 +152,8 @@ export const updateUser = async (req: AuthenticatedRequest, res: Response): Prom
         email: true,
         fullName: true,
         role: true,
+        fuelStationId: true,
+        fuelStation: { select: { id: true, name: true, code: true } },
         isActive: true,
       },
     });
