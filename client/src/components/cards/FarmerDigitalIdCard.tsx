@@ -1,6 +1,6 @@
 import React from 'react';
 import { Farmer, FarmerCard } from '../../types';
-import { User, AlertCircle, ShieldCheck } from 'lucide-react';
+import { User } from 'lucide-react';
 import { getAssetUrl } from '../../services/api';
 import { handleLogoError } from '../../utils/branding';
 import { formatEthiopianDate } from '../../utils/ethiopianCalendar';
@@ -46,10 +46,25 @@ export const FarmerDigitalIdCard: React.FC<FarmerDigitalIdCardProps> = ({
   // Photo URL resolution
   const photoUrl = farmer.photoUrl ? getAssetUrl(farmer.photoUrl) : null;
 
-  /* Front Card View */
+  const subCityLabel =
+    farmer.subCity?.name || farmer.kebele?.subCity?.name || 'Bahir Dar';
+  const kebeleLabel = farmer.kebele?.name || 'Bahir Dar Basin';
+  const rawFuel = farmer.irrigationProfile?.pumpFuelType || 'Diesel';
+  const fuelLabel =
+    rawFuel === 'Both' || rawFuel === 'ሁለቱም'
+      ? 'Both (ናፍጣ እና ቤንዚል)'
+      : rawFuel === 'Benzene' || rawFuel === 'ቤንዚል' || rawFuel === 'ቤንዚን'
+      ? 'Benzene (ቤንዚል)'
+      : 'Diesel (ናፍጣ)';
+  const genderLabel =
+    farmer.gender === 'ሴት' || farmer.gender?.toLowerCase() === 'female'
+      ? 'ሴት | Female'
+      : 'ወንድ | Male';
+
+  /* Front Card View — Ethiopian National ID (Fayda) inspired layout with Bahir Dar (Blue), Agriculture (Green), & Fuel (Amber/Gold) branding */
   const renderFront = () => (
     <div
-      className="farmer-id-card farmer-id-card-front relative bg-white border border-gray-300 rounded-[3mm] overflow-hidden flex flex-col justify-between shadow-md print:shadow-none print:border-gray-400 select-none"
+      className="farmer-id-card farmer-id-card-front relative border border-slate-300 rounded-[3mm] overflow-hidden flex flex-col justify-between shadow-md print:shadow-none print:border-slate-400 select-none"
       style={{
         width: '85.6mm',
         height: '53.98mm',
@@ -58,140 +73,194 @@ export const FarmerDigitalIdCard: React.FC<FarmerDigitalIdCardProps> = ({
         maxWidth: '85.6mm',
         maxHeight: '53.98mm',
         boxSizing: 'border-box',
+        background:
+          'radial-gradient(circle at 12% 18%, rgba(22, 134, 217, 0.14) 0%, transparent 45%), radial-gradient(circle at 18% 92%, rgba(46, 125, 50, 0.14) 0%, transparent 48%), radial-gradient(circle at 92% 78%, rgba(245, 158, 11, 0.14) 0%, transparent 46%), linear-gradient(135deg, #f4f9ff 0%, #f5fbf6 52%, #fffaf0 100%)',
       }}
     >
-      {/* Background Watermark Pattern */}
-      <div className="absolute right-[-6mm] bottom-[-6mm] opacity-[0.07] w-[44mm] h-[44mm] pointer-events-none select-none">
-        <img src="/branding/dfcs-logo.png" alt="" className="w-full h-full object-contain" />
+      {/* Bahir Dar (Lake Tana Blue) · Agriculture (Green) · Fuel (Gold) Guilloche Wave Pattern */}
+      <svg
+        viewBox="0 0 340 215"
+        preserveAspectRatio="none"
+        className="absolute inset-0 w-full h-full pointer-events-none select-none opacity-20"
+        aria-hidden="true"
+      >
+        <path
+          d="M-10,165 C65,125 145,195 235,148 C285,122 320,138 355,122"
+          fill="none"
+          stroke="#1686D9"
+          strokeWidth="1.4"
+        />
+        <path
+          d="M-10,175 C75,138 152,202 245,158 C292,135 325,148 355,134"
+          fill="none"
+          stroke="#2E7D32"
+          strokeWidth="1.3"
+        />
+        <path
+          d="M-10,185 C85,150 160,210 255,168 C298,148 330,158 355,146"
+          fill="none"
+          stroke="#D97706"
+          strokeWidth="1.2"
+        />
+        <circle cx="292" cy="54" r="36" fill="none" stroke="#1686D9" strokeWidth="0.7" strokeDasharray="3 2" />
+        <circle cx="292" cy="54" r="26" fill="none" stroke="#2E7D32" strokeWidth="0.7" strokeDasharray="2 2" />
+      </svg>
+
+      {/* Subtle Background Security Watermark */}
+      <div className="absolute inset-0 pointer-events-none select-none opacity-[0.05] flex items-center justify-center">
+        <img src="/branding/dfcs-logo.png" alt="" className="w-[46mm] h-[46mm] object-contain" />
       </div>
 
-      {/* Top Government Header Strip */}
-      <div className="bg-[#12315B] text-white px-[3mm] py-[1.8mm] flex items-center justify-between border-b border-[#0D2444] shrink-0">
-        <div className="flex items-center gap-[2mm]">
-          <img
-            src="/branding/official-bureau-emblem.jpg"
-            alt="Department of Agriculture Emblem"
-            className="w-[7.5mm] h-[7.5mm] object-contain drop-shadow-xs rounded-full bg-white p-[0.3mm]"
-            onError={handleLogoError}
-          />
-          <div className="leading-tight">
-            <div className="text-[7.5pt] font-black tracking-wide text-white leading-none">
-              የባሕር ዳር ከተማ አስተዳደር ግብርና መምሪያ
-            </div>
-            <div className="text-[5.5pt] font-bold text-blue-200 tracking-tight leading-none mt-[0.5mm]">
-              BAHIR DAR CITY ADMINISTRATION DEPARTMENT OF AGRICULTURE
-            </div>
+      {/* Top Branding Bar: Bahir Dar Blue -> Agriculture Green -> Fuel Amber */}
+      <div className="h-[1.1mm] w-full bg-gradient-to-r from-[#12315B] via-[#2E7D32] to-[#D97706] shrink-0 relative z-10" />
+
+      {/* Top Header Row (National ID style: Emblem left, Bilingual Title center, System Logo right) */}
+      <div className="relative z-10 px-[2.8mm] pt-[1.3mm] pb-[1.1mm] flex items-center justify-between border-b border-slate-200/80 bg-white/75 backdrop-blur-[1px] shrink-0">
+        <img
+          src="/branding/official-bureau-emblem.jpg"
+          alt="Department of Agriculture Emblem"
+          className="w-[7.2mm] h-[7.2mm] object-contain rounded-full border border-slate-200 bg-white p-[0.2mm] shrink-0"
+          onError={handleLogoError}
+        />
+        <div className="text-center px-[1.5mm] min-w-0 flex-1">
+          <div className="text-[7pt] font-extrabold text-[#12315B] leading-none truncate">
+            የባሕር ዳር ከተማ አስተዳደር ግብርና መምሪያ
+          </div>
+          <div className="text-[5.2pt] font-bold text-slate-600 tracking-tight leading-none mt-[0.6mm] truncate">
+            Bahir Dar City Administration Department of Agriculture
           </div>
         </div>
-
-        {/* Dedicated system logo instead of plain text */}
-        <div className="flex items-center">
-          <img
-            src="/branding/dfcs-logo.png"
-            alt="Bahir Dar's Farmer Digital Fuel Coupon System logo"
-            className="h-[8.5mm] max-w-[26mm] object-contain drop-shadow-xs"
-            onError={handleLogoError}
-          />
-        </div>
+        <img
+          src="/branding/dfcs-logo.png"
+          alt="DFCS Logo"
+          className="h-[7.2mm] max-w-[14mm] object-contain shrink-0"
+          onError={handleLogoError}
+        />
       </div>
 
-      {/* Card Body */}
-      <div className="px-[3mm] py-[2mm] flex-1 flex gap-[2.8mm] items-center relative z-10">
-        {/* Passport Photo Box */}
-        <div className="w-[23mm] h-[29mm] shrink-0 bg-slate-100 border border-slate-300 rounded-[1.5mm] overflow-hidden flex flex-col items-center justify-center relative shadow-2xs">
+      {/* Card Body with Left Vertical Issue Date Strip */}
+      <div className="relative z-10 flex-1 flex items-stretch px-[1.5mm] py-[1.4mm] gap-[1.5mm] min-h-0">
+        {/* Vertical Date of Issue strip along left edge (matching National ID) */}
+        <div className="w-[3mm] shrink-0 flex items-center justify-center overflow-hidden">
+          <span
+            className="text-[4pt] font-semibold text-slate-500 whitespace-nowrap tracking-tight"
+            style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)' }}
+          >
+            የተሰጠበት ቀን | Issued: <strong className="text-slate-700">{issueDateFormatted}</strong>
+          </span>
+        </div>
+
+        {/* Farmer Portrait Photo */}
+        <div className="w-[22.5mm] h-[29.5mm] self-center shrink-0 bg-slate-100 border border-slate-300 rounded-[1.2mm] overflow-hidden flex flex-col items-center justify-center relative shadow-2xs">
           {photoUrl ? (
             <img
               src={photoUrl}
               alt={farmer.fullName}
               className="w-full h-full object-cover"
               onError={(e) => {
-                // fallback to silhouette on broken link
                 (e.target as HTMLElement).style.display = 'none';
               }}
             />
           ) : (
             <div className="flex flex-col items-center justify-center p-1 text-center h-full w-full bg-slate-100">
-              <User size={26} className="text-slate-400 mb-0.5" />
-              <span className="text-[4.5pt] font-bold text-amber-700 bg-amber-100 px-1 py-0.5 rounded leading-none border border-amber-300">
-                PHOTO MISSING
+              <User size={24} className="text-slate-400 mb-0.5" />
+              <span className="text-[4.2pt] font-bold text-amber-700 bg-amber-100 px-1 py-0.5 rounded leading-none border border-amber-300">
+                NO PHOTO
               </span>
             </div>
           )}
-          {/* Subtle Photo Seal Border */}
-          <div className="absolute inset-0 border border-black/10 rounded-[1.5mm] pointer-events-none" />
         </div>
 
-        {/* Farmer Information Block */}
-        <div className="flex-1 flex flex-col justify-between h-[29mm] overflow-hidden">
+        {/* Center Stacked Data Fields (National ID arrangement) */}
+        <div className="flex-1 min-w-0 flex flex-col justify-between py-[0.3mm] pr-[1mm]">
+          {/* Full Name */}
           <div>
-            {/* Beneficiary Name */}
-            <div className="text-[5pt] font-bold text-gray-500 uppercase tracking-wider leading-none">
-              Full Name / የአርሶ አደሩ ስም
+            <div className="text-[4.4pt] font-medium text-slate-400 leading-none">
+              ሙሉ ስም | Full Name
             </div>
-            <div className="text-[8.5pt] font-black text-[#12315B] tracking-tight leading-tight truncate mt-[0.3mm]">
+            <div className="text-[7.8pt] font-extrabold text-slate-900 leading-tight truncate mt-[0.4mm]">
               {farmer.fullName}
             </div>
+          </div>
 
-            {/* Farmer ID & Status */}
-            <div className="flex items-center gap-[2mm] mt-[1mm]">
-              <span className="font-mono text-[7pt] font-extrabold text-[#1686D9] bg-blue-50 px-[1.5mm] py-[0.3mm] rounded border border-blue-200">
+          {/* Sex & Land Size */}
+          <div className="grid grid-cols-2 gap-x-[1.5mm]">
+            <div>
+              <div className="text-[4.3pt] font-medium text-slate-400 leading-none">
+                ጾታ | Sex
+              </div>
+              <div className="text-[5.8pt] font-bold text-slate-800 leading-tight mt-[0.3mm] truncate">
+                {genderLabel}
+              </div>
+            </div>
+            <div>
+              <div className="text-[4.3pt] font-medium text-slate-400 leading-none">
+                የመሬት ስፋት | Land
+              </div>
+              <div className="text-[5.8pt] font-bold text-slate-800 leading-tight mt-[0.3mm]">
+                {farmer.irrigationProfile?.landSizeHectares || '—'} ha
+              </div>
+            </div>
+          </div>
+
+          {/* Pump Fuel Type */}
+          <div>
+            <div className="text-[4.3pt] font-medium text-slate-400 leading-none">
+              የነዳጅ አይነት | Fuel Type
+            </div>
+            <div className="text-[5.8pt] font-bold text-[#12315B] leading-tight mt-[0.3mm] truncate">
+              {fuelLabel}
+            </div>
+          </div>
+
+          {/* Date of Expiry */}
+          <div>
+            <div className="text-[4.3pt] font-medium text-slate-400 leading-none">
+              የሚያበቃበት ቀን | Date of Expiry
+            </div>
+            <div className="text-[5.6pt] font-bold text-slate-800 leading-tight mt-[0.3mm]">
+              {expiryDateFormatted}
+            </div>
+          </div>
+
+          {/* Farmer ID / FAN-style block + Status */}
+          <div className="flex items-center justify-between gap-[1.5mm] pt-[0.6mm] border-t border-slate-200/80">
+            <div className="flex items-center gap-[1.2mm] min-w-0">
+              <span className="text-[4.3pt] font-bold text-slate-400 uppercase leading-none">ID</span>
+              <span className="font-mono text-[6.8pt] font-black text-slate-900 tracking-wide">
                 {farmer.farmerCode}
               </span>
-              <span
-                className={`text-[4.5pt] font-bold px-[1.5mm] py-[0.3mm] rounded uppercase tracking-wider ${statusBg}`}
-              >
-                {statusLabel}
-              </span>
             </div>
+            <span className={`text-[4.2pt] font-bold px-[1.3mm] py-[0.2mm] rounded uppercase tracking-wider ${statusBg}`}>
+              {statusLabel}
+            </span>
           </div>
+        </div>
 
-          {/* Details Grid */}
-          <div className="grid grid-cols-2 gap-x-[1.5mm] gap-y-[0.8mm] text-[5.5pt] pt-[1mm] border-t border-gray-100">
-            <div>
-              <span className="text-gray-400 block text-[4.5pt] leading-none">Kebele / ቀበሌ</span>
-              <span className="font-bold text-gray-800 truncate block leading-tight">
-                {farmer.kebele?.name || 'Bahir Dar Basin'}
-              </span>
-            </div>
-            <div>
-              <span className="text-gray-400 block text-[4.5pt] leading-none">Sub-City / ክፍለ ከተማ</span>
-              <span className="font-bold text-gray-800 truncate block leading-tight">
-                {farmer.subCity?.name || farmer.kebele?.subCity?.name || 'ጣና ክፍለ ከተማ'}
-              </span>
-            </div>
-            <div>
-              <span className="text-gray-400 block text-[4.5pt] leading-none">Land Size / ስፋት</span>
-              <span className="font-semibold text-gray-800 leading-tight">
-                {farmer.irrigationProfile?.landSizeHectares || '—'} ha
-              </span>
-            </div>
-            <div>
-              <span className="text-gray-400 block text-[4.5pt] leading-none">Pump Fuel / ነዳጅ</span>
-              <span className="font-extrabold text-[#12315B] leading-tight">
-                {farmer.irrigationProfile?.pumpFuelType === 'Both'
-                  ? 'Both (Dual)'
-                  : farmer.irrigationProfile?.pumpFuelType || 'Diesel'}
-              </span>
-            </div>
+        {/* Bottom-Right Ghost Photo & DFCS Mark (matching National ID right corner) */}
+        <div className="w-[10.5mm] shrink-0 flex flex-col items-center justify-end pb-[0.5mm] gap-[0.8mm]">
+          <div className="text-[5pt] font-black tracking-tight text-[#12315B]/60 leading-none">
+            DFCS
           </div>
-
-          {/* Card Serial Number */}
-          <div className="flex items-center justify-between text-[4.5pt] font-mono text-gray-500 pt-[0.8mm] border-t border-dashed border-gray-200">
-            <span>SN: {cardSerial}</span>
-            <span className="text-[#12315B] font-semibold">Bahir Dar, Ethiopia</span>
+          <div className="w-[9.5mm] h-[11.5mm] rounded-[0.8mm] overflow-hidden border border-slate-200/70 bg-slate-100/60 opacity-45 flex items-center justify-center">
+            {photoUrl ? (
+              <img src={photoUrl} alt="" className="w-full h-full object-cover grayscale" />
+            ) : (
+              <User size={12} className="text-slate-400" />
+            )}
           </div>
         </div>
       </div>
 
-      {/* Bottom Accent Line */}
-      <div className="h-[1.2mm] w-full bg-gradient-to-r from-[#12315B] via-[#1686D9] to-[#2E7D32] shrink-0" />
+      {/* Bottom Branding Accent Line: Bahir Dar Blue · Agriculture Green · Fuel Gold */}
+      <div className="h-[1.2mm] w-full bg-gradient-to-r from-[#1686D9] via-[#2E7D32] to-[#F59E0B] shrink-0 relative z-10" />
     </div>
   );
 
-  /* Back Card View */
+  /* Back Card View — Ethiopian National ID (Fayda) inspired layout with Bahir Dar, Agriculture & Fuel branding */
   const renderBack = () => (
     <div
-      className="farmer-id-card farmer-id-card-back relative bg-white border border-gray-300 rounded-[3mm] overflow-hidden flex flex-col justify-between shadow-md print:shadow-none print:border-gray-400 select-none"
+      className="farmer-id-card farmer-id-card-back relative border border-slate-300 rounded-[3mm] overflow-hidden flex flex-col justify-between shadow-md print:shadow-none print:border-slate-400 select-none"
       style={{
         width: '85.6mm',
         height: '53.98mm',
@@ -200,84 +269,72 @@ export const FarmerDigitalIdCard: React.FC<FarmerDigitalIdCardProps> = ({
         maxWidth: '85.6mm',
         maxHeight: '53.98mm',
         boxSizing: 'border-box',
+        background:
+          'radial-gradient(circle at 8% 20%, rgba(46, 125, 50, 0.12) 0%, transparent 45%), radial-gradient(circle at 88% 15%, rgba(22, 134, 217, 0.12) 0%, transparent 45%), radial-gradient(circle at 75% 88%, rgba(245, 158, 11, 0.11) 0%, transparent 46%), linear-gradient(135deg, #f5fbf6 0%, #f4f9ff 55%, #fffaf0 100%)',
       }}
     >
-      {/* Top Strip */}
-      <div className="bg-[#12315B] text-white px-[3mm] py-[1.2mm] flex items-center justify-between shrink-0">
-        <div className="flex items-center gap-[1.5mm]">
-          <img
-            src="/branding/dfcs-logo.png"
-            alt="Bahir Dar's Farmer Digital Fuel Coupon System logo"
-            className="h-[4.5mm] object-contain"
-          />
-          <span className="text-[5pt] font-bold tracking-wider text-blue-200 uppercase">
-            DIGITAL FUEL COUPON VERIFICATION
-          </span>
-        </div>
-        <span className="text-[5pt] font-mono text-gray-300">
-          ID: {farmer.farmerCode}
-        </span>
-      </div>
+      {/* Top Branding Bar */}
+      <div className="h-[1mm] w-full bg-gradient-to-r from-[#12315B] via-[#2E7D32] to-[#D97706] shrink-0 relative z-10" />
 
-      {/* Main Body */}
-      <div className="px-[3mm] py-[1.8mm] flex-1 flex items-center justify-between gap-[2.5mm]">
-        {/* High-Contrast QR Code */}
-        <div className="w-[28mm] h-[28mm] shrink-0 bg-white border border-gray-300 rounded-[1.5mm] p-[1mm] flex flex-col items-center justify-center shadow-2xs">
-          {qrDataUrl ? (
-            <img src={qrDataUrl} alt="QR Code" className="w-full h-full object-contain" />
-          ) : (
-            <div className="text-[5pt] text-gray-400 text-center">Loading QR...</div>
-          )}
-          <span className="text-[3.8pt] font-mono font-bold text-gray-600 mt-[0.3mm] block">
-            {activeCard?.qrToken?.slice(-12) || farmer.farmerCode}
-          </span>
-        </div>
-
-        {/* Verification Instructions & Security Disclaimer */}
-        <div className="flex-1 flex flex-col justify-between h-full text-gray-700 leading-tight">
-          {/* Instructions Block */}
-          <div className="space-y-[0.8mm]">
-            <div className="flex items-start gap-[1mm]">
-              <ShieldCheck size={11} className="text-[#1686D9] shrink-0 mt-[0.5mm]" />
-              <div>
-                <p className="text-[5.5pt] font-bold text-gray-900 leading-tight m-0">
-                  የገበሬውን መረጃ እና የነዳጅ ፈቃድ ለማረጋገጥ QR ኮዱን በዲጂታል ነዳጅ ኩፖን ሥርዓት (Bahir Dar's Farmer Digital Fuel Coupon System) ይቃኙ።
-                </p>
-                <p className="text-[4.8pt] font-medium text-gray-600 leading-tight m-0 mt-[0.3mm]">
-                  Scan this QR code through Bahir Dar's Farmer Digital Fuel Coupon System to verify farmer identity and current fuel authorization.
-                </p>
+      {/* Main Body: Left Address/Phone/ID column + Right Large QR Code */}
+      <div className="relative z-10 px-[3.2mm] pt-[2mm] pb-[1.5mm] flex-1 flex items-stretch justify-between gap-[2.5mm] min-h-0">
+        {/* Left Info Column */}
+        <div className="flex-1 min-w-0 flex flex-col justify-between py-[0.4mm]">
+          <div className="space-y-[1.4mm]">
+            {/* Phone Number */}
+            <div>
+              <div className="text-[4.4pt] font-medium text-slate-400 leading-none">
+                ስልክ | Phone Number
+              </div>
+              <div className="text-[6.8pt] font-extrabold text-slate-900 font-mono leading-tight mt-[0.4mm]">
+                {farmer.phone || '—'}
               </div>
             </div>
 
-            {/* Disclaimer Block */}
-            <div className="bg-amber-50/80 border border-amber-200/80 rounded-[1mm] p-[1.2mm] text-amber-900">
-              <p className="text-[4.8pt] font-bold leading-tight m-0">
-                ይህ ካርድ በራሱ የነዳጅ መስጫ ፈቃድ አይደለም። ነዳጅ የሚሰጠው በBahir Dar's Farmer Digital Fuel Coupon System የተረጋገጠ ወቅታዊ ፈቃድ እና ቀሪ መጠን ሲኖር ብቻ ነው።
-              </p>
-              <p className="text-[4.2pt] font-medium text-amber-800 leading-tight m-0 mt-[0.4mm]">
-                This card is an identity credential, not an unlimited fuel coupon. Dispensing is subject to live authorization and balance verification through Bahir Dar's Farmer Digital Fuel Coupon System.
-              </p>
+            {/* Address (Bahir Dar -> Sub-City -> Kebele) */}
+            <div>
+              <div className="text-[4.4pt] font-medium text-slate-400 leading-none">
+                አድራሻ | Address
+              </div>
+              <div className="text-[5.8pt] font-bold text-slate-800 leading-snug mt-[0.4mm]">
+                <div className="truncate">ባህር ዳር | Bahir Dar</div>
+                <div className="truncate text-slate-700">{subCityLabel}</div>
+                <div className="truncate text-slate-700">{kebeleLabel}</div>
+              </div>
             </div>
           </div>
 
-          {/* Issue & Expiry Metadata */}
-          <div className="flex items-center justify-between text-[4.5pt] font-mono text-gray-500 pt-[0.8mm] border-t border-gray-200">
-            <div>
-              <span>Issued: <b>{issueDateFormatted}</b></span>
-              <span className="mx-1">·</span>
-              <span>Expires: <b>{expiryDateFormatted}</b></span>
+          {/* Farmer ID */}
+          <div className="pt-[1mm] border-t border-slate-200/80">
+            <div className="text-[4.2pt] font-medium text-slate-400 leading-none">
+              የገበሬ መለያ | Farmer ID
             </div>
-            <span className="font-semibold text-gray-700">SN: {cardSerial.slice(-10)}</span>
+            <div className="font-mono text-[6.5pt] font-extrabold text-[#12315B] leading-tight mt-[0.3mm] truncate">
+              {farmer.farmerCode}
+            </div>
+          </div>
+        </div>
+
+        {/* Right Large High-Contrast QR Code (National ID style) */}
+        <div className="w-[37mm] shrink-0 flex flex-col items-center justify-center">
+          <div className="w-[35mm] h-[35mm] bg-white border border-slate-200 rounded-[1.5mm] p-[1.2mm] flex items-center justify-center shadow-2xs">
+            {qrDataUrl ? (
+              <img src={qrDataUrl} alt="QR Code" className="w-full h-full object-contain" />
+            ) : (
+              <div className="text-[5pt] text-slate-400 text-center">Loading QR...</div>
+            )}
           </div>
         </div>
       </div>
 
-      {/* Bottom Legal Footer */}
-      <div className="bg-gray-100 text-gray-600 text-[4.5pt] px-[3mm] py-[1mm] border-t border-gray-200 flex justify-between items-center shrink-0">
-        <span className="font-bold text-gray-700">
-          የባሕር ዳር ከተማ አስተዳደር ግብርና መምሪያ · Bahir Dar City Administration Department of Agriculture
+      {/* Bottom Legal Footer + SN (National ID style) */}
+      <div className="bg-slate-50/90 text-slate-500 text-[3.8pt] px-[3.2mm] py-[1.1mm] border-t border-slate-200 flex justify-between items-center gap-2 shrink-0">
+        <span className="leading-tight truncate">
+          ይህ ካርድ ሲጠፋ ለግብርና መምሪያ ያሳውቁ (0582262985) · If lost, return to Dept. of Agriculture (Tel: 0582262985).
         </span>
-        <span className="font-mono text-gray-500">Property of Government</span>
+        <span className="font-mono font-bold text-slate-700 shrink-0">
+          SN {cardSerial}
+        </span>
       </div>
     </div>
   );
