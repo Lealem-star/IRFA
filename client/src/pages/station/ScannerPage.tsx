@@ -11,6 +11,7 @@ import { ScannerReceiptView } from './scanner/ScannerReceiptView';
 import { ScannerManualModal } from './scanner/ScannerManualModal';
 import { Loader2 } from 'lucide-react';
 import { resolveBlockGuidance } from '../../utils/blockGuidance';
+import { useLanguage } from '../../context/LanguageContext';
 
 export type StationWorkflowStep =
   | 'SCANNING'
@@ -23,6 +24,7 @@ export type StationWorkflowStep =
 export const ScannerPage: React.FC = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const { t } = useLanguage();
 
   // Workflow Step State Machine
   const [step, setStep] = useState<StationWorkflowStep>('SCANNING');
@@ -75,7 +77,7 @@ export const ScannerPage: React.FC = () => {
         setDispenseIdempotencyKey(generateIdempotencyKey());
         setStep('AUTHORIZED');
       } else {
-        setRejectionReason(res.data.rejectionReason || 'Record not eligible for fuel access.');
+        setRejectionReason(res.data.rejectionReason ? res.data.rejectionReason : t('Record not eligible for fuel access.'));
         setRejectionCode(res.data.code || null);
         setStep('REJECTED');
       }
@@ -83,7 +85,7 @@ export const ScannerPage: React.FC = () => {
       const reason =
         err.response?.data?.rejectionReason ||
         err.response?.data?.message ||
-        'Verification failed: Record not recognized or ineligible.';
+        t('Verification failed: Record not recognized or ineligible.');
       setRejectionReason(reason);
       setRejectionCode(err.response?.data?.code || null);
       setStep('REJECTED');
@@ -121,7 +123,7 @@ export const ScannerPage: React.FC = () => {
       }
     } catch (err: any) {
       // Retain activeKey so network timeout retries preserve the same idempotency key
-      const rawMsg = err.response?.data?.message || 'Dispensing transaction failed. Please retry.';
+      const rawMsg = err.response?.data?.message || t('Dispensing transaction failed. Please retry.');
       const code = err.response?.data?.code;
       const g = resolveBlockGuidance(code, rawMsg);
       setDispenseError(`${g.reasonAm} (${g.responsibleOfficeAm}) — ${rawMsg}`);
@@ -167,10 +169,10 @@ export const ScannerPage: React.FC = () => {
             <Loader2 size={32} className="animate-spin text-blue-600" />
           </div>
           <h3 className="text-base sm:text-lg font-black text-slate-900 tracking-tight">
-            Verifying Farmer Identity & Quota...
+            {t('Verifying Farmer Identity & Quota...')}
           </h3>
           <p className="text-xs text-slate-500 mt-1 max-w-[280px]">
-            Checking 8-step compliance rules against Bahir Dar Agriculture central ledger.
+            {t('Checking 8-step compliance rules against Bahir Dar Agriculture central ledger.')}
           </p>
           <div className="mt-3 px-3 py-1 bg-slate-100 rounded-full text-[11px] font-mono text-slate-600">
             {attemptedCode}
@@ -195,7 +197,7 @@ export const ScannerPage: React.FC = () => {
       {/* 4. STEP: REJECTED (Dedicated Rejection Screen) */}
       {step === 'REJECTED' && (
         <ScannerRejectedView
-          rejectionReason={rejectionReason || 'Fuel request rejected by system.'}
+          rejectionReason={rejectionReason || t('Fuel request rejected by system.')}
           rejectionCode={rejectionCode}
           attemptedCode={attemptedCode}
           onScanAnother={resetToNextFarmer}

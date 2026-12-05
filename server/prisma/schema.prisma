@@ -143,6 +143,7 @@ model User {
   email                      String?                    @unique
   passwordHash               String
   fullName                   String
+  language                   String                     @default("en") @db.VarChar(2)
   role                       UserRole
   officeId                   String?
   office                     Office?                    @relation(fields: [officeId], references: [id])

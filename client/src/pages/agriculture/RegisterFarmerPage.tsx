@@ -14,6 +14,7 @@ import {
 import api from '../../services/api';
 import { Kebele, SubCity } from '../../types';
 import { CropSelector } from '../../components/farmers/CropSelector';
+import { useLanguage } from '../../context/LanguageContext';
 
 const STEPS = [
   { id: 1, titleEn: 'Personal & Photo', titleAm: 'የግል መረጃ እና ፎቶ', icon: User },
@@ -22,6 +23,7 @@ const STEPS = [
 ] as const;
 
 export const RegisterFarmerPage: React.FC = () => {
+  const { t, language } = useLanguage();
   const navigate = useNavigate();
 
   const [step, setStep] = useState<1 | 2 | 3>(1);
@@ -239,21 +241,21 @@ export const RegisterFarmerPage: React.FC = () => {
             className="inline-flex items-center gap-1.5 text-xs font-semibold text-gov-blue hover:underline mb-1"
           >
             <ArrowLeft size={14} />
-            <span>Back to Farmer Registry</span>
+            <span>{t('Back to Farmer Registry')}</span>
           </button>
           <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-gov-ink flex items-center gap-2">
             <UserPlus size={22} className="text-gov-blue" />
-            <span>Register Irrigation Farmer · የአርሶ አደር ምዝገባ</span>
+            <span>{t('Register Irrigation Farmer')}</span>
           </h1>
           <p className="text-xs text-gov-muted mt-0.5">
-            Complete the 3 steps below to register a farmer and automatically issue their digital fuel QR card.
+            {t('Complete the 3 steps below to register a farmer and automatically issue their digital fuel QR card.')}
           </p>
         </div>
       </div>
 
       {/* Stepper Bar */}
       <div className="bg-white border border-gov-line rounded-xl p-3 sm:p-4 shadow-2xs">
-        <div className="grid grid-cols-3 gap-2 sm:gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-4">
           {STEPS.map((s) => {
             const Icon = s.icon;
             const isActive = step === s.id;
@@ -289,10 +291,9 @@ export const RegisterFarmerPage: React.FC = () => {
                 </div>
                 <div className="min-w-0">
                   <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                    Step {s.id}
+                    {t('Step')} {s.id}
                   </div>
-                  <div className="text-xs font-bold text-slate-900 truncate">{s.titleEn}</div>
-                  <div className="text-[10px] text-slate-500 truncate hidden sm:block">{s.titleAm}</div>
+                  <div className="text-xs font-bold text-slate-900 truncate">{language === 'am' ? s.titleAm : s.titleEn}</div>
                 </div>
               </button>
             );
@@ -308,13 +309,13 @@ export const RegisterFarmerPage: React.FC = () => {
       )}
 
       {/* Step Content Form */}
-      <form onSubmit={handleSubmit} className="bg-white border border-gov-line rounded-2xl p-5 sm:p-6 shadow-2xs space-y-5">
+      <form onSubmit={handleSubmit} className="bg-white border border-gov-line rounded-2xl p-4 sm:p-6 shadow-2xs space-y-5">
         {/* STEP 1: PERSONAL & PHOTO */}
         {step === 1 && (
           <div className="space-y-4">
             <div className="border-b border-slate-100 pb-2">
-              <h2 className="text-sm font-bold text-gov-ink">Step 1: Personal Details &amp; Portrait Photo</h2>
-              <p className="text-[11px] text-slate-500">የአርሶ አደሩ የግል መረጃ እና የመታወቂያ ፎቶ</p>
+              <h2 className="text-sm font-bold text-gov-ink">{t('Step 1: Personal Details & Portrait Photo')}</h2>
+              <p className="text-[11px] text-slate-500">{t('Farmer personal details and identification photo')}</p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-[180px_1fr] gap-5 items-start">
@@ -329,7 +330,7 @@ export const RegisterFarmerPage: React.FC = () => {
                 </div>
                 <label className="inline-flex items-center gap-1.5 rounded-lg border border-gov-blue/30 bg-white px-3 py-1.5 text-xs font-semibold text-gov-blue hover:bg-blue-50 cursor-pointer">
                   <Camera size={13} />
-                  <span>{photoPreview ? 'Change Photo' : 'Upload Photo'}</span>
+                  <span>{photoPreview ? t('Change Photo') : t('Upload Photo')}</span>
                   <input
                     type="file"
                     accept="image/jpeg,image/png"
@@ -345,7 +346,7 @@ export const RegisterFarmerPage: React.FC = () => {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
                 <div className="sm:col-span-2">
                   <label className="mb-1 block font-semibold text-slate-700">
-                    Full Name (ሙሉ ስም) *
+                    {t('Full Name')} *
                   </label>
                   <input
                     type="text"
@@ -358,14 +359,14 @@ export const RegisterFarmerPage: React.FC = () => {
 
                 <div>
                   <label className="mb-1 block font-semibold text-slate-700">
-                    Gender (ጾታ) *
+                    {t('Gender')} *
                   </label>
                   <select
                     value={formData.gender}
                     onChange={(e) => setFormData({ ...formData, gender: e.target.value })}
                     className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-800 focus:border-gov-blue focus:outline-none"
                   >
-                    <option value="">Select Gender / ጾታ ይምረጡ</option>
+                    <option value=""> {t('Select Gender')}</option>
                     <option value="ወንድ">ወንድ (Male)</option>
                     <option value="ሴት">ሴት (Female)</option>
                   </select>
@@ -373,7 +374,7 @@ export const RegisterFarmerPage: React.FC = () => {
 
                 <div>
                   <label className="mb-1 block font-semibold text-slate-700">
-                    Phone Number (ስልክ ቁጥር) *
+                    {t('Phone Number')} *
                   </label>
                   <input
                     type="text"
@@ -386,7 +387,7 @@ export const RegisterFarmerPage: React.FC = () => {
 
                 <div className="sm:col-span-2">
                   <label className="mb-1 block font-semibold text-slate-700">
-                    National ID / Fayda FIN (ብሔራዊ መታወቂያ - Optional)
+                    {t('National ID / Fayda FIN (Optional)')}
                   </label>
                   <input
                     type="text"
@@ -405,14 +406,14 @@ export const RegisterFarmerPage: React.FC = () => {
         {step === 2 && (
           <div className="space-y-4 text-xs">
             <div className="border-b border-slate-100 pb-2">
-              <h2 className="text-sm font-bold text-gov-ink">Step 2: Location &amp; Crop Selection</h2>
+              <h2 className="text-sm font-bold text-gov-ink">{t('Step 2: Location & Crop Selection')}</h2>
               <p className="text-[11px] text-slate-500">የአርሶ አደሩ ክፍለ ከተማ፣ ቀበሌ፣ የማሳ ስፋት እና የሰብል አይነት</p>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
                 <label className="mb-1 block font-semibold text-slate-700">
-                  Sub-City (ክፍለ ከተማ) *
+                  {t('Sub-City')} *
                 </label>
                 <select
                   value={formData.subCityId}
@@ -421,7 +422,7 @@ export const RegisterFarmerPage: React.FC = () => {
                   }
                   className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-800 focus:border-gov-blue focus:outline-none"
                 >
-                  <option value="">Select Sub-City</option>
+                  <option value=""> {t('Select Sub-City')}</option>
                   {subCities.map((sc) => (
                     <option key={sc.id} value={sc.id}>
                       {sc.name}
@@ -432,7 +433,7 @@ export const RegisterFarmerPage: React.FC = () => {
 
               <div>
                 <label className="mb-1 block font-semibold text-slate-700">
-                  Kebele (ቀበሌ) *
+                  {t('Kebele')} *
                 </label>
                 <select
                   value={formData.kebeleId}
@@ -441,7 +442,7 @@ export const RegisterFarmerPage: React.FC = () => {
                   className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-800 focus:border-gov-blue focus:outline-none disabled:bg-slate-100"
                 >
                   <option value="">
-                    {formData.subCityId ? 'Select Kebele' : 'Select Sub-City first'}
+                    {formData.subCityId ? t('Select Kebele') : t('Select Sub-City first')}
                   </option>
                   {filteredKebeles.map((kb) => (
                     <option key={kb.id} value={kb.id}>
@@ -453,7 +454,7 @@ export const RegisterFarmerPage: React.FC = () => {
 
               <div>
                 <label className="mb-1 block font-semibold text-slate-700">
-                  Farm Size in Hectares (የማሳ ስፋት) *
+                  {t('Farm Size in Hectares')} *
                 </label>
                 <input
                   type="number"
@@ -469,7 +470,7 @@ export const RegisterFarmerPage: React.FC = () => {
 
             <div>
               <label className="mb-1.5 block font-semibold text-slate-700">
-                Crop Type (የሰብል አይነት) * — የባህር ዳር ከተማ የግብርና ሰብሎች ዝርዝር
+                {t('Crop Type')} *
               </label>
               <CropSelector
                 value={formData.primaryCrops}
@@ -483,7 +484,7 @@ export const RegisterFarmerPage: React.FC = () => {
         {step === 3 && (
           <div className="space-y-5 text-xs">
             <div className="border-b border-slate-100 pb-2">
-              <h2 className="text-sm font-bold text-gov-ink">Step 3: Pump Fuel Type, Quota &amp; Review</h2>
+              <h2 className="text-sm font-bold text-gov-ink">{t('Step 3: Pump Fuel Type, Quota & Review')}</h2>
               <p className="text-[11px] text-slate-500">የውሃ ፓምፕ ነዳጅ አይነት፣ ወርሃዊ ፍላጎት እና የመጨረሻ ማረጋገጫ</p>
             </div>
 
@@ -510,8 +511,8 @@ export const RegisterFarmerPage: React.FC = () => {
                     </div>
                     <div className="text-[10px] text-slate-500 mt-0.5">
                       {ft === 'Both'
-                        ? 'Separate Diesel & Benzene monthly quotas'
-                        : `Single ${ft} monthly quota`}
+                        ? t('Separate Diesel & Benzene monthly quotas')
+                        : `${t('Single')} ${ft === 'Diesel' ? t('Diesel') : t('Benzene')} ${t('monthly quota')}`}
                     </div>
                   </button>
                 );
@@ -576,32 +577,32 @@ export const RegisterFarmerPage: React.FC = () => {
             <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-2">
               <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
                 <CheckCircle2 size={13} className="text-emerald-600" />
-                <span>Registration Summary</span>
+                <span>{t('Registration Summary')}</span>
               </div>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
                 <div>
-                  <span className="text-slate-400 block text-[10px]">Full Name</span>
+                  <span className="text-slate-400 block text-[10px]">{t('Full Name')}</span>
                   <span className="font-bold text-slate-900">{formData.fullName}</span>
                 </div>
                 <div>
-                  <span className="text-slate-400 block text-[10px]">Phone / Gender</span>
+                  <span className="text-slate-400 block text-[10px]">{t('Phone / Gender')}</span>
                   <span className="font-semibold text-slate-800">
                     {formData.phone} · {formData.gender}
                   </span>
                 </div>
                 <div>
-                  <span className="text-slate-400 block text-[10px]">Location</span>
+                  <span className="text-slate-400 block text-[10px]">{t('Location')}</span>
                   <span className="font-semibold text-slate-800">
                     {selectedSubCityName} / {selectedKebeleName}
                   </span>
                 </div>
                 <div>
-                  <span className="text-slate-400 block text-[10px]">Land Size</span>
+                  <span className="text-slate-400 block text-[10px]">{t('Land Size')}</span>
                   <span className="font-semibold text-slate-800">{formData.landSizeHectares} ha</span>
                 </div>
-                <div className="col-span-2 sm:col-span-4">
-                  <span className="text-slate-400 block text-[10px]">Selected Crops</span>
-                  <span className="font-semibold text-emerald-800">{formData.primaryCrops}</span>
+                <div className="sm:col-span-2 lg:col-span-4">
+                  <span className="text-slate-400 block text-[10px]">{t('Selected Crops')}</span>
+                  <span className="font-semibold text-emerald-800 break-words">{formData.primaryCrops}</span>
                 </div>
               </div>
             </div>
@@ -609,7 +610,7 @@ export const RegisterFarmerPage: React.FC = () => {
         )}
 
         {/* Wizard Footer Navigation */}
-        <div className="flex items-center justify-between border-t border-slate-200 pt-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-4">
           <button
             type="button"
             onClick={() => {
@@ -620,7 +621,7 @@ export const RegisterFarmerPage: React.FC = () => {
             className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
           >
             <ArrowLeft size={14} />
-            <span>{step === 1 ? 'Cancel' : 'Previous'}</span>
+            <span>{step === 1 ? t('Cancel') : t('Previous')}</span>
           </button>
 
           {step < 3 ? (
@@ -629,7 +630,7 @@ export const RegisterFarmerPage: React.FC = () => {
               onClick={handleNext}
               className="inline-flex items-center gap-1.5 rounded-lg bg-gov-blue px-5 py-2 text-xs font-semibold text-white hover:bg-gov-blue/90"
             >
-              <span>Next Step</span>
+              <span>{t('Next Step')}</span>
               <ArrowRight size={14} />
             </button>
           ) : (
@@ -639,7 +640,7 @@ export const RegisterFarmerPage: React.FC = () => {
               className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-700 px-5 py-2 text-xs font-semibold text-white hover:bg-emerald-800 disabled:opacity-50"
             >
               <CheckCircle2 size={14} />
-              <span>{submitting ? 'Registering...' : 'Complete Registration'}</span>
+              <span>{submitting ? t('Registering...') : t('Complete Registration')}</span>
             </button>
           )}
         </div>

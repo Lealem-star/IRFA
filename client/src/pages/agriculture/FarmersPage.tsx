@@ -5,8 +5,10 @@ import { Farmer, Kebele, SubCity } from '../../types';
 import { StatusBadge } from '../../components/common/StatusBadge';
 import { Search, Plus, Upload, Filter, Eye, Edit3, UserPlus, RefreshCw, X, AlertCircle, Camera, User, CheckCircle2, FileSpreadsheet } from 'lucide-react';
 import { downloadExcel, readExcelRows } from '../../utils/excel';
+import { useLanguage } from '../../context/LanguageContext';
 
 export const FarmersPage: React.FC = () => {
+  const { t } = useLanguage();
   const navigate = useNavigate();
 
   const [farmers, setFarmers] = useState<Farmer[]>([]);
@@ -328,10 +330,10 @@ export const FarmersPage: React.FC = () => {
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-gov-ink mb-1">
-            Farmer Registry
+            {t('Farmer Registry')}
           </h1>
           <p className="text-xs text-gov-muted">
-            Manage irrigation farmers, farm locations, pump profiles and fuel eligibility
+            {t('Manage irrigation farmers, farm locations, pump profiles and fuel eligibility')}
           </p>
         </div>
 
@@ -341,7 +343,7 @@ export const FarmersPage: React.FC = () => {
             className="border border-gov-line bg-white hover:bg-gray-50 text-gov-ink text-xs font-semibold px-3 py-2 rounded-[8px] transition-colors flex items-center gap-1.5 shadow-sm"
           >
             <Upload size={14} className="text-gov-muted" />
-            <span>Import Excel</span>
+            <span>{t('Import Excel')}</span>
           </button>
 
           <button
@@ -349,19 +351,19 @@ export const FarmersPage: React.FC = () => {
             className="bg-gov-blue hover:bg-gov-blueHover text-white text-xs font-semibold px-3.5 py-2 rounded-[8px] transition-colors flex items-center gap-1.5 shadow-sm"
           >
             <Plus size={14} />
-            <span>Register Farmer</span>
+            <span>{t('Register Farmer')}</span>
           </button>
         </div>
       </div>
 
       {/* Search & Filters */}
-      <div className="bg-white border border-gov-line rounded-[13px] p-3.5 shadow-sm flex flex-wrap items-center gap-3">
-        <div className="relative flex-1 min-w-[200px]">
+      <div className="bg-white border border-gov-line rounded-[13px] p-3.5 shadow-sm grid grid-cols-2 sm:flex sm:flex-wrap sm:items-center gap-3">
+        <div className="relative col-span-2 min-w-0 sm:col-span-1 sm:flex-1 sm:min-w-[200px]">
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search by name, Farmer ID, or phone..."
+            placeholder={t('Search by name, Farmer ID, or phone...')}
             className="w-full pl-9 pr-3 py-2 border border-gov-line rounded-[8px] text-xs text-gov-ink placeholder:text-gray-400 focus:outline-none focus:border-gov-blue bg-white"
           />
           <Search size={15} className="absolute left-3 top-2.5 text-gov-muted" />
@@ -374,9 +376,9 @@ export const FarmersPage: React.FC = () => {
             setSubCityFilter(e.target.value);
             setKebeleFilter('');
           }}
-          className="border border-gov-line rounded-[8px] px-3 py-2 text-xs text-gov-ink bg-white focus:outline-none"
+          className="w-full sm:w-auto max-w-full border border-gov-line rounded-[8px] px-3 py-2 text-xs text-gov-ink bg-white focus:outline-none"
         >
-          <option value="">All Sub-Cities / ሁሉም ክፍለ ከተሞች</option>
+          <option value=""> {t('All Sub-Cities')}</option>
           {subCities.map((sc) => (
             <option key={sc.id} value={sc.id}>
               {sc.name}
@@ -388,9 +390,9 @@ export const FarmersPage: React.FC = () => {
         <select
           value={kebeleFilter}
           onChange={(e) => setKebeleFilter(e.target.value)}
-          className="border border-gov-line rounded-[8px] px-3 py-2 text-xs text-gov-ink bg-white focus:outline-none"
+          className="w-full sm:w-auto max-w-full border border-gov-line rounded-[8px] px-3 py-2 text-xs text-gov-ink bg-white focus:outline-none"
         >
-          <option value="">All Kebeles / ሁሉም ቀበሌዎች</option>
+          <option value=""> {t('All Kebeles')}</option>
           {(subCityFilter ? kebeles.filter((k) => k.subCityId === subCityFilter) : kebeles).map((k) => (
             <option key={k.id} value={k.id}>
               {k.name}
@@ -401,67 +403,162 @@ export const FarmersPage: React.FC = () => {
         <select
           value={fuelFilter}
           onChange={(e) => setFuelFilter(e.target.value)}
-          className="border border-gov-line rounded-[8px] px-3 py-2 text-xs text-gov-ink bg-white focus:outline-none"
+          className="w-full sm:w-auto max-w-full border border-gov-line rounded-[8px] px-3 py-2 text-xs text-gov-ink bg-white focus:outline-none"
         >
-          <option value="">All Fuel Types / ነዳጅ ዓይነት</option>
-          <option value="Diesel">ናፍጣ — Diesel</option>
-          <option value="Benzene">ቤንዚል — Benzene</option>
-          <option value="Both">ሁለቱም — Both (Dual)</option>
+          <option value=""> {t('All Fuel Types')}</option>
+          <option value="Diesel">{t('Diesel')}</option>
+          <option value="Benzene">{t('Benzene')}</option>
+          <option value="Both">{t('Both')}</option>
         </select>
 
         <select
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
-          className="border border-gov-line rounded-[8px] px-3 py-2 text-xs text-gov-ink bg-white focus:outline-none"
+          className="w-full sm:w-auto max-w-full border border-gov-line rounded-[8px] px-3 py-2 text-xs text-gov-ink bg-white focus:outline-none"
         >
-          <option value="">All Statuses / ሁኔታ</option>
-          <option value="ELIGIBLE">Eligible (ብቁ)</option>
-          <option value="UNDER_REVIEW">Under Review (በግምገማ ላይ)</option>
-          <option value="SUSPENDED">Suspended (የታገደ)</option>
-          <option value="INELIGIBLE">Ineligible (ብቁ ያልሆነ)</option>
+          <option value=""> {t('All Statuses')}</option>
+          <option value="ELIGIBLE">{t('Eligible')}</option>
+          <option value="UNDER_REVIEW">{t('Under Review')}</option>
+          <option value="SUSPENDED">{t('Suspended')}</option>
+          <option value="INELIGIBLE">{t('Ineligible')}</option>
         </select>
 
         <button
           onClick={fetchFarmers}
-          className="p-2 border border-gov-line rounded-[8px] hover:bg-gray-50 text-gov-muted cursor-pointer"
-          title="Refresh table"
+          className="col-span-2 justify-self-end p-2 border border-gov-line rounded-[8px] hover:bg-gray-50 text-gov-muted cursor-pointer sm:col-span-1 sm:justify-self-auto"
+          title={t('Refresh table')}
         >
           <RefreshCw size={14} />
         </button>
       </div>
 
       {/* Farmers Data Table matching prototype */}
-      <div className="bg-white border border-gov-line rounded-[13px] overflow-hidden shadow-sm">
+      <div className="block sm:hidden space-y-3">
+        {farmers.map((farmer) => (
+          <div key={farmer.id} className="bg-white border border-gov-line rounded-xl p-3.5 shadow-sm space-y-3">
+            <div className="flex items-start justify-between gap-3 border-b border-gray-100 pb-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <div className="w-9 h-9 rounded-full bg-slate-100 border border-gray-200 overflow-hidden shrink-0 flex items-center justify-center">
+                  {farmer.photoUrl ? (
+                    <img src={getAssetUrl(farmer.photoUrl)} alt="" className="w-full h-full object-cover" />
+                  ) : (
+                    <User size={15} className="text-gray-400" />
+                  )}
+                </div>
+                <div className="min-w-0">
+                  <div className="font-semibold text-sm text-gov-ink break-words">{farmer.fullName}</div>
+                  {!farmer.photoUrl && (
+                    <span className="text-[10px] text-amber-700">{t('No photo')}</span>
+                  )}
+                </div>
+              </div>
+              <span className="font-mono font-bold text-xs text-gov-blue shrink-0">{farmer.farmerCode}</span>
+            </div>
+
+            <div className="grid grid-cols-2 gap-x-3 gap-y-2 text-xs">
+              <div>
+                <div className="text-[10px] text-gov-muted">{t('Gender')}</div>
+                <span className="font-medium text-slate-700">{farmer.gender || 'ወንድ'}</span>
+              </div>
+              <div>
+                <div className="text-[10px] text-gov-muted">{t('Farm Size')}</div>
+                <span className="font-semibold text-gov-ink">{farmer.irrigationProfile?.landSizeHectares} ha</span>
+              </div>
+              <div className="min-w-0">
+                <div className="text-[10px] text-gov-muted">{t('Location (Sub-City & Kebele)')}</div>
+                <div className="font-semibold text-gov-ink break-words">{farmer.kebele?.name}</div>
+                <div className="text-[10px] text-gov-muted break-words">
+                  {farmer.subCity?.name || farmer.kebele?.subCity?.name || farmer.kebele?.location?.name || 'ባሕር ዳር'}
+                </div>
+              </div>
+              <div className="min-w-0">
+                <div className="text-[10px] text-gov-muted">{t('Fuel & Declared L')}</div>
+                <div className="font-semibold text-gov-ink break-words">
+                  {farmer.irrigationProfile?.pumpFuelType === 'Both'
+                    ? 'ሁለቱም — Both'
+                    : farmer.irrigationProfile?.pumpFuelType === 'Benzene'
+                    ? 'ቤንዚል'
+                    : 'ናፍጣ'}
+                </div>
+                <div className="text-[10px] text-gov-muted font-mono break-words">
+                  {farmer.irrigationProfile?.pumpFuelType === 'Both'
+                    ? `Req: ${farmer.declaredFuelLiters || farmer.irrigationProfile?.declaredFuelLiters || '—'} L (${farmer.declaredDieselLiters || farmer.irrigationProfile?.declaredDieselLiters || '—'}D + ${farmer.declaredBenzeneLiters || farmer.irrigationProfile?.declaredBenzeneLiters || '—'}B)`
+                    : `Req: ${farmer.declaredFuelLiters || farmer.irrigationProfile?.declaredFuelLiters || '—'} L`}
+                </div>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 border-t border-gray-100 pt-2">
+              <div className="flex items-center gap-1.5">
+                <span className="text-[10px] text-gov-muted">{t('Card Status')}</span>
+                <StatusBadge
+                  status={farmer.cards?.[0]?.status || 'PENDING'}
+                  label={farmer.cards?.[0]?.status === 'ACTIVE' ? 'Card Issued' : undefined}
+                />
+              </div>
+              <div className="flex items-center gap-1.5">
+                <span className="text-[10px] text-gov-muted">{t('Eligibility')}</span>
+                <StatusBadge status={farmer.eligibilityStatus} />
+              </div>
+            </div>
+
+            <div className="flex gap-2">
+              <button
+                onClick={() => navigate(`/farmers/${farmer.id}?edit=1`)}
+                className="flex-1 inline-flex items-center justify-center gap-1 border border-gov-line hover:bg-blue-50 hover:border-gov-blue/40 text-gov-blue px-2.5 py-2 rounded-[6px] text-xs font-semibold transition-colors cursor-pointer"
+                title={t('Edit farmer data')}
+              >
+                <Edit3 size={12} />
+                <span>{t('Edit')}</span>
+              </button>
+              <button
+                onClick={() => navigate(`/farmers/${farmer.id}`)}
+                className="flex-1 inline-flex items-center justify-center gap-1 border border-gov-line hover:bg-gray-100 text-gov-ink px-2.5 py-2 rounded-[6px] text-xs font-semibold transition-colors cursor-pointer"
+              >
+                <Eye size={12} />
+                <span>{t('Details')}</span>
+              </button>
+            </div>
+          </div>
+        ))}
+        {farmers.length === 0 && !loading && (
+          <div className="bg-white border border-gov-line rounded-xl p-6 text-center text-xs text-gov-muted">
+            {t('No farmer records match the selected filters.')}
+          </div>
+        )}
+      </div>
+
+      <div className="hidden sm:block bg-white border border-gov-line rounded-[13px] overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead>
               <tr className="border-b border-gov-line bg-gray-50/50">
                 <th className="p-3 text-[10px] font-bold text-gov-muted uppercase tracking-wider">
-                  Farmer ID
+                  {t('Farmer ID')}
                 </th>
                 <th className="p-3 text-[10px] font-bold text-gov-muted uppercase tracking-wider">
-                  Full Name / ሙሉ ስም
+                  {t('Full Name')}
                 </th>
                 <th className="p-3 text-[10px] font-bold text-gov-muted uppercase tracking-wider">
-                  Gender / ጾታ
+                  {t('Gender')}
                 </th>
                 <th className="p-3 text-[10px] font-bold text-gov-muted uppercase tracking-wider">
-                  Location (Sub-City & Kebele)
+                  {t('Location (Sub-City & Kebele)')}
                 </th>
                 <th className="p-3 text-[10px] font-bold text-gov-muted uppercase tracking-wider">
-                  Farm Size
+                  {t('Farm Size')}
                 </th>
                 <th className="p-3 text-[10px] font-bold text-gov-muted uppercase tracking-wider">
-                  Fuel & Declared L
+                  {t('Fuel & Declared L')}
                 </th>
                 <th className="p-3 text-[10px] font-bold text-gov-muted uppercase tracking-wider">
-                  Card Status
+                  {t('Card Status')}
                 </th>
                 <th className="p-3 text-[10px] font-bold text-gov-muted uppercase tracking-wider">
-                  Eligibility
+                  {t('Eligibility')}
                 </th>
                 <th className="p-3 text-[10px] font-bold text-gov-muted uppercase tracking-wider text-right">
-                  Action
+                  {t('Action')}
                 </th>
               </tr>
             </thead>
@@ -486,7 +583,7 @@ export const FarmersPage: React.FC = () => {
                         <span>{farmer.fullName}</span>
                         {!farmer.photoUrl && (
                           <span className="block text-[9px] text-amber-700 font-normal">
-                            No photo
+                            {t('No photo')}
                           </span>
                         )}
                       </div>
@@ -542,17 +639,17 @@ export const FarmersPage: React.FC = () => {
                       <button
                         onClick={() => navigate(`/farmers/${farmer.id}?edit=1`)}
                         className="inline-flex items-center gap-1 border border-gov-line hover:bg-blue-50 hover:border-gov-blue/40 text-gov-blue px-2.5 py-1 rounded-[6px] text-xs font-semibold transition-colors cursor-pointer"
-                        title="Edit farmer data"
+                        title={t('Edit farmer data')}
                       >
                         <Edit3 size={12} />
-                        <span>Edit</span>
+                        <span>{t('Edit')}</span>
                       </button>
                       <button
                         onClick={() => navigate(`/farmers/${farmer.id}`)}
                         className="inline-flex items-center gap-1 border border-gov-line hover:bg-gray-100 text-gov-ink px-2.5 py-1 rounded-[6px] text-xs font-semibold transition-colors cursor-pointer"
                       >
                         <Eye size={12} />
-                        <span>Details</span>
+                        <span>{t('Details')}</span>
                       </button>
                     </div>
                   </td>
@@ -561,7 +658,7 @@ export const FarmersPage: React.FC = () => {
               {farmers.length === 0 && !loading && (
                 <tr>
                   <td colSpan={9} className="p-8 text-center text-gov-muted text-xs">
-                    No farmer records match the selected filters.
+                    {t('No farmer records match the selected filters.')}
                   </td>
                 </tr>
               )}
@@ -582,10 +679,10 @@ export const FarmersPage: React.FC = () => {
                 </div>
                 <div>
                   <h3 className="text-sm font-bold text-gov-ink m-0">
-                    Beneficiary Farmer Registration · የአርሶ አደር ምዝገባ
+                    {t('Beneficiary Farmer Registration')}
                   </h3>
                   <p className="text-[11px] text-gov-muted m-0">
-                    የባሕር ዳር ከተማ አስተዳደር ግብርና መምሪያ · Bahir Dar City Agriculture Office
+                    {t('Bahir Dar City Agriculture Office')}
                   </p>
                 </div>
               </div>
@@ -1001,7 +1098,7 @@ export const FarmersPage: React.FC = () => {
         <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl max-w-xl w-full border border-gov-line shadow-2xl overflow-hidden">
             <div className="p-5 border-b border-gov-line flex justify-between items-center bg-gray-50/50">
-              <h3 className="text-sm font-bold text-gov-ink m-0">Bulk Import Farmers from Excel</h3>
+              <h3 className="text-sm font-bold text-gov-ink m-0">{t('Bulk Import Farmers from Excel')}</h3>
               <button
                 onClick={() => setShowImportModal(false)}
                 className="text-gov-muted hover:text-gov-ink p-1"
@@ -1034,7 +1131,7 @@ export const FarmersPage: React.FC = () => {
               <label className="flex flex-col items-center justify-center gap-2 border border-dashed border-gov-line rounded-xl p-6 bg-gray-50 cursor-pointer">
                 <Upload size={18} className="text-gov-muted" />
                 <span className="text-xs font-semibold text-gov-ink">
-                  {importFileName || 'Choose an Excel file'}
+                  {importFileName || t('Choose an Excel file')}
                 </span>
                 <span className="text-[11px] text-gov-muted">
                   {importRows.length > 0 ? `${importRows.length} farmer row(s) ready` : '.xlsx'}
@@ -1064,7 +1161,7 @@ export const FarmersPage: React.FC = () => {
                   disabled={formLoading || importRows.length === 0}
                   className="px-4 py-2 bg-gov-blue hover:bg-gov-blueHover text-white rounded-lg text-xs font-semibold disabled:opacity-50"
                 >
-                  {formLoading ? 'Importing...' : 'Import farmers'}
+                  {formLoading ? t('Importing...') : t('Import farmers')}
                 </button>
               </div>
             </div>

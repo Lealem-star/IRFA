@@ -24,6 +24,7 @@ import { AuditLogsPage } from '../pages/sysadmin/AuditLogsPage';
 import { SystemHealthPage } from '../pages/sysadmin/SystemHealthPage';
 import { ReportsPage } from '../pages/ReportsPage';
 import { MonthlyRequirementDetailPage } from '../pages/MonthlyRequirementDetailPage';
+import { AccountSettingsPage } from '../pages/AccountSettingsPage';
 import { useAuth } from '../context/AuthContext';
 
 interface RoleRouteProps {
@@ -50,6 +51,7 @@ export const AppRoutes: React.FC = () => {
 
       {/* Authenticated Application Shell */}
       <Route element={<MainLayout />}>
+        <Route path="/account" element={<AccountSettingsPage />} />
         <Route path="/dashboard" element={<DashboardPage />} />
 
         {/* Agriculture Routes */}

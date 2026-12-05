@@ -4,6 +4,8 @@ export type UserRole =
   | 'STATION_ADMIN'
   | 'SYSTEM_ADMIN';
 
+export type Language = 'en' | 'am';
+
 export type EligibilityStatus = 'ELIGIBLE' | 'UNDER_REVIEW' | 'SUSPENDED' | 'INELIGIBLE';
 
 export type CardStatus = 'ACTIVE' | 'PENDING' | 'LOST' | 'DEACTIVATED';
@@ -26,6 +28,7 @@ export interface User {
   fullName: string;
   avatarUrl?: string | null;
   role: UserRole;
+  language?: Language;
   officeId?: string | null;
   office?: {
     id: string;

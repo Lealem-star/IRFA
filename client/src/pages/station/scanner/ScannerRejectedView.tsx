@@ -9,6 +9,7 @@ import {
   Building2,
 } from 'lucide-react';
 import { resolveBlockGuidance } from '../../../utils/blockGuidance';
+import { useLanguage } from '../../../context/LanguageContext';
 
 interface ScannerRejectedViewProps {
   rejectionReason: string;
@@ -27,6 +28,7 @@ export const ScannerRejectedView: React.FC<ScannerRejectedViewProps> = ({
   onOpenManualEntry,
   onExit,
 }) => {
+  const { t, language } = useLanguage();
   const guidance = resolveBlockGuidance(rejectionCode, rejectionReason);
 
   return (
@@ -38,14 +40,11 @@ export const ScannerRejectedView: React.FC<ScannerRejectedViewProps> = ({
         </div>
         <div>
           <div className="text-[11px] font-black uppercase tracking-widest text-red-100">
-            አገልግሎቱ ታግዷል · Access Blocked
+            {t('Access Blocked')}
           </div>
           <h2 className="text-lg sm:text-xl font-black tracking-tight text-white mt-0.5">
-            {guidance.titleAm}
+            {language === 'am' ? guidance.titleAm : guidance.titleEn}
           </h2>
-          <p className="text-xs font-semibold text-red-100 mt-0.5">
-            {guidance.titleEn}
-          </p>
         </div>
       </div>
 
@@ -57,13 +56,10 @@ export const ScannerRejectedView: React.FC<ScannerRejectedViewProps> = ({
           </div>
           <div className="min-w-0 flex-1 space-y-1">
             <h4 className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-              የታገደበት ምክንያት · Reason
+              {t('Reason')}
             </h4>
             <p className="text-sm font-bold text-red-800 leading-snug">
-              {guidance.reasonAm}
-            </p>
-            <p className="text-xs text-slate-600 leading-snug">
-              {rejectionReason || guidance.reasonEn}
+              {language === 'am' ? guidance.reasonAm : rejectionReason || guidance.reasonEn}
             </p>
           </div>
         </div>
@@ -72,16 +68,17 @@ export const ScannerRejectedView: React.FC<ScannerRejectedViewProps> = ({
           <Building2 size={16} className="shrink-0 mt-0.5 text-gov-blue" />
           <div className="space-y-0.5">
             <div className="text-[10px] font-bold uppercase tracking-wider text-gov-blue">
-              ሚመለከተው አካል · Responsible Office
+              {t('Responsible Office')}
             </div>
-            <div className="font-bold text-slate-900">{guidance.responsibleOfficeAm}</div>
-            <div className="text-[11px] text-slate-600">{guidance.responsibleOfficeEn}</div>
+            <div className="font-bold text-slate-900">
+              {language === 'am' ? guidance.responsibleOfficeAm : guidance.responsibleOfficeEn}
+            </div>
           </div>
         </div>
 
         {attemptedCode && (
           <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 text-xs flex justify-between items-center">
-            <span className="text-slate-500">Scanned Identifier:</span>
+            <span className="text-slate-500">{t('Scanned Identifier:')}</span>
             <span className="font-mono font-bold text-slate-800">{attemptedCode}</span>
           </div>
         )}
@@ -89,9 +86,10 @@ export const ScannerRejectedView: React.FC<ScannerRejectedViewProps> = ({
         <div className="p-3 bg-amber-50 rounded-xl border border-amber-200 text-[11px] text-amber-900 flex items-start gap-2">
           <HelpCircle size={15} className="shrink-0 mt-0.5 text-amber-600" />
           <div className="space-y-1">
-            <p className="font-bold text-amber-950">የሚወሰድ እርምጃ / Next Action:</p>
-            <p className="font-semibold leading-snug">{guidance.actionAm}</p>
-            <p className="text-amber-800 leading-snug">{guidance.actionEn}</p>
+            <p className="font-bold text-amber-950">{t('Next Action')}</p>
+            <p className="font-semibold leading-snug">
+              {language === 'am' ? guidance.actionAm : guidance.actionEn}
+            </p>
           </div>
         </div>
       </div>
@@ -104,7 +102,7 @@ export const ScannerRejectedView: React.FC<ScannerRejectedViewProps> = ({
           className="w-full py-3.5 px-4 bg-slate-900 hover:bg-black active:scale-[0.99] text-white rounded-xl font-black text-xs sm:text-sm tracking-wide shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer"
         >
           <RotateCcw size={16} />
-          <span>SCAN ANOTHER FARMER</span>
+          <span>{t('SCAN ANOTHER FARMER')}</span>
         </button>
 
         <button
@@ -113,7 +111,7 @@ export const ScannerRejectedView: React.FC<ScannerRejectedViewProps> = ({
           className="w-full py-3 px-4 bg-white hover:bg-slate-50 active:scale-[0.99] text-slate-700 border border-slate-200 rounded-xl font-bold text-xs transition-all flex items-center justify-center gap-2 cursor-pointer shadow-2xs"
         >
           <Search size={15} />
-          <span>Enter ID Manually</span>
+          <span>{t('Enter ID Manually')}</span>
         </button>
 
         {onExit && (
@@ -123,7 +121,7 @@ export const ScannerRejectedView: React.FC<ScannerRejectedViewProps> = ({
             className="w-full py-2 px-4 text-slate-500 hover:text-slate-800 text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 cursor-pointer pt-1"
           >
             <ArrowLeft size={13} />
-            <span>Exit to Dashboard</span>
+            <span>{t('Exit to Dashboard')}</span>
           </button>
         )}
       </div>

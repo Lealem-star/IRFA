@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Search, X, Loader2 } from 'lucide-react';
+import { useLanguage } from '../../../context/LanguageContext';
 
 interface ScannerManualModalProps {
   isOpen: boolean;
@@ -14,6 +15,7 @@ export const ScannerManualModal: React.FC<ScannerManualModalProps> = ({
   onSubmit,
   isLoading,
 }) => {
+  const { t } = useLanguage();
   const [code, setCode] = useState('');
 
   if (!isOpen) return null;
@@ -31,7 +33,7 @@ export const ScannerManualModal: React.FC<ScannerManualModalProps> = ({
         <div className="p-4 border-b border-slate-100 flex justify-between items-center bg-slate-50">
           <div className="flex items-center gap-2">
             <Search size={16} className="text-blue-600" />
-            <h3 className="text-sm font-bold text-slate-900 m-0">Manual Verification</h3>
+            <h3 className="text-sm font-bold text-slate-900 m-0">{t('Manual Verification')}</h3>
           </div>
           <button
             onClick={onClose}
@@ -45,7 +47,7 @@ export const ScannerManualModal: React.FC<ScannerManualModalProps> = ({
         <form onSubmit={handleSubmit} className="p-5 space-y-4">
           <div>
             <label className="block text-xs font-bold text-slate-600 mb-1.5">
-              Farmer Code, Card Serial, or QR Token *
+              {t('Farmer Code, Card Serial, or QR Token *')}
             </label>
             <div className="relative">
               <input
@@ -54,13 +56,13 @@ export const ScannerManualModal: React.FC<ScannerManualModalProps> = ({
                 autoFocus
                 value={code}
                 onChange={(e) => setCode(e.target.value)}
-                placeholder="Enter Farmer ID or Card Serial (e.g. FR-XXXXX)"
+                placeholder={`${t('Enter Farmer ID or Card Serial')} (e.g. FR-XXXXX)`}
                 className="w-full pl-9 pr-3 py-2.5 border-2 border-slate-200 focus:border-blue-600 focus:outline-none rounded-xl text-xs sm:text-sm font-mono text-slate-900 bg-slate-50 focus:bg-white"
               />
               <Search size={15} className="absolute left-3 top-3.5 text-slate-400" />
             </div>
             <p className="text-[11px] text-slate-400 mt-1">
-              Supports official Farmer IDs, plastic card serial numbers, and encrypted QR tokens.
+              {t('Supports official Farmer IDs, plastic card serial numbers, and encrypted QR tokens.')}
             </p>
           </div>
 
@@ -71,7 +73,7 @@ export const ScannerManualModal: React.FC<ScannerManualModalProps> = ({
               disabled={isLoading}
               className="w-1/3 py-2.5 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition-all"
             >
-              Cancel
+              {t('Cancel')}
             </button>
             <button
               type="submit"
@@ -81,10 +83,10 @@ export const ScannerManualModal: React.FC<ScannerManualModalProps> = ({
               {isLoading ? (
                 <>
                   <Loader2 size={14} className="animate-spin" />
-                  <span>Verifying...</span>
+                  <span>{t('Verifying...')}</span>
                 </>
               ) : (
-                <span>Verify Record</span>
+                <span>{t('Verify Record')}</span>
               )}
             </button>
           </div>

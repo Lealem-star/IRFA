@@ -53,6 +53,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const res = await api.post('/auth/login', { username, password });
     if (res.data.success) {
       const { token: receivedToken, user: receivedUser } = res.data;
+      receivedUser.language = receivedUser.language || 'en';
       localStorage.setItem('irfa_token', receivedToken);
       localStorage.setItem('irfa_user', JSON.stringify(receivedUser));
       setToken(receivedToken);

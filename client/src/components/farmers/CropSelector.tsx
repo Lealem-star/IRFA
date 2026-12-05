@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Check, Search, Sprout, X } from 'lucide-react';
 import { BAHIR_DAR_CROP_CATEGORIES, formatCropValue } from '../../data/bahirDarCrops';
+import { useLanguage } from '../../context/LanguageContext';
 
 interface CropSelectorProps {
   value: string;
@@ -13,6 +14,7 @@ export const CropSelector: React.FC<CropSelectorProps> = ({
   onChange,
   compact = false,
 }) => {
+  const { t } = useLanguage();
   const [activeCategory, setActiveCategory] = useState<string>('ALL');
   const [search, setSearch] = useState('');
 
@@ -60,7 +62,7 @@ export const CropSelector: React.FC<CropSelectorProps> = ({
         {selectedList.length === 0 ? (
           <span className="text-[11px] text-slate-400 flex items-center gap-1">
             <Sprout size={12} />
-            <span>Select one or more crops below / ከታች ሰብል ይምረጡ</span>
+            <span>{t('Select one or more crops below')}</span>
           </span>
         ) : (
           selectedList.map((item) => (
@@ -73,7 +75,7 @@ export const CropSelector: React.FC<CropSelectorProps> = ({
                 type="button"
                 onClick={() => toggleCrop(item)}
                 className="text-emerald-700 hover:text-emerald-950"
-                aria-label={`Remove ${item}`}
+                aria-label={`${t('Remove')} ${item}`}
               >
                 <X size={11} />
               </button>
@@ -90,7 +92,7 @@ export const CropSelector: React.FC<CropSelectorProps> = ({
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search crop / ሰብል ይፈልጉ..."
+            placeholder={t('Search crop')}
             className="w-full rounded-lg border border-slate-300 bg-white py-1.5 pl-8 pr-7 text-xs text-slate-800 placeholder-slate-400 focus:border-gov-blue focus:outline-none"
           />
           {search && (
@@ -98,7 +100,7 @@ export const CropSelector: React.FC<CropSelectorProps> = ({
               type="button"
               onClick={() => setSearch('')}
               className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
-              aria-label="Clear crop search"
+              aria-label={t('Clear crop search')}
             >
               <X size={12} />
             </button>
@@ -116,7 +118,7 @@ export const CropSelector: React.FC<CropSelectorProps> = ({
               : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-100'
           }`}
         >
-          ሁሉም (All)
+          {t('All')}
         </button>
         {BAHIR_DAR_CROP_CATEGORIES.map((cat) => (
           <button
@@ -138,7 +140,7 @@ export const CropSelector: React.FC<CropSelectorProps> = ({
       <div className={`${compact ? 'max-h-40' : 'max-h-56'} overflow-y-auto space-y-2.5 pr-1`}>
         {visibleCategories.length === 0 ? (
           <p className="text-center text-xs text-slate-400 py-4">
-            No matching crops found.
+            {t('No matching crops found.')}
           </p>
         ) : (
           visibleCategories.map((cat) => (

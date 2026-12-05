@@ -55,20 +55,26 @@ export function currentEthiopian(now: Date = new Date()): EthiopianDate {
   return gregorianToEthiopian(now);
 }
 
-export function ethiopianMonthName(month: number): string {
-  return ETHIOPIAN_MONTHS[month - 1]?.en || `Month ${month}`;
+export function ethiopianMonthName(month: number, language: 'en' | 'am' = 'en'): string {
+  const monthInfo = ETHIOPIAN_MONTHS[month - 1];
+  if (!monthInfo) return language === 'am' ? `ወር ${month}` : `Month ${month}`;
+  return monthInfo[language];
 }
 
-export function formatPeriod(month: number, year: number): string {
-  return `${ethiopianMonthName(month)} ${year}`;
+export function formatPeriod(month: number, year: number, language: 'en' | 'am' = 'en'): string {
+  return `${ethiopianMonthName(month, language)} ${year}`;
 }
 
-export function formatEthiopianDate(input: Date | string | number | null | undefined, withTime = false): string {
+export function formatEthiopianDate(
+  input: Date | string | number | null | undefined,
+  withTime = false,
+  language: 'en' | 'am' = 'en',
+): string {
   if (input == null || input === '') return '—';
   const date = input instanceof Date ? input : new Date(input);
   if (Number.isNaN(date.getTime())) return '—';
   const eth = gregorianToEthiopian(date);
-  const datePart = `${eth.day} ${ethiopianMonthName(eth.month)} ${eth.year}`;
+  const datePart = `${eth.day} ${ethiopianMonthName(eth.month, language)} ${eth.year}`;
   if (!withTime) return datePart;
   const hh = String(date.getHours()).padStart(2, '0');
   const mm = String(date.getMinutes()).padStart(2, '0');

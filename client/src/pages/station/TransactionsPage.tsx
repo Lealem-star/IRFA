@@ -5,8 +5,10 @@ import { StatusBadge } from '../../components/common/StatusBadge';
 import { Search, RefreshCw, Download, Receipt } from 'lucide-react';
 import { formatEthiopianDate } from '../../utils/ethiopianCalendar';
 import { downloadExcel } from '../../utils/excel';
+import { useLanguage } from '../../context/LanguageContext';
 
 export const TransactionsPage: React.FC = () => {
+  const { t, language } = useLanguage();
   const [transactions, setTransactions] = useState<FuelTransaction[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -33,10 +35,21 @@ export const TransactionsPage: React.FC = () => {
 
   const handleExportExcel = () => {
     if (transactions.length === 0) return;
-    const headers = ['Receipt', 'Date', 'Farmer ID', 'Farmer Name', 'Station', 'Fuel Type', 'Volume (L)', 'Price/L (ETB)', 'Total (ETB)', 'Status'];
+    const headers = [
+      t('Receipt Ref'),
+      t('Date:').replace('፦',''),
+      'Farmer ID',
+      t('Beneficiary'),
+      t('Fuel Station'),
+      t('Fuel Type'),
+      'Volume (L)',
+      'Price/L (ETB)',
+      t('Total (ETB)').replace(' (ብር)',''),
+      t('Status'),
+    ];
     const rows = transactions.map((t) => [
       t.receiptNumber,
-      formatEthiopianDate(t.transactionDate, true),
+      formatEthiopianDate(t.transactionDate, true, language),
       t.farmer?.farmerCode,
       t.farmer?.fullName,
       t.fuelStation?.name,
@@ -46,7 +59,7 @@ export const TransactionsPage: React.FC = () => {
       t.totalAmount,
       t.status,
     ]);
-    downloadExcel(`irfa_fuel_transactions_${formatEthiopianDate(new Date()).replace(/\s+/g, '_')}.xlsx`, 'Transactions', [headers, ...rows]);
+    downloadExcel(`irfa_fuel_transactions_${formatEthiopianDate(new Date(), false, language).replace(/\s+/g, '_')}.xlsx`, 'Transactions', [headers, ...rows]);
   };
 
   return (
@@ -55,10 +68,10 @@ export const TransactionsPage: React.FC = () => {
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-gov-ink mb-1">
-            Fuel Transactions
+            {t('Fuel Transactions')}
           </h1>
           <p className="text-xs text-gov-muted">
-            Audited history of verified fuel dispensing records across authorized stations
+            {t('Audited history of verified fuel dispensing records across authorized stations')}
           </p>
         </div>
 
@@ -67,7 +80,7 @@ export const TransactionsPage: React.FC = () => {
           className="border border-gov-line bg-white hover:bg-gray-50 text-gov-ink text-xs font-semibold px-3.5 py-2 rounded-lg transition-colors flex items-center gap-1.5 shadow-sm"
         >
           <Download size={14} className="text-gov-muted" />
-          <span>Export Excel</span>
+          <span>{t('Export Excel')}</span>
         </button>
       </div>
 
@@ -78,7 +91,7 @@ export const TransactionsPage: React.FC = () => {
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search by receipt number, Farmer ID, or name..."
+            placeholder={t('Search by receipt number, Farmer ID, or name...')}
             className="w-full pl-9 pr-3 py-2 border border-gov-line rounded-lg text-xs text-gov-ink focus:outline-none"
           />
           <Search size={15} className="absolute left-3 top-2.5 text-gov-muted" />
@@ -105,7 +118,7 @@ export const TransactionsPage: React.FC = () => {
 
             <div className="flex justify-between items-start text-xs">
               <div>
-                <div className="font-bold text-gov-ink text-sm">{tx.farmer?.fullName || 'Beneficiary'}</div>
+                <div className="font-bold text-gov-ink text-sm">{tx.farmer?.fullName || t('Beneficiary')}</div>
                 <div className="text-[11px] font-mono text-gov-muted">{tx.farmer?.farmerCode}</div>
                 <div className="text-[10px] text-gray-500 mt-0.5">{tx.fuelStation?.name}</div>
               </div>
@@ -114,14 +127,14 @@ export const TransactionsPage: React.FC = () => {
                   {tx.quantityLiters} L
                 </div>
                 <div className="text-[10px] text-gov-muted uppercase font-semibold">
-                  {tx.fuelType?.name || 'Diesel'}
+                  {tx.fuelType?.name || t('Diesel')}
                 </div>
               </div>
             </div>
 
             <div className="flex justify-between items-center text-[11px] text-gov-muted pt-2 border-t border-dashed border-gray-100">
               <span>
-                {formatEthiopianDate(tx.transactionDate)}{' '}
+                {formatEthiopianDate(tx.transactionDate, false, language)}{' '}
                 {new Date(tx.transactionDate).toLocaleTimeString([], {
                   hour: '2-digit',
                   minute: '2-digit',
@@ -136,7 +149,7 @@ export const TransactionsPage: React.FC = () => {
 
         {transactions.length === 0 && !loading && (
           <div className="bg-white border border-gov-line rounded-xl p-6 text-center text-xs text-gov-muted">
-            No transactions recorded yet.
+            {t('No transactions recorded yet.')}
           </div>
         )}
       </div>
@@ -148,28 +161,28 @@ export const TransactionsPage: React.FC = () => {
             <thead>
               <tr className="border-b border-gov-line bg-gray-50/50">
                 <th className="p-3 text-[10px] font-bold text-gov-muted uppercase tracking-wider">
-                  Receipt Ref
+                  {t('Receipt Ref')}
                 </th>
                 <th className="p-3 text-[10px] font-bold text-gov-muted uppercase tracking-wider">
-                  Timestamp
+                  {t('Timestamp')}
                 </th>
                 <th className="p-3 text-[10px] font-bold text-gov-muted uppercase tracking-wider">
-                  Farmer Beneficiary
+                  {t('Farmer Beneficiary')}
                 </th>
                 <th className="p-3 text-[10px] font-bold text-gov-muted uppercase tracking-wider">
-                  Fuel Station
+                  {t('Fuel Station')}
                 </th>
                 <th className="p-3 text-[10px] font-bold text-gov-muted uppercase tracking-wider">
-                  Fuel Type
+                  {t('Fuel Type')}
                 </th>
                 <th className="p-3 text-[10px] font-bold text-gov-muted uppercase tracking-wider">
-                  Quantity
+                  {t('Quantity')}
                 </th>
                 <th className="p-3 text-[10px] font-bold text-gov-muted uppercase tracking-wider">
-                  Total (ETB)
+                  {t('Total (ETB)')}
                 </th>
                 <th className="p-3 text-[10px] font-bold text-gov-muted uppercase tracking-wider">
-                  Status
+                  {t('Status')}
                 </th>
               </tr>
             </thead>
@@ -177,7 +190,7 @@ export const TransactionsPage: React.FC = () => {
               {transactions.map((tx) => (
                 <tr key={tx.id} className="hover:bg-gray-50/60 transition-colors">
                   <td className="p-3 font-semibold text-gov-ink font-mono">{tx.receiptNumber}</td>
-                  <td className="p-3 text-gov-muted">{formatEthiopianDate(tx.transactionDate, true)}</td>
+                  <td className="p-3 text-gov-muted">{formatEthiopianDate(tx.transactionDate, true, language)}</td>
                   <td className="p-3">
                     <div className="font-semibold text-gov-ink">{tx.farmer?.fullName}</div>
                     <div className="text-[10px] text-gov-muted">{tx.farmer?.farmerCode}</div>
@@ -194,7 +207,7 @@ export const TransactionsPage: React.FC = () => {
               {transactions.length === 0 && !loading && (
                 <tr>
                   <td colSpan={8} className="p-8 text-center text-gov-muted text-xs">
-                    No transactions recorded yet.
+                    {t('No transactions recorded yet.')}
                   </td>
                 </tr>
               )}

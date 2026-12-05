@@ -19,15 +19,16 @@ import {
   User as UserIcon,
 } from 'lucide-react';
 import { UserAvatar } from './UserAvatar';
+import { useLanguage } from '../../context/LanguageContext';
 
 interface BottomNavProps {
   onOpenMore: () => void;
-  onOpenProfile: () => void;
 }
 
-export const BottomNav: React.FC<BottomNavProps> = ({ onOpenMore, onOpenProfile }) => {
+export const BottomNav: React.FC<BottomNavProps> = ({ onOpenMore }) => {
   const { user } = useAuth();
   const location = useLocation();
+  const { t } = useLanguage();
 
   if (!user) return null;
 
@@ -38,7 +39,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ onOpenMore, onOpenProfile 
 
     return (
       <nav
-        aria-label="Mobile Navigation"
+        aria-label={t('Mobile Navigation')}
         className="fixed bottom-0 inset-x-0 z-40 bg-[#122338]/95 backdrop-blur-md border-t border-[#233854] shadow-[0_-4px_24px_rgba(0,0,0,0.25)] md:hidden px-3 py-1 pb-[max(0.35rem,env(safe-area-inset-bottom))]"
       >
         <div className="flex items-center justify-around max-w-md mx-auto relative">
@@ -62,7 +63,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ onOpenMore, onOpenProfile 
                 >
                   <LayoutDashboard size={20} />
                 </div>
-                <span className="text-[10px] mt-0.5 tracking-tight">Overview</span>
+                <span className="text-[10px] mt-0.5 tracking-tight">{t('Overview')}</span>
               </>
             )}
           </NavLink>
@@ -90,7 +91,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ onOpenMore, onOpenProfile 
                     isActive ? 'text-blue-400' : 'text-gray-300'
                   }`}
                 >
-                  Scan QR
+                  {t('Scan QR')}
                 </span>
               </>
             )}
@@ -116,23 +117,25 @@ export const BottomNav: React.FC<BottomNavProps> = ({ onOpenMore, onOpenProfile 
                 >
                   <Receipt size={20} />
                 </div>
-                <span className="text-[10px] mt-0.5 tracking-tight">History</span>
+                <span className="text-[10px] mt-0.5 tracking-tight">{t('History')}</span>
               </>
             )}
           </NavLink>
 
-          {/* 4. Profile Button */}
-          <button
-            type="button"
-            onClick={onOpenProfile}
-            className="flex flex-col items-center justify-center py-1.5 px-3 min-w-[64px] rounded-xl text-[#8da2bf] hover:text-[#c4d6ec] active:scale-95 transition-all"
-            title="Open Account Profile"
+          {/* 4. Account Settings */}
+          <NavLink
+            to="/account"
+            className={({ isActive }) =>
+              `flex flex-col items-center justify-center py-1.5 px-3 min-w-[64px] rounded-xl transition-all ${
+                isActive ? 'text-white font-bold' : 'text-[#8da2bf] hover:text-[#c4d6ec]'
+              }`
+            }
           >
             <div className="p-0.5">
               <UserAvatar user={user} size="sm" showIndicator={true} />
             </div>
-            <span className="text-[10px] mt-0.5 tracking-tight font-medium">Profile</span>
-          </button>
+            <span className="text-[10px] mt-0.5 tracking-tight font-medium">{t('Account')}</span>
+          </NavLink>
         </div>
       </nav>
     );
@@ -142,7 +145,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ onOpenMore, onOpenProfile 
   if (user.role === 'AGRICULTURE_OFFICE') {
     return (
       <nav
-        aria-label="Mobile Navigation"
+        aria-label={t('Mobile Navigation')}
         className="fixed bottom-0 inset-x-0 z-40 bg-[#122338]/95 backdrop-blur-md border-t border-[#233854] shadow-[0_-4px_24px_rgba(0,0,0,0.25)] md:hidden px-2 py-1 pb-[max(0.35rem,env(safe-area-inset-bottom))]"
       >
         <div className="flex items-center justify-between max-w-lg mx-auto">
@@ -155,7 +158,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ onOpenMore, onOpenProfile 
             }
           >
             <LayoutDashboard size={19} />
-            <span className="text-[9.5px] mt-0.5">Home</span>
+            <span className="text-[9.5px] mt-0.5">{t('Home')}</span>
           </NavLink>
 
           <NavLink
@@ -167,7 +170,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ onOpenMore, onOpenProfile 
             }
           >
             <Users size={19} />
-            <span className="text-[9.5px] mt-0.5">Farmers</span>
+            <span className="text-[9.5px] mt-0.5">{t('Farmers')}</span>
           </NavLink>
 
           <NavLink
@@ -179,7 +182,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ onOpenMore, onOpenProfile 
             }
           >
             <Send size={19} />
-            <span className="text-[9.5px] mt-0.5">Requests</span>
+            <span className="text-[9.5px] mt-0.5">{t('Requests')}</span>
           </NavLink>
 
           <NavLink
@@ -191,7 +194,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ onOpenMore, onOpenProfile 
             }
           >
             <QrCode size={19} />
-            <span className="text-[9.5px] mt-0.5">Cards</span>
+            <span className="text-[9.5px] mt-0.5">{t('Cards')}</span>
           </NavLink>
 
           <button
@@ -200,7 +203,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ onOpenMore, onOpenProfile 
             className="flex flex-col items-center justify-center py-1 px-2 flex-1 rounded-lg text-[#8da2bf] active:text-white"
           >
             <Menu size={19} />
-            <span className="text-[9.5px] mt-0.5">More</span>
+            <span className="text-[9.5px] mt-0.5">{t('More')}</span>
           </button>
         </div>
       </nav>
@@ -211,7 +214,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ onOpenMore, onOpenProfile 
   if (user.role === 'TRADE_OFFICE') {
     return (
       <nav
-        aria-label="Mobile Navigation"
+        aria-label={t('Mobile Navigation')}
         className="fixed bottom-0 inset-x-0 z-40 bg-[#122338]/95 backdrop-blur-md border-t border-[#233854] shadow-[0_-4px_24px_rgba(0,0,0,0.25)] md:hidden px-2 py-1 pb-[max(0.35rem,env(safe-area-inset-bottom))]"
       >
         <div className="flex items-center justify-between max-w-lg mx-auto">
@@ -224,7 +227,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ onOpenMore, onOpenProfile 
             }
           >
             <LayoutDashboard size={19} />
-            <span className="text-[9.5px] mt-0.5">Home</span>
+            <span className="text-[9.5px] mt-0.5">{t('Home')}</span>
           </NavLink>
 
           <NavLink
@@ -236,7 +239,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ onOpenMore, onOpenProfile 
             }
           >
             <Send size={19} />
-            <span className="text-[9.5px] mt-0.5">Requests</span>
+            <span className="text-[9.5px] mt-0.5">{t('Requests')}</span>
           </NavLink>
 
           <NavLink
@@ -248,7 +251,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ onOpenMore, onOpenProfile 
             }
           >
             <Building2 size={19} />
-            <span className="text-[9.5px] mt-0.5">Assignments</span>
+            <span className="text-[9.5px] mt-0.5">{t('Assignments')}</span>
           </NavLink>
 
           <NavLink
@@ -260,7 +263,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ onOpenMore, onOpenProfile 
             }
           >
             <FileText size={19} />
-            <span className="text-[9.5px] mt-0.5">Reports</span>
+            <span className="text-[9.5px] mt-0.5">{t('Reports')}</span>
           </NavLink>
 
           <button
@@ -269,7 +272,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ onOpenMore, onOpenProfile 
             className="flex flex-col items-center justify-center py-1 px-2 flex-1 rounded-lg text-[#8da2bf] active:text-white"
           >
             <Menu size={19} />
-            <span className="text-[9.5px] mt-0.5">More</span>
+            <span className="text-[9.5px] mt-0.5">{t('More')}</span>
           </button>
         </div>
       </nav>
@@ -279,7 +282,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ onOpenMore, onOpenProfile 
   // Role: SYSTEM_ADMIN (and fallback)
   return (
     <nav
-      aria-label="Mobile Navigation"
+      aria-label={t('Mobile Navigation')}
       className="fixed bottom-0 inset-x-0 z-40 bg-[#122338]/95 backdrop-blur-md border-t border-[#233854] shadow-[0_-4px_24px_rgba(0,0,0,0.25)] md:hidden px-2 py-1 pb-[max(0.35rem,env(safe-area-inset-bottom))]"
     >
       <div className="flex items-center justify-between max-w-lg mx-auto">
@@ -292,7 +295,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ onOpenMore, onOpenProfile 
           }
         >
           <LayoutDashboard size={19} />
-          <span className="text-[9.5px] mt-0.5">Home</span>
+          <span className="text-[9.5px] mt-0.5">{t('Home')}</span>
         </NavLink>
 
         <NavLink
@@ -304,7 +307,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ onOpenMore, onOpenProfile 
           }
         >
           <UserCheck size={19} />
-          <span className="text-[9.5px] mt-0.5">Users</span>
+          <span className="text-[9.5px] mt-0.5">{t('Users')}</span>
         </NavLink>
 
         <NavLink
@@ -316,7 +319,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ onOpenMore, onOpenProfile 
           }
         >
           <Shield size={19} />
-          <span className="text-[9.5px] mt-0.5">Audit</span>
+          <span className="text-[9.5px] mt-0.5">{t('Audit')}</span>
         </NavLink>
 
         <NavLink
@@ -328,7 +331,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ onOpenMore, onOpenProfile 
           }
         >
           <Activity size={19} />
-          <span className="text-[9.5px] mt-0.5">Health</span>
+          <span className="text-[9.5px] mt-0.5">{t('Health')}</span>
         </NavLink>
 
         <button
@@ -337,7 +340,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ onOpenMore, onOpenProfile 
           className="flex flex-col items-center justify-center py-1 px-2 flex-1 rounded-lg text-[#8da2bf] active:text-white"
         >
           <Menu size={19} />
-          <span className="text-[9.5px] mt-0.5">More</span>
+          <span className="text-[9.5px] mt-0.5">{t('More')}</span>
         </button>
       </div>
     </nav>

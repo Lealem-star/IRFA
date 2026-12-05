@@ -1,4 +1,5 @@
 import React from 'react';
+import { useLanguage } from '../../context/LanguageContext';
 
 interface StatusBadgeProps {
   status: string;
@@ -7,6 +8,7 @@ interface StatusBadgeProps {
 }
 
 export const StatusBadge: React.FC<StatusBadgeProps> = ({ status, label, size = 'sm' }) => {
+  const { t } = useLanguage();
   const norm = (status || '').toUpperCase();
 
   let colorClass = 'text-gray-700 bg-gray-100'; // Default gray
@@ -40,7 +42,7 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({ status, label, size = 
         size === 'sm' ? 'px-2.5 py-0.5 text-[11px]' : 'px-3 py-1 text-xs'
       } ${colorClass}`}
     >
-      {displayText}
+      {t(displayText)}
     </span>
   );
 };

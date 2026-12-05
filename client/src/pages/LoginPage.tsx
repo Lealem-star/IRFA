@@ -3,8 +3,10 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { User, Lock, Eye, EyeOff, LogIn, ShieldCheck, AlertCircle } from 'lucide-react';
 import { handleLogoError } from '../utils/branding';
+import { useLanguage } from '../context/LanguageContext';
 
 export const LoginPage: React.FC = () => {
+  const { t } = useLanguage();
   const navigate = useNavigate();
   const { login } = useAuth();
 
@@ -17,7 +19,7 @@ export const LoginPage: React.FC = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!username.trim() || !password.trim()) {
-      setError('Please enter both username and password.');
+      setError(t('Please enter both username and password.'));
       return;
     }
 
@@ -31,7 +33,7 @@ export const LoginPage: React.FC = () => {
       setError(
         err.response?.data?.message ||
         err.message ||
-        'Invalid username or password. Please verify your credentials.'
+        t('Invalid username or password. Please verify your credentials.')
       );
     } finally {
       setLoading(false);
@@ -54,7 +56,7 @@ export const LoginPage: React.FC = () => {
           <div className="w-24 h-24 sm:w-28 sm:h-28 mb-3 drop-shadow-[0_4px_16px_rgba(18,49,91,0.3)] transition-transform hover:scale-105 duration-300">
             <img
               src="/branding/dfcs-logo.png"
-              alt="Bahir Dar's Farmer Digital Fuel Coupon System emblem"
+              alt={t("Bahir Dar's Farmer Digital Fuel Coupon System emblem")}
               className="w-full h-full object-contain"
               onError={handleLogoError}
             />
@@ -62,7 +64,7 @@ export const LoginPage: React.FC = () => {
 
           {/* 2. System Title */}
           <h1 className="text-lg sm:text-xl font-black text-[#12315B] tracking-tight leading-tight text-center drop-shadow-xs">
-            Bahir Dar's Farmer Digital Fuel Coupon System
+            {t("Bahir Dar's Farmer Digital Fuel Coupon System")}
           </h1>
         </div>
 
@@ -87,7 +89,7 @@ export const LoginPage: React.FC = () => {
                 htmlFor="username-input"
                 className="block text-[11px] font-bold text-gray-600 uppercase tracking-wider mb-1 sr-only"
               >
-                Username
+                {t('Username')}
               </label>
               <div className="relative">
                 <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-500">
@@ -101,7 +103,7 @@ export const LoginPage: React.FC = () => {
                   autoComplete="username"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
-                  placeholder="Username"
+                  placeholder={t('Username')}
                   disabled={loading}
                   className="w-full pl-10 pr-3.5 py-2.5 bg-white/90 hover:bg-white focus:bg-white backdrop-blur-sm border border-white/80 focus:border-[#1686D9] rounded-xl text-xs sm:text-sm text-gray-900 placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-[#1686D9]/20 transition-all shadow-[0_2px_10px_rgba(0,0,0,0.06)]"
                 />
@@ -114,7 +116,7 @@ export const LoginPage: React.FC = () => {
                 htmlFor="password-input"
                 className="block text-[11px] font-bold text-gray-600 uppercase tracking-wider mb-1 sr-only"
               >
-                Password
+                {t('Password')}
               </label>
               <div className="relative">
                 <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-500">
@@ -127,7 +129,7 @@ export const LoginPage: React.FC = () => {
                   autoComplete="current-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Password"
+                  placeholder={t('Password')}
                   disabled={loading}
                   className="w-full pl-10 pr-10 py-2.5 bg-white/90 hover:bg-white focus:bg-white backdrop-blur-sm border border-white/80 focus:border-[#1686D9] rounded-xl text-xs sm:text-sm text-gray-900 placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-[#1686D9]/20 transition-all shadow-[0_2px_10px_rgba(0,0,0,0.06)]"
                 />
@@ -135,7 +137,7 @@ export const LoginPage: React.FC = () => {
                   type="button"
                   tabIndex={-1}
                   onClick={() => setShowPassword(!showPassword)}
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  aria-label={t(showPassword ? 'Hide password' : 'Show password')}
                   className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-gray-500 hover:text-gray-800 transition-colors"
                 >
                   {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
@@ -152,12 +154,12 @@ export const LoginPage: React.FC = () => {
               {loading ? (
                 <>
                   <div className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                  <span>Signing In...</span>
+                  <span>{t('Signing In...')}</span>
                 </>
               ) : (
                 <>
                   <LogIn size={15} />
-                  <span>Sign In</span>
+                  <span>{t('Sign In')}</span>
                 </>
               )}
             </button>
@@ -168,10 +170,10 @@ export const LoginPage: React.FC = () => {
       {/* ================= Bottom End Credits (Left & Right Ends) ================= */}
       <footer className="absolute bottom-0 inset-x-0 w-full px-5 sm:px-8 py-2.5 flex flex-col sm:flex-row items-center justify-between gap-1 text-[11px] font-medium text-gray-800 bg-white/40 backdrop-blur-xs select-text border-t border-white/30 z-20">
         <div className="drop-shadow-2xs">
-          Powered by Bahir Dar City Administration Office of Agriculture
+          {t('Powered by Bahir Dar City Administration Office of Agriculture')}
         </div>
         <div className="drop-shadow-2xs font-semibold text-gray-900">
-          Developed by Enqopa Technologies PLC
+          {t('Developed by Enqopa Technologies PLC')}
         </div>
       </footer>
     </div>

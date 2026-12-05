@@ -16,25 +16,23 @@ import {
   Activity,
   LogOut,
   UserCheck,
-  User as UserIcon,
-  ExternalLink,
   AlertTriangle,
 } from 'lucide-react';
-import { UserAvatar, getRoleTitle } from './UserAvatar';
+import { getRoleTitle } from './UserAvatar';
 import { handleLogoError } from '../../utils/branding';
+import { useLanguage } from '../../context/LanguageContext';
 
 interface MobileMenuDrawerProps {
   isOpen: boolean;
   onClose: () => void;
-  onOpenProfile: () => void;
 }
 
 export const MobileMenuDrawer: React.FC<MobileMenuDrawerProps> = ({
   isOpen,
   onClose,
-  onOpenProfile,
 }) => {
   const { user, logout } = useAuth();
+  const { t } = useLanguage();
 
   if (!isOpen || !user) return null;
 
@@ -108,8 +106,14 @@ export const MobileMenuDrawer: React.FC<MobileMenuDrawerProps> = ({
     ],
   };
 
-  const navGroups = roleNavConfig[user.role] || [];
-  const roleInfo = getRoleTitle(user.role);
+  const navGroups = [
+    ...(roleNavConfig[user.role] || []),
+    {
+      group: 'ACCOUNT',
+      items: [{ label: 'Account Settings', path: '/account', icon: <Settings size={18} /> }],
+    },
+  ];
+  const roleInfo = getRoleTitle(user.role, t);
 
   return (
     <div className="fixed inset-0 z-50 flex md:hidden">
@@ -126,12 +130,12 @@ export const MobileMenuDrawer: React.FC<MobileMenuDrawerProps> = ({
           <div className="flex items-center gap-2.5">
             <img
               src="/branding/dfcs-logo.png"
-              alt="Bahir Dar's Farmer Digital Fuel Coupon System logo"
+              alt={t("Bahir Dar's Farmer Digital Fuel Coupon System logo")}
               className="w-8 h-8 object-contain drop-shadow-sm"
               onError={handleLogoError}
             />
             <div>
-              <div className="text-xs font-bold text-white leading-tight">Bahir Dar's Farmer Digital Fuel Coupon System</div>
+              <div className="text-xs font-bold text-white leading-tight">{t("Bahir Dar's Farmer Digital Fuel Coupon System")}</div>
               <div className="text-[10px] text-blue-300 font-medium">{roleInfo.title}</div>
             </div>
           </div>
@@ -139,36 +143,18 @@ export const MobileMenuDrawer: React.FC<MobileMenuDrawerProps> = ({
           <button
             onClick={onClose}
             className="p-1.5 rounded-lg text-gray-400 hover:text-white hover:bg-[#203754] transition-colors"
+            aria-label={t('Close navigation menu')}
           >
             <X size={18} />
           </button>
         </div>
-
-        {/* User Card Trigger */}
-        <button
-          type="button"
-          onClick={() => {
-            onClose();
-            onOpenProfile();
-          }}
-          className="mt-4 p-3 rounded-xl bg-[#1d324d] hover:bg-[#254063] border border-[#2e4c73] flex items-center gap-3 text-left transition-colors"
-        >
-          <UserAvatar user={user} size="sm" showIndicator={true} />
-          <div className="overflow-hidden flex-1">
-            <div className="text-xs font-bold text-white truncate">{user.fullName || user.username}</div>
-            <div className="text-[10px] text-blue-300 font-mono">@{user.username}</div>
-          </div>
-          <span className="text-[10px] font-semibold text-blue-400 bg-blue-950/80 px-2 py-0.5 rounded border border-blue-800">
-            Edit
-          </span>
-        </button>
 
         {/* Nav Links */}
         <div className="flex-1 mt-5 space-y-4">
           {navGroups.map((group, idx) => (
             <div key={idx} className="space-y-1">
               <div className="text-[10px] font-bold tracking-wider text-[#8199b9] uppercase px-2 mb-1.5">
-                {group.group}
+                {t(group.group)}
               </div>
               {group.items.map((item) => (
                 <NavLink
@@ -184,7 +170,7 @@ export const MobileMenuDrawer: React.FC<MobileMenuDrawerProps> = ({
                   }
                 >
                   <span className="text-[#8da5c3]">{item.icon}</span>
-                  <span>{item.label}</span>
+                  <span>{t(item.label)}</span>
                 </NavLink>
               ))}
             </div>
@@ -201,7 +187,7 @@ export const MobileMenuDrawer: React.FC<MobileMenuDrawerProps> = ({
             className="w-full flex items-center justify-center gap-2 py-2.5 px-4 bg-red-950/40 hover:bg-red-900/60 border border-red-800/60 text-red-300 rounded-xl text-xs font-semibold transition-colors"
           >
             <LogOut size={15} />
-            <span>Sign Out</span>
+            <span>{t('Sign Out')}</span>
           </button>
         </div>
       </div>

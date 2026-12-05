@@ -337,7 +337,9 @@ export function resolveBlockGuidance(code?: string | null, fallbackReason?: stri
   };
 }
 
-export function translateBuilderBlockReasonAm(reason: string): string {
+export function translateBuilderBlockReasonAm(reason: string, language: 'en' | 'am' = 'am'): string {
+  if (language === 'en') return reason;
+
   const r = reason.toLowerCase();
   if (r.includes('uses both fuels')) {
     return 'ይህ አርሶ አደር ሁለቱንም ነዳጅ (ናፍጣ እና ቤንዚል) ይጠቀማሉ፤ ነገር ግን የሁለቱም መጠን በሙሉ አልተመዘገበም።';

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Save, X } from 'lucide-react';
 import api from '../../services/api';
 import { CropSelector } from './CropSelector';
+import { useLanguage } from '../../context/LanguageContext';
 
 interface EditFarmerModalProps {
   farmerId: string | null;
@@ -25,6 +26,7 @@ export const EditFarmerModal: React.FC<EditFarmerModalProps> = ({
   onClose,
   onSaved,
 }) => {
+  const { t } = useLanguage();
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -193,12 +195,12 @@ export const EditFarmerModal: React.FC<EditFarmerModalProps> = ({
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 overflow-y-auto">
       <div className="w-full max-w-2xl max-h-[92vh] overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-xl">
         <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
-          <h3 className="text-sm font-bold text-gov-ink">Edit Farmer Data</h3>
+          <h3 className="text-sm font-bold text-gov-ink">{t('Edit Farmer Data')}</h3>
           <button
             type="button"
             onClick={onClose}
             className="rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
-            aria-label="Close modal"
+            aria-label={t('Close modal')}
           >
             <X size={16} />
           </button>
@@ -206,7 +208,7 @@ export const EditFarmerModal: React.FC<EditFarmerModalProps> = ({
 
         {loading ? (
           <div className="px-4 py-10 text-center text-xs text-slate-500">
-            Loading farmer record...
+            {t('Loading farmer record...')}
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="space-y-3 p-4 text-xs">
@@ -218,7 +220,7 @@ export const EditFarmerModal: React.FC<EditFarmerModalProps> = ({
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
-                <label className="mb-1 block font-semibold text-slate-700">Full Name</label>
+                <label className="mb-1 block font-semibold text-slate-700">{t('Full Name')}</label>
                 <input
                   type="text"
                   value={form.fullName}
@@ -228,7 +230,7 @@ export const EditFarmerModal: React.FC<EditFarmerModalProps> = ({
                 />
               </div>
               <div>
-                <label className="mb-1 block font-semibold text-slate-700">Phone</label>
+                <label className="mb-1 block font-semibold text-slate-700">{t('Phone')}</label>
                 <input
                   type="text"
                   value={form.phone}
@@ -241,7 +243,7 @@ export const EditFarmerModal: React.FC<EditFarmerModalProps> = ({
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
-                <label className="mb-1 block font-semibold text-slate-700">Sub-City</label>
+                <label className="mb-1 block font-semibold text-slate-700">{t('Sub-City')}</label>
                 <select
                   value={form.subCityId}
                   onChange={(e) => {
@@ -259,7 +261,7 @@ export const EditFarmerModal: React.FC<EditFarmerModalProps> = ({
                 </select>
               </div>
               <div>
-                <label className="mb-1 block font-semibold text-slate-700">Kebele</label>
+                <label className="mb-1 block font-semibold text-slate-700">{t('Kebele')}</label>
                 <select
                   value={form.kebeleId}
                   onChange={(e) => setForm((p) => ({ ...p, kebeleId: e.target.value }))}
@@ -275,7 +277,7 @@ export const EditFarmerModal: React.FC<EditFarmerModalProps> = ({
             </div>
 
             <div>
-              <label className="mb-1 block font-semibold text-slate-700">Land Size (ha)</label>
+              <label className="mb-1 block font-semibold text-slate-700">{t('Land Size (ha)')}</label>
               <input
                 type="number"
                 step="0.01"
@@ -288,7 +290,7 @@ export const EditFarmerModal: React.FC<EditFarmerModalProps> = ({
             </div>
 
             <div>
-              <label className="mb-1 block font-semibold text-slate-700">Crop Type (የሰብል አይነት)</label>
+              <label className="mb-1 block font-semibold text-slate-700">{t('Crop Type')}</label>
               <CropSelector
                 compact
                 value={form.primaryCrops}
@@ -297,7 +299,7 @@ export const EditFarmerModal: React.FC<EditFarmerModalProps> = ({
             </div>
 
             <div>
-              <label className="mb-1 block font-semibold text-slate-700">Pump Fuel Type</label>
+              <label className="mb-1 block font-semibold text-slate-700">{t('Pump Fuel Type')}</label>
               <select
                 value={form.pumpFuelType}
                 onChange={(e) =>
@@ -318,7 +320,7 @@ export const EditFarmerModal: React.FC<EditFarmerModalProps> = ({
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
                   <label className="mb-1 block font-semibold text-slate-700">
-                    Diesel Quota (L)
+                    {t('Diesel Quota (L)')}
                   </label>
                   <input
                     type="number"
@@ -334,7 +336,7 @@ export const EditFarmerModal: React.FC<EditFarmerModalProps> = ({
                 </div>
                 <div>
                   <label className="mb-1 block font-semibold text-slate-700">
-                    Benzene Quota (L)
+                    {t('Benzene Quota (L)')}
                   </label>
                   <input
                     type="number"
@@ -352,7 +354,7 @@ export const EditFarmerModal: React.FC<EditFarmerModalProps> = ({
             ) : (
               <div>
                 <label className="mb-1 block font-semibold text-slate-700">
-                  Monthly Fuel Quota (L)
+                  {t('Monthly Fuel Quota (L)')}
                 </label>
                 <input
                   type="number"
@@ -375,7 +377,7 @@ export const EditFarmerModal: React.FC<EditFarmerModalProps> = ({
                 disabled={saving}
                 className="rounded-lg border border-slate-300 px-3 py-1.5 font-semibold text-slate-600 hover:bg-slate-50"
               >
-                Cancel
+                {t('Cancel')}
               </button>
               <button
                 type="submit"
@@ -383,7 +385,7 @@ export const EditFarmerModal: React.FC<EditFarmerModalProps> = ({
                 className="inline-flex items-center gap-1.5 rounded-lg bg-gov-blue px-3.5 py-1.5 font-semibold text-white hover:bg-gov-blue/90 disabled:opacity-50"
               >
                 <Save size={13} />
-                {saving ? 'Saving...' : 'Save Changes'}
+                {saving ? t('Saving...') : t('Save Changes')}
               </button>
             </div>
           </form>

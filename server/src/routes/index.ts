@@ -23,6 +23,7 @@ const router = Router();
 // ==================== AUTH ROUTES ====================
 router.post('/auth/login', loginRateLimiter(), authCtrl.login);
 router.get('/auth/me', authenticateJWT, authCtrl.getMe);
+router.put('/auth/language', authenticateJWT, authCtrl.updateLanguage);
 router.put('/auth/profile', authenticateJWT, uploadUserAvatar.single('avatar'), authCtrl.updateProfile);
 router.post('/auth/logout', authenticateJWT, authCtrl.logout);
 router.post('/auth/change-password', authenticateJWT, authCtrl.changePassword);

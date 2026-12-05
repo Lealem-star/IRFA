@@ -53,9 +53,12 @@ export const printBatchCardsDocument = (
 export const printReceiptDocument = (
   receiptNumber: string,
   farmerName?: string,
-  farmerCode?: string
+  farmerCode?: string,
+  language: 'en' | 'am' = 'en'
 ): void => {
   const farmerPart = farmerName ? ` - ${farmerName}` : farmerCode ? ` - ${farmerCode}` : '';
-  const title = `Fuel Dispense Receipt - ${receiptNumber}${farmerPart}`;
+  const title = language === 'am'
+    ? `የነዳጅ ስርጭት ደረሰኝ - ${receiptNumber}${farmerPart}`
+    : `Fuel Dispense Receipt - ${receiptNumber}${farmerPart}`;
   printWithTitle(title);
 };

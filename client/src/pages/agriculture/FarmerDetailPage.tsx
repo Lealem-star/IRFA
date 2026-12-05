@@ -30,8 +30,10 @@ import {
   Sparkles,
 } from 'lucide-react';
 import QRCode from 'qrcode';
+import { useLanguage } from '../../context/LanguageContext';
 
 export const FarmerDetailPage: React.FC = () => {
+  const { t, language } = useLanguage();
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -395,7 +397,7 @@ export const FarmerDetailPage: React.FC = () => {
           className="flex items-center gap-2 text-xs font-semibold text-gov-muted hover:text-gov-ink transition-colors"
         >
           <ArrowLeft size={16} />
-          <span>Back to Farmer Registry</span>
+          <span>{t('Back to Farmer Registry')}</span>
         </button>
 
         <div className="flex items-center gap-2 flex-wrap">
@@ -404,7 +406,7 @@ export const FarmerDetailPage: React.FC = () => {
             className="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5 bg-[#12315B] hover:bg-[#0c2240] text-white shadow-2xs"
           >
             <Edit3 size={14} />
-            <span>Edit Profile & Quota / ማስተካከያ</span>
+            <span>{t('Edit Profile & Quota')}</span>
           </button>
 
           <select
@@ -424,10 +426,10 @@ export const FarmerDetailPage: React.FC = () => {
                 : 'bg-red-50 text-red-700 border-red-200'
             }`}
           >
-            <option value="ELIGIBLE">Eligibility: ELIGIBLE</option>
-            <option value="UNDER_REVIEW">Eligibility: UNDER REVIEW</option>
-            <option value="SUSPENDED">Eligibility: SUSPENDED</option>
-            <option value="INELIGIBLE">Eligibility: INELIGIBLE</option>
+            <option value="ELIGIBLE">{t('Eligible')}</option>
+            <option value="UNDER_REVIEW">{t('Under Review')}</option>
+            <option value="SUSPENDED">{t('Suspended')}</option>
+            <option value="INELIGIBLE">{t('Ineligible')}</option>
           </select>
 
           <button
@@ -435,13 +437,13 @@ export const FarmerDetailPage: React.FC = () => {
             className="border border-gov-line bg-white hover:bg-gray-50 text-gov-ink px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-sm"
           >
             <Printer size={14} className="text-gov-muted" />
-            <span>Print Card / Dossier</span>
+            <span>{t('Print Card / Dossier')}</span>
           </button>
         </div>
       </div>
 
       {/* Farmer Profile Hero Card */}
-      <div className="bg-white border border-gov-line rounded-[18px] p-6 shadow-sm grid grid-cols-1 lg:grid-cols-[1.4fr_1fr] gap-6 items-start">
+      <div className="bg-white border border-gov-line rounded-[18px] p-4 sm:p-6 shadow-sm grid grid-cols-1 lg:grid-cols-[1.4fr_1fr] gap-6 items-start">
         <div className="flex flex-col sm:flex-row gap-5 items-start">
           {/* Photo & Upload Box */}
           <div className="flex flex-col items-center shrink-0">
@@ -456,7 +458,7 @@ export const FarmerDetailPage: React.FC = () => {
                 <div className="flex flex-col items-center justify-center p-2 text-center text-slate-400">
                   <User size={30} className="mb-1" />
                   <span className="text-[9px] font-bold text-amber-700 bg-amber-100 px-1 py-0.5 rounded leading-none border border-amber-300">
-                    PHOTO MISSING
+                    {t('PHOTO MISSING')}
                   </span>
                 </div>
               )}
@@ -464,7 +466,7 @@ export const FarmerDetailPage: React.FC = () => {
 
             <label className="mt-2 text-[10px] font-semibold text-gov-blue hover:underline cursor-pointer flex items-center gap-1">
               <Camera size={12} />
-              <span>{photoUploading ? 'Uploading...' : farmer.photoUrl ? 'Replace Photo' : 'Upload Photo'}</span>
+              <span>{photoUploading ? t('Uploading...') : farmer.photoUrl ? t('Replace Photo') : t('Upload Photo')}</span>
               <input
                 type="file"
                 accept="image/jpeg,image/jpg,image/png"
@@ -482,7 +484,7 @@ export const FarmerDetailPage: React.FC = () => {
                 {farmer.farmerCode}
               </span>
               <StatusBadge status={farmer.eligibilityStatus} />
-              <StatusBadge status={activeCard?.status || 'NO_CARD'} label={activeCard ? 'Card Active' : 'No Card'} />
+              <StatusBadge status={activeCard?.status || 'NO_CARD'} label={activeCard ? t('Card Active') : t('No Card')} />
             </div>
 
             <h2 className="text-2xl font-bold text-gov-ink mb-1">{farmer.fullName}</h2>
@@ -499,24 +501,24 @@ export const FarmerDetailPage: React.FC = () => {
                 </span>
               </div>
               <div>
-                <span className="font-semibold text-gov-ink">Gender (ጾታ):</span> {farmer.gender || 'ወንድ'}
+                <span className="font-semibold text-gov-ink">{t('Gender')}:</span> {farmer.gender || 'ወንድ'}
               </div>
               <div>
-                <span className="font-semibold text-gov-ink">National / Kebele ID:</span>{' '}
-                <span className="font-mono">{farmer.nationalId || 'N/A'}</span>
+                <span className="font-semibold text-gov-ink">{t('National / Kebele ID')}:</span>{' '}
+                <span className="font-mono">{farmer.nationalId || t('N/A')}</span>
               </div>
 
               {/* Farm Size */}
               <div>
-                <span className="font-semibold text-gov-ink">Farm Size (የማሳ ስፋት):</span>{' '}
+                <span className="font-semibold text-gov-ink">{t('Farm Size')}:</span>{' '}
                 <span className="font-bold text-gov-ink bg-slate-100 px-2 py-0.5 rounded">
-                  {farmer.irrigationProfile?.landSizeHectares || '—'} ሄክታር (Hectares)
+                  {farmer.irrigationProfile?.landSizeHectares || '—'} {t('Hectares')}
                 </span>
               </div>
 
               {/* Fuel Requirement */}
               <div className="col-span-1 sm:col-span-2">
-                <span className="font-semibold text-gov-ink block sm:inline mr-2">Monthly Fuel Requirement (የነዳጅ ፍላጎት):</span>
+                <span className="font-semibold text-gov-ink block sm:inline mr-2">{t('Monthly Fuel Requirement')}:</span>
                 {farmer.irrigationProfile?.pumpFuelType === 'Both' || (farmer as any).pumpFuelType === 'Both' ? (
                   <span className="inline-flex items-center gap-1.5 font-mono text-xs font-bold text-purple-700 bg-purple-50 border border-purple-200 px-2.5 py-1 rounded-md">
                     <span>ሁለቱም — Both:</span>
@@ -538,14 +540,14 @@ export const FarmerDetailPage: React.FC = () => {
               </div>
 
               <div>
-                <span className="font-semibold text-gov-ink">Registered:</span>{' '}
-                {formatEthiopianDate(farmer.createdAt)}
+                <span className="font-semibold text-gov-ink">{t('Registered')}:</span>{' '}
+                {formatEthiopianDate(farmer.createdAt, false, language)}
               </div>
             </div>
 
             {farmer.suspensionReason && (
               <div className="mt-3 p-2.5 bg-red-50 border border-red-200 text-red-700 text-xs rounded-lg">
-                <b>Suspension Reason:</b> {farmer.suspensionReason}
+                <b>{t('Suspension Reason')}:</b> {farmer.suspensionReason}
               </div>
             )}
           </div>
@@ -554,7 +556,7 @@ export const FarmerDetailPage: React.FC = () => {
         {/* Printable Official ID Card Preview Box */}
         <div className="bg-slate-50/70 border border-gov-line rounded-xl p-4 flex flex-col items-center shadow-xs">
           <div className="w-full flex items-center justify-between pb-2 mb-2 border-b border-gray-200 text-xs">
-            <span className="font-bold text-gov-ink">Official Wallet-Size ID Card</span>
+            <span className="font-bold text-gov-ink">{t('Official Wallet-Size ID Card')}</span>
             <div className="inline-flex rounded-lg border border-gray-300 p-0.5 bg-white text-[11px]">
               <button
                 type="button"
@@ -563,7 +565,7 @@ export const FarmerDetailPage: React.FC = () => {
                   cardSide === 'front' ? 'bg-[#12315B] text-white' : 'text-gray-600 hover:text-gray-900'
                 }`}
               >
-                Front
+                {t('Front')}
               </button>
               <button
                 type="button"
@@ -572,7 +574,7 @@ export const FarmerDetailPage: React.FC = () => {
                   cardSide === 'back' ? 'bg-[#12315B] text-white' : 'text-gray-600 hover:text-gray-900'
                 }`}
               >
-                Back
+                {t('Back')}
               </button>
               <button
                 type="button"
@@ -581,7 +583,7 @@ export const FarmerDetailPage: React.FC = () => {
                   cardSide === 'both' ? 'bg-[#12315B] text-white' : 'text-gray-600 hover:text-gray-900'
                 }`}
               >
-                Both
+                {t('Both')}
               </button>
             </div>
           </div>
@@ -604,7 +606,7 @@ export const FarmerDetailPage: React.FC = () => {
                 disabled={actionLoading}
                 className="text-[11px] text-gov-blue hover:underline font-semibold disabled:opacity-50"
               >
-                Official Re-issue Card ↻
+                {t('Official Re-issue Card')} ↻
               </button>
               {farmer.cards && farmer.cards.length > 0 && (
                 <>
@@ -614,7 +616,7 @@ export const FarmerDetailPage: React.FC = () => {
                     disabled={actionLoading}
                     className="rounded border border-amber-200 bg-white px-2 py-0.5 text-[10px] font-semibold text-amber-700 hover:bg-amber-50 disabled:opacity-50"
                   >
-                    Mark Lost
+                    {t('Mark Lost')}
                   </button>
                   <button
                     type="button"
@@ -624,7 +626,7 @@ export const FarmerDetailPage: React.FC = () => {
                     disabled={actionLoading}
                     className="rounded border border-slate-200 bg-white px-2 py-0.5 text-[10px] font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
                   >
-                    {activeCard ? 'Deactivate' : 'Activate Card'}
+                    {activeCard ? t('Deactivate') : t('Activate Card')}
                   </button>
                 </>
               )}
@@ -634,7 +636,7 @@ export const FarmerDetailPage: React.FC = () => {
               className="px-3 py-1 bg-[#12315B] hover:bg-[#0d2444] text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-2xs"
             >
               <Printer size={13} />
-              <span>Print This Card</span>
+              <span>{t('Print This Card')}</span>
             </button>
           </div>
         </div>
@@ -647,31 +649,31 @@ export const FarmerDetailPage: React.FC = () => {
           <div className="flex items-center justify-between border-b border-gov-line pb-2">
             <h3 className="text-sm font-bold text-gov-ink flex items-center gap-2">
               <Flame size={16} className="text-gov-blue" />
-              <span>Irrigation & Pump Profile</span>
+              <span>{t('Irrigation & Pump Profile')}</span>
             </h3>
             <button
               onClick={openEditModal}
               className="text-xs font-semibold text-gov-blue hover:text-blue-800 flex items-center gap-1"
             >
               <Edit3 size={13} />
-              <span>Edit Details / አስተካክል</span>
+              <span>{t('Edit Details')}</span>
             </button>
           </div>
 
           <div className="grid grid-cols-2 gap-3 text-xs">
             <div>
-              <span className="text-gov-muted block">Farm Land Size (የማሳ ስፋት):</span>
+              <span className="text-gov-muted block">{t('Farm Land Size')}:</span>
               <b className="text-gov-ink text-sm">{farmer.irrigationProfile?.landSizeHectares} ሄክታር (Hectares)</b>
             </div>
             <div>
-              <span className="text-gov-muted block">Water Source (የውሃ ምንጭ):</span>
+              <span className="text-gov-muted block">{t('Water Source')}:</span>
               <b className="text-gov-ink">{farmer.irrigationProfile?.waterSource}</b>
               {farmer.irrigationProfile?.waterSourceDetail && (
                 <span className="text-[10px] text-gov-muted block">({farmer.irrigationProfile.waterSourceDetail})</span>
               )}
             </div>
             <div>
-              <span className="text-gov-muted block">Pump Fuel Type (የነዳጅ አይነት):</span>
+              <span className="text-gov-muted block">{t('Pump Fuel Type')}:</span>
               <b className="text-gov-ink">
                 {farmer.irrigationProfile?.pumpFuelType === 'Both'
                   ? `ሁለቱም — Both`
@@ -681,7 +683,7 @@ export const FarmerDetailPage: React.FC = () => {
               </b>
             </div>
             <div>
-              <span className="text-gov-muted block">Declared Monthly Requirement:</span>
+              <span className="text-gov-muted block">{t('Declared Monthly Requirement')}:</span>
               <b className="font-mono text-gov-blue">
                 {farmer.irrigationProfile?.pumpFuelType === 'Both' ? (
                   <span>
@@ -693,18 +695,18 @@ export const FarmerDetailPage: React.FC = () => {
               </b>
             </div>
             <div>
-              <span className="text-gov-muted block">Horsepower / Model:</span>
+              <span className="text-gov-muted block">{t('Horsepower / Model')}:</span>
               <b className="text-gov-ink">
                 {farmer.irrigationProfile?.pumpHorsepower || 'Standard'} (
                 {farmer.irrigationProfile?.pumpModel || 'Universal'})
               </b>
             </div>
             <div>
-              <span className="text-gov-muted block">Irrigation Season:</span>
+              <span className="text-gov-muted block">{t('Irrigation Season')}:</span>
               <b className="text-gov-ink">{farmer.irrigationProfile?.irrigationSeason || 'Bega / Dry Season 2026'}</b>
             </div>
             <div className="col-span-2">
-              <span className="text-gov-muted block">Primary Irrigated Crops (ዋነኛ የሚለሙ ሰብሎች):</span>
+              <span className="text-gov-muted block">{t('Primary Irrigated Crops')}:</span>
               <b className="text-gov-ink">{farmer.irrigationProfile?.primaryCrops || 'Vegetables / አትክልት'}</b>
             </div>
           </div>
@@ -715,7 +717,7 @@ export const FarmerDetailPage: React.FC = () => {
           <div className="flex items-center justify-between border-b border-gov-line pb-2">
             <h3 className="text-sm font-bold text-gov-ink flex items-center gap-2">
               <Layers size={16} className="text-gov-blue" />
-              <span>Monthly Fuel Allocations</span>
+              <span>{t('Monthly Fuel Allocations')}</span>
             </h3>
             <span className="text-[11px] text-gov-muted">Requests workflow under /requests</span>
           </div>
@@ -728,21 +730,21 @@ export const FarmerDetailPage: React.FC = () => {
               >
                 <div>
                   <div className="font-semibold text-gov-ink">
-                    {formatPeriod(alloc.month, alloc.year)} · {alloc.fuelType?.name}
+                    {formatPeriod(alloc.month, alloc.year, language)} · {alloc.fuelType?.name}
                   </div>
                   <div className="text-[11px] text-gov-muted">
-                    Allocated: {alloc.allocatedLiters} L | Used: {alloc.usedLiters} L
+                    {t('Allocated')}: {alloc.allocatedLiters} L | {t('Used')}: {alloc.usedLiters} L
                   </div>
                 </div>
                 <div className="text-right">
                   <div className="font-bold text-gov-blue">{alloc.remainingLiters} L</div>
-                  <div className="text-[10px] text-gov-muted">Remaining</div>
+                  <div className="text-[10px] text-gov-muted">{t('Remaining')}</div>
                 </div>
               </div>
             ))}
             {(!farmer.allocations || farmer.allocations.length === 0) && (
               <div className="text-center py-6 text-gov-muted">
-                <p className="text-xs">No active monthly fuel quota records yet.</p>
+                <p className="text-xs">{t('No active monthly fuel quota records yet.')}</p>
                 <p className="text-[11px] mt-1 text-slate-400">
                   Monthly quotas are generated when Agriculture submits the consolidated monthly request to Trade Office.
                 </p>
@@ -758,19 +760,19 @@ export const FarmerDetailPage: React.FC = () => {
           <div className="bg-white rounded-2xl max-w-2xl w-full shadow-2xl border border-gray-200 max-h-[92vh] flex flex-col overflow-hidden animate-in fade-in duration-200">
             {/* Modal Header */}
             <div className="p-4 sm:p-5 border-b border-gray-200 flex items-center justify-between bg-slate-50/80">
-              <div>
+              <div className="min-w-0">
                 <h3 className="text-base sm:text-lg font-bold text-gov-ink flex items-center gap-2">
                   <Edit3 size={18} className="text-gov-blue" />
-                  <span>Edit Farmer Profile & Fuel Requirement</span>
+                  <span className="break-words">Edit Farmer Profile & Fuel Requirement</span>
                 </h3>
-                <p className="text-xs text-gov-muted mt-0.5">
+                <p className="text-xs text-gov-muted mt-0.5 break-words">
                   {farmer.farmerCode} · {farmer.fullName} — Update farm size, fuel quota & profile
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setShowEditModal(false)}
-                className="p-1.5 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-200 transition-colors"
+                className="p-1.5 shrink-0 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-200 transition-colors"
               >
                 <X size={18} />
               </button>
@@ -826,7 +828,7 @@ export const FarmerDetailPage: React.FC = () => {
                     <label className="block text-xs font-semibold text-gov-ink mb-1">
                       Fuel Type (የነዳጅ አይነት) <span className="text-red-500">*</span>
                     </label>
-                    <div className="grid grid-cols-3 gap-1.5 p-1 bg-gray-100 rounded-lg text-xs font-semibold">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5 p-1 bg-gray-100 rounded-lg text-xs font-semibold">
                       <button
                         type="button"
                         onClick={() => setEditFormData({ ...editFormData, pumpFuelType: 'Diesel' })}
@@ -867,7 +869,7 @@ export const FarmerDetailPage: React.FC = () => {
                 {/* Conditional Fuel Quantity Inputs */}
                 {editFormData.pumpFuelType === 'Both' ? (
                   <div className="p-3.5 bg-purple-50/70 border border-purple-200 rounded-xl space-y-3">
-                    <div className="flex items-center justify-between">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="text-xs font-bold text-purple-900">
                         Dual Fuel Breakdown (ሁለቱም - ናፍጣ እና ቤንዚል)
                       </span>
@@ -1139,19 +1141,19 @@ export const FarmerDetailPage: React.FC = () => {
               </div>
 
               {/* Modal Actions */}
-              <div className="pt-2 flex items-center justify-end gap-3 border-t border-gray-200">
+              <div className="pt-2 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2 sm:gap-3 border-t border-gray-200">
                 <button
                   type="button"
                   onClick={() => setShowEditModal(false)}
                   disabled={savingProfile}
-                  className="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg text-xs font-semibold hover:bg-gray-100 transition-colors"
+                  className="w-full sm:w-auto px-4 py-2 border border-gray-300 text-gray-700 rounded-lg text-xs font-semibold hover:bg-gray-100 transition-colors"
                 >
                   Cancel / ሰርዝ
                 </button>
                 <button
                   type="submit"
                   disabled={savingProfile}
-                  className="px-5 py-2 bg-[#12315B] hover:bg-[#0c2240] text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-sm transition-colors disabled:opacity-50"
+                  className="w-full sm:w-auto px-5 py-2 bg-[#12315B] hover:bg-[#0c2240] text-white rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 shadow-sm transition-colors disabled:opacity-50"
                 >
                   {savingProfile ? (
                     <>

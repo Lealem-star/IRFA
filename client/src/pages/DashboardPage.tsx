@@ -20,8 +20,10 @@ import {
   UserCheck,
   FileText,
 } from 'lucide-react';
+import { useLanguage } from '../context/LanguageContext';
 
 export const DashboardPage: React.FC = () => {
+  const { t, language } = useLanguage();
   const { user } = useAuth();
   const navigate = useNavigate();
   const currentPeriod = currentEthiopian();
@@ -42,7 +44,7 @@ export const DashboardPage: React.FC = () => {
       console.error('Failed to load dashboard metrics', err);
       setError(
         err.response?.data?.message ||
-        'Unable to connect to Central Ledger. Please verify network and tap Refresh.'
+        t('Unable to connect to Central Ledger. Please verify network and tap Refresh.')
       );
     } finally {
       setLoading(false);
@@ -88,19 +90,19 @@ export const DashboardPage: React.FC = () => {
       <div className="flex justify-between items-center gap-3">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-gov-ink">
-            {user?.role === 'STATION_ADMIN' ? 'Station Overview' : 'Dashboard'}
+            {t(user?.role === 'STATION_ADMIN' ? 'Station Overview' : 'Dashboard')}
           </h1>
           {user?.role === 'STATION_ADMIN' ? (
             <p className="text-[11px] sm:text-xs text-gov-muted mt-0.5 hidden sm:block">
-              {user.fuelStation?.name || 'Assigned Fuel Station'}
+              {user.fuelStation?.name || t('Assigned Fuel Station')}
             </p>
           ) : (
             <p className="text-xs text-gov-muted mt-0.5">
               {user?.role === 'AGRICULTURE_OFFICE'
-                ? 'Manage irrigation farmers, monthly fuel allocations and office requests'
+                ? t('Manage irrigation farmers, monthly fuel allocations and office requests')
                 : user?.role === 'TRADE_OFFICE'
-                  ? 'Authorize fuel quotas, assign stations and monitor regional distribution'
-                  : 'System health, user access control and technical audit trail'}
+                  ? t('Authorize fuel quotas, assign stations and monitor regional distribution')
+                  : t('System health, user access control and technical audit trail')}
             </p>
           )}
         </div>
@@ -111,7 +113,7 @@ export const DashboardPage: React.FC = () => {
           className="border border-gov-line bg-white hover:bg-gray-50 text-gov-ink text-xs font-semibold px-2.5 py-1.5 sm:px-3 sm:py-2 rounded-lg transition-colors flex items-center gap-1.5 shadow-xs cursor-pointer shrink-0"
         >
           <RefreshCw size={13} className={`text-gov-muted ${loading ? 'animate-spin' : ''}`} />
-          <span className="text-[11px] sm:text-xs">Refresh</span>
+          <span className="text-[11px] sm:text-xs">{t('Refresh')}</span>
         </button>
       </div>
 
@@ -123,7 +125,7 @@ export const DashboardPage: React.FC = () => {
             onClick={fetchStats}
             className="font-bold underline hover:text-red-900 shrink-0 cursor-pointer"
           >
-            Retry Connection
+            {t('Retry Connection')}
           </button>
         </div>
       )}
@@ -133,10 +135,10 @@ export const DashboardPage: React.FC = () => {
         <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 sm:gap-3.5">
           {data?.stats?.map((stat: any, index: number) => {
             let cleanLabel = stat.label;
-            if (/transaction/i.test(stat.label)) cleanLabel = 'Transactions';
-            else if (/dispensed/i.test(stat.label)) cleanLabel = 'Fuel Dispensed';
-            else if (/valid/i.test(stat.label)) cleanLabel = 'Valid Farmers';
-            else if (/blocked/i.test(stat.label)) cleanLabel = 'Blocked Scans';
+            if (/transaction/i.test(stat.label)) cleanLabel = t('Transactions');
+            else if (/dispensed/i.test(stat.label)) cleanLabel = t('Fuel Dispensed');
+            else if (/valid/i.test(stat.label)) cleanLabel = t('Valid Farmers');
+            else if (/blocked/i.test(stat.label)) cleanLabel = t('Blocked Scans');
 
             return (
               <div
@@ -178,12 +180,12 @@ export const DashboardPage: React.FC = () => {
           {/* Recent Requests Panel */}
           <div className="bg-white border border-gov-line rounded-[13px] overflow-hidden shadow-sm">
             <div className="p-[16px_18px] border-b border-gov-line flex justify-between items-center">
-              <h3 className="text-sm font-bold text-gov-ink m-0">Recent Fuel Requests</h3>
+              <h3 className="text-sm font-bold text-gov-ink m-0">{t('Recent Fuel Requests')}</h3>
               <button
                 onClick={() => navigate('/requests')}
                 className="text-xs text-gov-blue hover:underline font-semibold"
               >
-                View all requests →
+                {t('View all requests')} →
               </button>
             </div>
             <div className="overflow-x-auto">
@@ -191,19 +193,19 @@ export const DashboardPage: React.FC = () => {
                 <thead>
                   <tr className="border-b border-gov-line bg-gray-50/50">
                     <th className="p-3 text-[10px] font-bold text-gov-muted uppercase tracking-wider">
-                      Request
+                      {t('Request')}
                     </th>
                     <th className="p-3 text-[10px] font-bold text-gov-muted uppercase tracking-wider">
-                      Period
+                      {t('Period')}
                     </th>
                     <th className="p-3 text-[10px] font-bold text-gov-muted uppercase tracking-wider">
-                      Farmers
+                      {t('Farmers')}
                     </th>
                     <th className="p-3 text-[10px] font-bold text-gov-muted uppercase tracking-wider">
-                      Fuel Volume
+                      {t('Fuel Volume')}
                     </th>
                     <th className="p-3 text-[10px] font-bold text-gov-muted uppercase tracking-wider">
-                      Status
+                      {t('Status')}
                     </th>
                   </tr>
                 </thead>
@@ -212,7 +214,7 @@ export const DashboardPage: React.FC = () => {
                     <tr key={req.id} className="hover:bg-gray-50/60 transition-colors">
                       <td className="p-3 font-semibold text-gov-ink">{req.requestNumber}</td>
                       <td className="p-3 text-gov-muted">
-                        {formatPeriod(req.periodMonth, req.periodYear)}
+                        {formatPeriod(req.periodMonth, req.periodYear, language)}
                       </td>
                       <td className="p-3 font-medium">{req.totalFarmersCount}</td>
                       <td className="p-3 font-bold text-gov-ink">
@@ -226,7 +228,7 @@ export const DashboardPage: React.FC = () => {
                   {(!data?.recentRequests || data.recentRequests.length === 0) && (
                     <tr>
                       <td colSpan={5} className="p-6 text-center text-gov-muted text-xs">
-                        No recent fuel requests found.
+                        {t('No recent fuel requests found.')}
                       </td>
                     </tr>
                   )}
@@ -238,12 +240,12 @@ export const DashboardPage: React.FC = () => {
           {/* Allocation Overview Progress Bars */}
           <div className="bg-white border border-gov-line rounded-[13px] overflow-hidden shadow-sm flex flex-col justify-between">
             <div className="p-[16px_18px] border-b border-gov-line flex justify-between items-center">
-              <h3 className="text-sm font-bold text-gov-ink m-0">Monthly Allocation Overview</h3>
+              <h3 className="text-sm font-bold text-gov-ink m-0">{t('Monthly Allocation Overview')}</h3>
               <button
                 onClick={() => navigate('/requests')}
                 className="text-xs text-gov-blue hover:underline font-semibold"
               >
-                Manage →
+                {t('Manage')} →
               </button>
             </div>
             <div className="p-[16px_18px] space-y-4 flex-1">
@@ -265,7 +267,7 @@ export const DashboardPage: React.FC = () => {
               ))}
 
               <div className="p-3 rounded-[9px] bg-gov-iceBlue text-[#405a88] text-xs leading-relaxed mt-4 border border-[#e0e9fa]">
-                Allocations are planned monthly by Agriculture based on verified farm size and pump type, then submitted to Trade for authorization.
+                {t('Allocations are planned monthly by Agriculture based on verified farm size and pump type, then submitted to Trade for authorization.')}
               </div>
 
               <div className="pt-2 grid grid-cols-2 gap-2">
@@ -273,14 +275,14 @@ export const DashboardPage: React.FC = () => {
                   onClick={() => navigate('/farmers')}
                   className="p-3 border border-gov-line rounded-lg bg-gray-50 hover:bg-gray-100 text-left text-xs font-semibold text-gov-ink transition-colors flex items-center justify-between"
                 >
-                  <span>+ Register Farmer</span>
+                  <span>{t('+ Register Farmer')}</span>
                   <ArrowRight size={13} className="text-gov-muted" />
                 </button>
                 <button
                   onClick={() => navigate('/requests')}
                   className="p-3 border border-gov-line rounded-lg bg-gray-50 hover:bg-gray-100 text-left text-xs font-semibold text-gov-ink transition-colors flex items-center justify-between"
                 >
-                  <span>+ Prepare Request</span>
+                  <span>{t('+ Prepare Request')}</span>
                   <ArrowRight size={13} className="text-gov-muted" />
                 </button>
               </div>
@@ -301,21 +303,21 @@ export const DashboardPage: React.FC = () => {
               <div>
                 <div className="flex items-center gap-2">
                   <h3 className="font-bold text-sm text-gov-ink">
-                    {formatPeriod(currentPeriod.month, currentPeriod.year)} Monthly Fuel Distribution
+                    {formatPeriod(currentPeriod.month, currentPeriod.year, language)} {t('Monthly Fuel Distribution')}
                   </h3>
                   <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
-                    Municipal Trade Authority
+                    {t('Municipal Trade Authority')}
                   </span>
                 </div>
                 <p className="text-xs text-gov-muted mt-0.5">
-                  {data?.requestMetrics?.pending ?? data?.recentRequests?.length ?? 0} incoming requirement(s) pending review · Established station distribution active.
+                  {data?.requestMetrics?.pending ?? data?.recentRequests?.length ?? 0} {t('incoming requirement(s) pending review')} · {t('Established station distribution active.')}
                   {data?.shortages?.activeCount > 0 && (
                     <button
                       type="button"
                       onClick={() => navigate('/shortages')}
                       className="ml-2 inline-flex items-center gap-1 font-semibold text-amber-700 hover:underline"
                     >
-                      · {data.shortages.activeCount} active shortage alert(s) →
+                      · {data.shortages.activeCount} {t('active shortage alert(s)')} →
                     </button>
                   )}
                 </p>
@@ -326,7 +328,7 @@ export const DashboardPage: React.FC = () => {
               onClick={() => navigate('/trade/requests')}
               className="bg-gov-blue hover:bg-[#124b9e] text-white text-xs font-semibold px-3.5 py-2 rounded-lg transition-colors flex items-center gap-1.5 shadow-xs shrink-0"
             >
-              <span>Review Monthly Requirements</span>
+              <span>{t('Review Monthly Requirements')}</span>
               <ArrowRight size={13} />
             </button>
           </div>
@@ -336,14 +338,14 @@ export const DashboardPage: React.FC = () => {
             <div className="bg-white border border-gov-line rounded-[13px] overflow-hidden shadow-sm">
               <div className="p-[16px_18px] border-b border-gov-line flex justify-between items-center bg-[#fafbfe]">
                 <div>
-                  <h3 className="text-sm font-bold text-gov-ink m-0">Incoming Monthly Requirements</h3>
-                  <p className="text-[11px] text-gov-muted m-0 mt-0.5">Submitted by Agriculture Office for review & authorization</p>
+                  <h3 className="text-sm font-bold text-gov-ink m-0">{t('Incoming Monthly Requirements')}</h3>
+                  <p className="text-[11px] text-gov-muted m-0 mt-0.5">{t('Submitted by Agriculture Office for review & authorization')}</p>
                 </div>
                 <button
                   onClick={() => navigate('/trade/requests')}
                   className="text-xs text-gov-blue hover:underline font-semibold"
                 >
-                  View All ({data?.recentRequests?.length || 0}) →
+                  {t('View All')} ({data?.recentRequests?.length || 0}) →
                 </button>
               </div>
               <div className="overflow-x-auto">
@@ -351,22 +353,22 @@ export const DashboardPage: React.FC = () => {
                   <thead>
                     <tr className="border-b border-gov-line bg-gray-50/50">
                       <th className="p-3 text-[10px] font-bold text-gov-muted uppercase tracking-wider">
-                        Allocation Ref
+                        {t('Allocation Ref')}
                       </th>
                       <th className="p-3 text-[10px] font-bold text-gov-muted uppercase tracking-wider">
-                        Period
+                        {t('Period')}
                       </th>
                       <th className="p-3 text-[10px] font-bold text-gov-muted uppercase tracking-wider text-right">
-                        Farmers
+                        {t('Farmers')}
                       </th>
                       <th className="p-3 text-[10px] font-bold text-gov-muted uppercase tracking-wider text-right">
-                        Volume
+                        {t('Volume')}
                       </th>
                       <th className="p-3 text-[10px] font-bold text-gov-muted uppercase tracking-wider">
-                        Status
+                        {t('Status')}
                       </th>
                       <th className="p-3 text-[10px] font-bold text-gov-muted uppercase tracking-wider text-right">
-                        Action
+                        {t('Action')}
                       </th>
                     </tr>
                   </thead>
@@ -378,7 +380,7 @@ export const DashboardPage: React.FC = () => {
                           <div className="font-mono text-[10px] text-slate-400">{req.requestNumber}</div>
                         </td>
                         <td className="p-3 text-gov-muted">
-                          {formatPeriod(req.periodMonth, req.periodYear)}
+                          {formatPeriod(req.periodMonth, req.periodYear, language)}
                         </td>
                         <td className="p-3 text-right font-medium">{req.totalFarmersCount}</td>
                         <td className="p-3 text-right font-bold text-gov-ink">
@@ -392,7 +394,7 @@ export const DashboardPage: React.FC = () => {
                             onClick={() => navigate('/trade/requests')}
                             className="bg-gov-softBlue text-gov-blue hover:bg-[#d6e4ff] px-2.5 py-1 rounded-[6px] font-semibold text-xs transition-colors"
                           >
-                            Review
+                            {t('Review')}
                           </button>
                         </td>
                       </tr>
@@ -400,7 +402,7 @@ export const DashboardPage: React.FC = () => {
                     {(!data?.recentRequests || data.recentRequests.length === 0) && (
                       <tr>
                         <td colSpan={6} className="p-6 text-center text-gov-muted text-xs">
-                          Review queue is clear. No pending monthly requirements.
+                          {t('Review queue is clear. No pending monthly requirements.')}
                         </td>
                       </tr>
                     )}
@@ -413,16 +415,16 @@ export const DashboardPage: React.FC = () => {
             <div className="bg-white border border-gov-line rounded-[13px] overflow-hidden shadow-sm p-[16px_18px] flex flex-col justify-between">
               <div>
                 <div className="flex items-center justify-between mb-3">
-                  <h3 className="text-sm font-bold text-gov-ink m-0">Station Distribution & Monitoring</h3>
+                  <h3 className="text-sm font-bold text-gov-ink m-0">{t('Station Distribution & Monitoring')}</h3>
                   <span className="text-[10px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full">
-                    {data?.stationMetrics?.activeStations || 21} Stations Active
+                    {data?.stationMetrics?.activeStations || 21} {t('Stations Active')}
                   </span>
                 </div>
 
                 <div className="space-y-3.5">
                   <div className="space-y-1.5">
                     <div className="flex justify-between items-center text-xs">
-                      <span className="text-gov-muted">Authorized Quota Dispensed</span>
+                      <span className="text-gov-muted">{t('Authorized Quota Dispensed')}</span>
                       <b className="text-gov-ink">{data?.monitoring?.percentageDispensed || 0}%</b>
                     </div>
                     <div className="h-2 rounded-full bg-[#edf1f7] overflow-hidden">
@@ -434,7 +436,7 @@ export const DashboardPage: React.FC = () => {
                   </div>
 
                   <div className="p-3 rounded-lg bg-blue-50/60 border border-blue-100 text-blue-900 text-xs leading-relaxed">
-                    <strong>Zero Rollover Enforcement:</strong> Unconsumed monthly fuel quotas expire automatically at month end. Stations verify farmer QR coupons linked to designated stations before dispensing.
+                    <strong>{t('Zero Rollover Enforcement:')}</strong> {t('Unconsumed monthly fuel quotas expire automatically at month end. Stations verify farmer QR coupons linked to designated stations before dispensing.')}
                   </div>
                 </div>
               </div>
@@ -447,7 +449,7 @@ export const DashboardPage: React.FC = () => {
                 >
                   <div className="flex items-center gap-2">
                     <Building2 size={14} className="text-gov-blue" />
-                    <span>Station Assignment (One-Time Setup)</span>
+                    <span>{t('Station Assignment (One-Time Setup)')}</span>
                   </div>
                   <ArrowRight size={13} className="text-gov-muted" />
                 </button>
@@ -457,7 +459,7 @@ export const DashboardPage: React.FC = () => {
                 >
                   <div className="flex items-center gap-2">
                     <UserCheck size={14} className="text-gov-blue" />
-                    <span>Station Representatives Directory</span>
+                    <span>{t('Station Representatives Directory')}</span>
                   </div>
                   <ArrowRight size={13} className="text-gov-muted" />
                 </button>
@@ -467,7 +469,7 @@ export const DashboardPage: React.FC = () => {
                 >
                   <div className="flex items-center gap-2">
                     <FileText size={14} className="text-gov-blue" />
-                    <span>Monthly Distribution Reports</span>
+                    <span>{t('Monthly Distribution Reports')}</span>
                   </div>
                   <ArrowRight size={13} className="text-gov-muted" />
                 </button>
@@ -482,17 +484,17 @@ export const DashboardPage: React.FC = () => {
         <div className="bg-white border border-gov-line rounded-xl overflow-hidden shadow-xs">
           <div className="p-3.5 sm:p-[16px_18px] border-b border-gov-line flex justify-between items-center">
             <div>
-              <h3 className="text-sm font-bold text-gov-ink m-0">Recent Fuel Transactions</h3>
+              <h3 className="text-sm font-bold text-gov-ink m-0">{t('Recent Fuel Transactions')}</h3>
               <p className="text-[11px] text-gov-muted hidden sm:block mt-0.5">
-                Live ledger of completed fuel dispensing events
+                {t('Live ledger of completed fuel dispensing events')}
               </p>
             </div>
             <button
               onClick={() => navigate('/transactions')}
               className="text-xs text-gov-blue hover:underline font-semibold flex items-center gap-1 cursor-pointer"
             >
-              <span>View all</span>
-              <span className="hidden sm:inline">transactions</span>
+              <span>{t('View all')}</span>
+              <span className="hidden sm:inline">{t('transactions')}</span>
               <span>→</span>
             </button>
           </div>
@@ -501,16 +503,16 @@ export const DashboardPage: React.FC = () => {
               <thead>
                 <tr className="border-b border-gov-line bg-gray-50/60">
                   <th className="p-2.5 sm:p-3 text-[10px] font-bold text-gov-muted uppercase tracking-wider">
-                    Farmer
+                    {t('Farmer')}
                   </th>
                   <th className="p-2.5 sm:p-3 text-[10px] font-bold text-gov-muted uppercase tracking-wider">
-                    Fuel
+                    {t('Fuel')}
                   </th>
                   <th className="p-2.5 sm:p-3 text-[10px] font-bold text-gov-muted uppercase tracking-wider">
-                    Volume
+                    {t('Volume')}
                   </th>
                   <th className="p-2.5 sm:p-3 text-[10px] font-bold text-gov-muted uppercase tracking-wider text-right">
-                    Status
+                    {t('Status')}
                   </th>
                 </tr>
               </thead>
@@ -518,12 +520,12 @@ export const DashboardPage: React.FC = () => {
                 {data?.recentTransactions?.map((tx: any) => (
                   <tr key={tx.id} className="hover:bg-gray-50/60 transition-colors">
                     <td className="p-2.5 sm:p-3 font-semibold text-gov-ink">
-                      <div>{tx.farmer?.fullName || 'Farmer'}</div>
+                      <div>{tx.farmer?.fullName || t('Farmer')}</div>
                       <div className="text-[10px] font-mono text-gov-muted sm:hidden">
                         {tx.farmer?.farmerCode}
                       </div>
                     </td>
-                    <td className="p-2.5 sm:p-3 text-gov-muted">{tx.fuelType?.name || 'Diesel'}</td>
+                    <td className="p-2.5 sm:p-3 text-gov-muted">{tx.fuelType?.name || t('Diesel')}</td>
                     <td className="p-2.5 sm:p-3 font-bold text-gov-ink whitespace-nowrap">
                       {tx.quantityLiters} L
                     </td>
@@ -535,7 +537,7 @@ export const DashboardPage: React.FC = () => {
                 {(!data?.recentTransactions || data.recentTransactions.length === 0) && (
                   <tr>
                     <td colSpan={4} className="p-6 text-center text-gov-muted text-xs">
-                      No transactions recorded yet today.
+                      {t('No transactions recorded yet today.')}
                     </td>
                   </tr>
                 )}
@@ -549,15 +551,15 @@ export const DashboardPage: React.FC = () => {
       {user?.role === 'SYSTEM_ADMIN' && (
         <div className="grid grid-cols-1 lg:grid-cols-[1.5fr_1fr] gap-4">
           <div className="bg-white border border-gov-line rounded-[13px] overflow-hidden shadow-sm p-[16px_18px]">
-            <h3 className="text-sm font-bold text-gov-ink mb-4">Technical System Administration</h3>
+            <h3 className="text-sm font-bold text-gov-ink mb-4">{t('Technical System Administration')}</h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <button
                 onClick={() => navigate('/sysadmin/users')}
                 className="p-4 border border-gov-line rounded-xl bg-gray-50 hover:bg-gray-100 text-left transition-colors flex items-center justify-between"
               >
                 <div>
-                  <div className="font-bold text-gov-ink text-xs">Users & Role Access</div>
-                  <div className="text-[11px] text-gov-muted">Create, edit and assign offices/stations</div>
+                  <div className="font-bold text-gov-ink text-xs">{t('Users & Role Access')}</div>
+                  <div className="text-[11px] text-gov-muted">{t('Create, edit and assign offices/stations')}</div>
                 </div>
                 <ArrowRight size={14} className="text-gov-muted" />
               </button>
@@ -567,8 +569,8 @@ export const DashboardPage: React.FC = () => {
                 className="p-4 border border-gov-line rounded-xl bg-gray-50 hover:bg-gray-100 text-left transition-colors flex items-center justify-between"
               >
                 <div>
-                  <div className="font-bold text-gov-ink text-xs">System Settings</div>
-                  <div className="text-[11px] text-gov-muted">Fuel parameters and quota caps</div>
+                  <div className="font-bold text-gov-ink text-xs">{t('System Settings')}</div>
+                  <div className="text-[11px] text-gov-muted">{t('Fuel parameters and quota caps')}</div>
                 </div>
                 <ArrowRight size={14} className="text-gov-muted" />
               </button>
@@ -578,8 +580,8 @@ export const DashboardPage: React.FC = () => {
                 className="p-4 border border-gov-line rounded-xl bg-gray-50 hover:bg-gray-100 text-left transition-colors flex items-center justify-between"
               >
                 <div>
-                  <div className="font-bold text-gov-ink text-xs">Technical Audit Logs</div>
-                  <div className="text-[11px] text-gov-muted">Review security and operational events</div>
+                  <div className="font-bold text-gov-ink text-xs">{t('Technical Audit Logs')}</div>
+                  <div className="text-[11px] text-gov-muted">{t('Review security and operational events')}</div>
                 </div>
                 <ArrowRight size={14} className="text-gov-muted" />
               </button>
@@ -589,8 +591,8 @@ export const DashboardPage: React.FC = () => {
                 className="p-4 border border-gov-line rounded-xl bg-gray-50 hover:bg-gray-100 text-left transition-colors flex items-center justify-between"
               >
                 <div>
-                  <div className="font-bold text-gov-ink text-xs">System Health Diagnostics</div>
-                  <div className="text-[11px] text-gov-muted">Database status, uptime & metrics</div>
+                  <div className="font-bold text-gov-ink text-xs">{t('System Health Diagnostics')}</div>
+                  <div className="text-[11px] text-gov-muted">{t('Database status, uptime & metrics')}</div>
                 </div>
                 <ArrowRight size={14} className="text-gov-muted" />
               </button>
@@ -599,25 +601,25 @@ export const DashboardPage: React.FC = () => {
 
           <div className="bg-white border border-gov-line rounded-[13px] overflow-hidden shadow-sm p-[16px_18px] flex flex-col justify-between">
             <div>
-              <h3 className="text-sm font-bold text-gov-ink mb-4">Infrastructure Status</h3>
+              <h3 className="text-sm font-bold text-gov-ink mb-4">{t('Infrastructure Status')}</h3>
               <div className="space-y-3 text-xs">
                 <div className="flex justify-between items-center py-2 border-b border-gray-100">
-                  <span className="text-gov-muted">Application Layer</span>
-                  <StatusBadge status="ACTIVE" label="Operational" />
+                  <span className="text-gov-muted">{t('Application Layer')}</span>
+                  <StatusBadge status="ACTIVE" label={t('Operational')} />
                 </div>
                 <div className="flex justify-between items-center py-2 border-b border-gray-100">
-                  <span className="text-gov-muted">MySQL / MariaDB</span>
-                  <StatusBadge status="ACTIVE" label="Connected (3306)" />
+                  <span className="text-gov-muted">{t('MySQL / MariaDB')}</span>
+                  <StatusBadge status="ACTIVE" label={t('Connected (3306)')} />
                 </div>
                 <div className="flex justify-between items-center py-2 border-b border-gray-100">
-                  <span className="text-gov-muted">Security Scope</span>
-                  <span className="font-semibold text-gov-blue">RBAC Enforced</span>
+                  <span className="text-gov-muted">{t('Security Scope')}</span>
+                  <span className="font-semibold text-gov-blue">{t('RBAC Enforced')}</span>
                 </div>
               </div>
             </div>
 
             <div className="p-3 rounded-[9px] bg-gov-iceBlue text-[#405a88] text-[11px] leading-relaxed border border-[#e0e9fa] mt-4">
-              Administrator privileges are strictly technical. Operational approvals, farmer registrations and fuel dispensing are restricted to department officers.
+              {t('Administrator privileges are strictly technical. Operational approvals, farmer registrations and fuel dispensing are restricted to department officers.')}
             </div>
           </div>
         </div>

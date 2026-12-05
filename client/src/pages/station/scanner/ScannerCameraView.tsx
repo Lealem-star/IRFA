@@ -16,6 +16,7 @@ import {
   Camera,
   Lock,
 } from 'lucide-react';
+import { useLanguage } from '../../../context/LanguageContext';
 
 interface ScannerCameraViewProps {
   stationName: string;
@@ -34,6 +35,7 @@ export const ScannerCameraView: React.FC<ScannerCameraViewProps> = ({
   onOpenManualEntry,
   onExit,
 }) => {
+  const { t } = useLanguage();
   const [status, setStatus] = useState<CameraStatus>('INITIALIZING');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isPermissionDenied, setIsPermissionDenied] = useState(false);
@@ -73,13 +75,13 @@ export const ScannerCameraView: React.FC<ScannerCameraViewProps> = ({
 
       // Check secure context
       if (typeof window !== 'undefined' && !window.isSecureContext) {
-        setErrorMessage('Camera access requires an HTTPS secure connection.');
+        setErrorMessage(t('Camera access requires an HTTPS secure connection.'));
         setStatus('FAILED');
         return;
       }
 
       if (!navigator?.mediaDevices?.getUserMedia) {
-        setErrorMessage('Camera API is not supported on this device/browser.');
+        setErrorMessage(t('Camera API is not supported on this device/browser.'));
         setStatus('FAILED');
         return;
       }
@@ -89,7 +91,7 @@ export const ScannerCameraView: React.FC<ScannerCameraViewProps> = ({
       // Ensure container is in DOM
       await new Promise((r) => setTimeout(r, 60));
       if (!document.getElementById(containerId)) {
-        setErrorMessage('Scanner viewport container not found.');
+        setErrorMessage(t('Scanner viewport container not found.'));
         setStatus('FAILED');
         return;
       }
@@ -169,13 +171,13 @@ export const ScannerCameraView: React.FC<ScannerCameraViewProps> = ({
 
         if (errStr.includes('notallowed') || errStr.includes('permission') || errStr.includes('denied')) {
           setIsPermissionDenied(true);
-          setErrorMessage('Camera access was denied. Please allow camera permissions in your browser.');
+          setErrorMessage(t('Camera access was denied. Please allow camera permissions in your browser.'));
         } else if (errStr.includes('notreadable') || errStr.includes('busy') || errStr.includes('trackstart')) {
-          setErrorMessage('Camera hardware is currently in use by another app or tab.');
+          setErrorMessage(t('Camera hardware is currently in use by another app or tab.'));
         } else if (errStr.includes('notfound') || errStr.includes('device')) {
-          setErrorMessage('No camera found on this device.');
+          setErrorMessage(t('No camera found on this device.'));
         } else {
-          setErrorMessage('Could not initialize camera. Please retry or enter ID manually.');
+          setErrorMessage(t('Could not initialize camera. Please retry or enter ID manually.'));
         }
 
         setStatus('FAILED');
@@ -233,7 +235,7 @@ export const ScannerCameraView: React.FC<ScannerCameraViewProps> = ({
           className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/15 hover:bg-white/25 active:scale-95 text-xs font-semibold backdrop-blur-md transition-all cursor-pointer shrink-0"
         >
           <ArrowLeft size={15} />
-          <span>Exit</span>
+          <span>{t('Exit')}</span>
         </button>
 
         {/* Station Name & Badge */}
@@ -255,7 +257,7 @@ export const ScannerCameraView: React.FC<ScannerCameraViewProps> = ({
                   ? 'bg-amber-400 text-slate-950 shadow-md shadow-amber-400/40'
                   : 'bg-white/15 text-white hover:bg-white/25'
               }`}
-              title={isTorchOn ? 'Turn Flashlight Off' : 'Turn Flashlight On'}
+              title={isTorchOn ? t('Turn Flashlight Off') : t('Turn Flashlight On')}
             >
               {isTorchOn ? <Zap size={16} /> : <ZapOff size={16} />}
             </button>
@@ -266,7 +268,7 @@ export const ScannerCameraView: React.FC<ScannerCameraViewProps> = ({
               type="button"
               onClick={handleSwitchCamera}
               className="p-2 rounded-full bg-white/15 hover:bg-white/25 active:scale-95 text-white backdrop-blur-md transition-all cursor-pointer"
-              title="Switch Camera"
+              title={t('Switch Camera')}
             >
               <SwitchCamera size={16} />
             </button>
@@ -289,9 +291,9 @@ export const ScannerCameraView: React.FC<ScannerCameraViewProps> = ({
               <div className="w-12 h-12 border-3 border-blue-500/30 border-t-blue-500 rounded-full animate-spin" />
               <Camera size={20} className="absolute inset-0 m-auto text-blue-400" />
             </div>
-            <p className="text-sm font-bold text-white tracking-wide">Starting Camera...</p>
+            <p className="text-sm font-bold text-white tracking-wide">{t('Starting Camera...')}</p>
             <p className="text-xs text-slate-400 mt-1 max-w-[240px]">
-              Point your rear camera at the farmer's Digital Fuel Card.
+              {t("Point your rear camera at the farmer's Digital Fuel Card.")}
             </p>
           </div>
         )}
@@ -313,7 +315,7 @@ export const ScannerCameraView: React.FC<ScannerCameraViewProps> = ({
 
             {/* Minimal instruction */}
             <div className="mt-6 bg-black/60 backdrop-blur-md px-4 py-1.5 rounded-full border border-white/10 text-xs font-semibold text-slate-200 shadow-md">
-              Align farmer QR card within frame
+              {t('Align farmer QR card within frame')}
             </div>
           </div>
         )}
@@ -326,10 +328,10 @@ export const ScannerCameraView: React.FC<ScannerCameraViewProps> = ({
             </div>
 
             <h3 className="text-base font-bold text-white mb-1.5">
-              {isPermissionDenied ? 'Camera Permission Required' : 'Camera Unavailable'}
+              {isPermissionDenied ? t('Camera Permission Required') : t('Camera Unavailable')}
             </h3>
             <p className="text-xs text-slate-300 leading-relaxed max-w-[280px] mb-5">
-              {errorMessage || 'Unable to access the camera hardware.'}
+              {errorMessage || t('Unable to access the camera hardware.')}
             </p>
 
             <div className="flex flex-col sm:flex-row items-center gap-2.5 w-full max-w-xs">
@@ -339,7 +341,7 @@ export const ScannerCameraView: React.FC<ScannerCameraViewProps> = ({
                 className="w-full py-2.5 px-4 bg-blue-600 hover:bg-blue-700 active:scale-95 text-white rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 shadow-md shadow-blue-600/30 cursor-pointer"
               >
                 <RefreshCw size={15} />
-                <span>Retry Camera</span>
+                <span>{t('Retry Camera')}</span>
               </button>
 
               <button
@@ -348,7 +350,7 @@ export const ScannerCameraView: React.FC<ScannerCameraViewProps> = ({
                 className="w-full py-2.5 px-4 bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-200 rounded-xl text-xs font-semibold transition-all flex items-center justify-center gap-2 cursor-pointer border border-slate-700"
               >
                 <Search size={15} />
-                <span>Enter ID Manually</span>
+                <span>{t('Enter ID Manually')}</span>
               </button>
             </div>
           </div>
@@ -364,7 +366,7 @@ export const ScannerCameraView: React.FC<ScannerCameraViewProps> = ({
           className="flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 active:scale-95 text-white text-xs font-bold backdrop-blur-md transition-all cursor-pointer border border-white/20 shadow-lg"
         >
           <Search size={15} />
-          <span>Enter Farmer ID Manually</span>
+          <span>{t('Enter Farmer ID Manually')}</span>
         </button>
       </div>
     </div>

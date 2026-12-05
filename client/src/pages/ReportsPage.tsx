@@ -23,10 +23,12 @@ import {
 import { StatusBadge } from '../components/common/StatusBadge';
 import { ETHIOPIAN_MONTHS, currentEthiopian, ethiopianYearChoices, formatPeriod } from '../utils/ethiopianCalendar';
 import { downloadExcel } from '../utils/excel';
+import { useLanguage } from '../context/LanguageContext';
 
 const openingPeriod = currentEthiopian();
 
 export const ReportsPage: React.FC = () => {
+  const { t, language } = useLanguage();
   const { user } = useAuth();
   const [reportType, setReportType] = useState<'overview' | 'monthly-performance' | 'agriculture' | 'trade' | 'station'>(() => {
     if (user?.role === 'TRADE_OFFICE') return 'monthly-performance';
@@ -138,7 +140,7 @@ export const ReportsPage: React.FC = () => {
           f.stationName,
         ]);
         const period = selectedDrilldownPeriod
-          ? formatPeriod(selectedDrilldownPeriod.month, selectedDrilldownPeriod.year)
+          ? formatPeriod(selectedDrilldownPeriod.month, selectedDrilldownPeriod.year, language)
           : 'period';
         downloadExcel(`irfa_monthly_performance_${period.replace(/\s+/g, '_')}.xlsx`, 'Performance', [headers, ...rows]);
         setExporting(false);
@@ -161,7 +163,7 @@ export const ReportsPage: React.FC = () => {
       const url = window.URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.setAttribute('download', `irfa_${reportType}_report_${formatPeriod(periodMonth, periodYear).replace(/\s+/g, '_')}.xlsx`);
+      link.setAttribute('download', `irfa_${reportType}_report_${formatPeriod(periodMonth, periodYear, language).replace(/\s+/g, '_')}.xlsx`);
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
@@ -180,10 +182,10 @@ export const ReportsPage: React.FC = () => {
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-gov-ink mb-1 flex items-center gap-2">
             <FileText size={24} className="text-gov-blue" />
-            <span>Departmental Reports & Distribution Monitoring</span>
+            <span>{t('Departmental Reports & Distribution Monitoring')}</span>
           </h1>
           <p className="text-xs text-gov-muted">
-            Audited statistics for Bahir Dar City Administration Agriculture & Trade fuel authorization program
+            {t('Audited statistics for Bahir Dar City Administration Agriculture & Trade fuel authorization program')}
           </p>
         </div>
 
@@ -193,7 +195,7 @@ export const ReportsPage: React.FC = () => {
           className="border border-gov-line bg-white hover:bg-gray-50 text-gov-ink text-xs font-semibold px-3.5 py-2 rounded-lg transition-colors flex items-center gap-1.5 shadow-sm disabled:opacity-50"
         >
           <Download size={14} className="text-gov-muted" />
-          <span>{exporting ? 'Exporting...' : `Export ${reportType.toUpperCase()} Excel`}</span>
+          <span>{exporting ? t('Exporting...') : `${t('Export')} ${reportType.toUpperCase()} ${t('Excel')}`}</span>
         </button>
       </div>
 
@@ -209,7 +211,7 @@ export const ReportsPage: React.FC = () => {
                 : 'border-transparent text-gov-muted hover:text-gov-ink'
             }`}
           >
-            Overview & Quotas
+            {t('Overview & Quotas')}
           </button>
         )}
 
@@ -224,7 +226,7 @@ export const ReportsPage: React.FC = () => {
           }`}
         >
           <Fuel size={14} />
-          <span>Monthly Distribution Report (ወርሃዊ የነዳጅ ስርጭት)</span>
+          <span>{t('Monthly Distribution Report (ወርሃዊ የነዳጅ ስርጭት)')}</span>
         </button>
         )}
 
@@ -238,7 +240,7 @@ export const ReportsPage: React.FC = () => {
                 : 'border-transparent text-gov-muted hover:text-gov-ink'
             }`}
           >
-            Agriculture & Farmer Registry
+            {t('Agriculture & Farmer Registry')}
           </button>
         )}
 
@@ -252,7 +254,7 @@ export const ReportsPage: React.FC = () => {
                 : 'border-transparent text-gov-muted hover:text-gov-ink'
             }`}
           >
-            Trade Quotas & Stations
+            {t('Trade Quotas & Stations')}
           </button>
         )}
 
@@ -266,7 +268,7 @@ export const ReportsPage: React.FC = () => {
                 : 'border-transparent text-gov-muted hover:text-gov-ink'
             }`}
           >
-            Station Dispensing & Logs
+            {t('Station Dispensing & Logs')}
           </button>
         )}
       </div>
@@ -274,7 +276,7 @@ export const ReportsPage: React.FC = () => {
       {/* Filter Bar */}
       <div className="bg-white border border-gov-line rounded-xl p-4 shadow-sm flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3 text-xs">
-          <span className="font-semibold text-gov-ink">Reporting Period:</span>
+          <span className="font-semibold text-gov-ink">{t('Reporting Period:')}</span>
           <select
             value={periodMonth}
             onChange={(e) => setPeriodMonth(parseInt(e.target.value))}
@@ -282,7 +284,7 @@ export const ReportsPage: React.FC = () => {
           >
             {ETHIOPIAN_MONTHS.map((m) => (
               <option key={m.index} value={m.index}>
-                {m.en} ({m.am})
+                {language === 'am' ? m.am : m.en}
               </option>
             ))}
           </select>
@@ -293,7 +295,7 @@ export const ReportsPage: React.FC = () => {
           >
             {ethiopianYearChoices().map((year) => (
               <option key={year} value={year}>
-                {year} ዓ.ም.
+                {year} {t(language === 'am' ? 'ዓ.ም.' : 'EC')}
               </option>
             ))}
           </select>
@@ -310,35 +312,35 @@ export const ReportsPage: React.FC = () => {
           {/* Executive Overview Cards */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div className="bg-white border border-gov-line rounded-xl p-4 shadow-sm text-center">
-              <span className="text-[10px] font-bold text-gov-muted uppercase tracking-wider block">Total Fuel Requested</span>
+              <span className="text-[10px] font-bold text-gov-muted uppercase tracking-wider block">{t('Total Fuel Requested')}</span>
               <div className="text-xl font-black text-gov-blue mt-1">
-                {performanceData.reduce((acc, p) => acc + (p.requestedLiters || 0), 0).toLocaleString()} <span className="text-xs">L</span>
+                {performanceData.reduce((acc, p) => acc + (p.requestedLiters || 0), 0).toLocaleString()} <span className="text-xs">{t('L')}</span>
               </div>
-              <span className="text-[10px] text-slate-500 font-medium">Authorized demand across {performanceData.length} month(s)</span>
+              <span className="text-[10px] text-slate-500 font-medium">{t('Authorized demand across')} {performanceData.length} {t('month(s)')}</span>
             </div>
 
             <div className="bg-white border border-gov-line rounded-xl p-4 shadow-sm text-center">
-              <span className="text-[10px] font-bold text-gov-muted uppercase tracking-wider block">Total Fuel Dispensed</span>
+              <span className="text-[10px] font-bold text-gov-muted uppercase tracking-wider block">{t('Total Fuel Dispensed')}</span>
               <div className="text-xl font-black text-emerald-700 mt-1">
-                {performanceData.reduce((acc, p) => acc + (p.dispensedLiters || 0), 0).toLocaleString()} <span className="text-xs">L</span>
+                {performanceData.reduce((acc, p) => acc + (p.dispensedLiters || 0), 0).toLocaleString()} <span className="text-xs">{t('L')}</span>
               </div>
-              <span className="text-[10px] text-emerald-600 font-medium">Verified pump transactions</span>
+              <span className="text-[10px] text-emerald-600 font-medium">{t('Verified pump transactions')}</span>
             </div>
 
             <div className="bg-white border border-gov-line rounded-xl p-4 shadow-sm text-center">
-              <span className="text-[10px] font-bold text-gov-muted uppercase tracking-wider block">Remaining Unused Fuel</span>
+              <span className="text-[10px] font-bold text-gov-muted uppercase tracking-wider block">{t('Remaining Unused Fuel')}</span>
               <div className="text-xl font-black text-amber-700 mt-1">
-                {performanceData.reduce((acc, p) => acc + (p.remainingLiters || 0), 0).toLocaleString()} <span className="text-xs">L</span>
+                {performanceData.reduce((acc, p) => acc + (p.remainingLiters || 0), 0).toLocaleString()} <span className="text-xs">{t('L')}</span>
               </div>
-              <span className="text-[10px] text-rose-600 font-bold">Strict zero carryover (expired)</span>
+              <span className="text-[10px] text-rose-600 font-bold">{t('Strict zero carryover (expired)')}</span>
             </div>
 
             <div className="bg-white border border-gov-line rounded-xl p-4 shadow-sm text-center">
-              <span className="text-[10px] font-bold text-gov-muted uppercase tracking-wider block">Beneficiary Farmers</span>
+              <span className="text-[10px] font-bold text-gov-muted uppercase tracking-wider block">{t('Beneficiary Farmers')}</span>
               <div className="text-xl font-black text-slate-900 mt-1">
                 {drilldownData?.summary?.totalFarmers || performanceData[0]?.totalFarmers || 0}
               </div>
-              <span className="text-[10px] text-gov-blue font-medium">Registered irrigators</span>
+              <span className="text-[10px] text-gov-blue font-medium">{t('Registered irrigators')}</span>
             </div>
           </div>
 
@@ -348,14 +350,12 @@ export const ReportsPage: React.FC = () => {
               <div>
                 <h3 className="text-sm font-bold text-gov-ink flex items-center gap-2">
                   <Fuel size={16} className="text-gov-blue" />
-                  <span>Monthly Fuel Allocation & Collection Tracking</span>
+                  <span>{t('Monthly Fuel Allocation & Collection Tracking')}</span>
                 </h3>
-                <p className="text-[11px] text-gov-muted">
-                  Overview of requested fuel, actual dispensing, unconsumed volumes, and farmer collection progress.
-                </p>
+                <p className="text-[11px] text-gov-muted">{t('Overview of requested fuel, actual dispensing, unconsumed volumes, and farmer collection progress.')}</p>
               </div>
               <span className="text-[10px] font-bold text-slate-500 bg-slate-100 px-2.5 py-1 rounded-lg">
-                Year: {periodYear}
+                {t('Year')}: {periodYear}
               </span>
             </div>
 
@@ -363,15 +363,15 @@ export const ReportsPage: React.FC = () => {
               <table className="w-full text-left text-xs">
                 <thead>
                   <tr className="bg-slate-50 border-b border-gov-line font-bold text-[10px] text-gov-muted uppercase tracking-wider">
-                    <th className="p-3">Month</th>
-                    <th className="p-3 text-center">Total Farmers</th>
-                    <th className="p-3 text-right">Requested Fuel</th>
-                    <th className="p-3 text-right">Dispensed Fuel</th>
-                    <th className="p-3 text-right">Unused Fuel</th>
-                    <th className="p-3 text-center">Farmers Completed</th>
-                    <th className="p-3 text-center">Farmers Partial</th>
-                    <th className="p-3 text-center">Farmers Not Collected</th>
-                    <th className="p-3 text-right">Action</th>
+                    <th className="p-3">{t('Month')}</th>
+                    <th className="p-3 text-center">{t('Total Farmers')}</th>
+                    <th className="p-3 text-right">{t('Requested Fuel')}</th>
+                    <th className="p-3 text-right">{t('Dispensed Fuel')}</th>
+                    <th className="p-3 text-right">{t('Unused Fuel')}</th>
+                    <th className="p-3 text-center">{t('Farmers Completed')}</th>
+                    <th className="p-3 text-center">{t('Farmers Partial')}</th>
+                    <th className="p-3 text-center">{t('Farmers Not Collected')}</th>
+                    <th className="p-3 text-right">{t('Action')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100">
@@ -390,7 +390,7 @@ export const ReportsPage: React.FC = () => {
                             <span>{row.monthLabel}</span>
                             {isSelected && (
                               <span className="text-[9px] bg-gov-blue text-white px-1.5 py-0.2 rounded font-bold">
-                                ACTIVE DRILLDOWN
+                                {t('ACTIVE DRILLDOWN')}
                               </span>
                             )}
                           </div>
@@ -433,7 +433,7 @@ export const ReportsPage: React.FC = () => {
                                 : 'bg-white text-slate-700 border border-slate-300 hover:bg-slate-100'
                             }`}
                           >
-                            <span>Drilldown</span>
+                            <span>{t('Drilldown')}</span>
                             <ChevronRight size={12} />
                           </button>
                         </td>
@@ -443,7 +443,7 @@ export const ReportsPage: React.FC = () => {
                   {performanceData.length === 0 && !loading && (
                     <tr>
                       <td colSpan={9} className="p-8 text-center text-slate-400 text-xs">
-                        No monthly fuel performance records found for {periodYear}.
+                        {t('No monthly fuel performance records found for')} {periodYear}.
                       </td>
                     </tr>
                   )}
@@ -459,7 +459,7 @@ export const ReportsPage: React.FC = () => {
                 <div>
                   <h3 className="text-base font-bold text-gov-ink flex items-center gap-2">
                     <Building size={18} className="text-gov-blue" />
-                    <span>Monthly Drilldown: {drilldownData?.period?.monthLabel || `${selectedDrilldownPeriod.month}/${selectedDrilldownPeriod.year}`}</span>
+                    <span>{t('Monthly Drilldown')}: {drilldownData?.period?.monthLabel || `${selectedDrilldownPeriod.month}/${selectedDrilldownPeriod.year}`}</span>
                   </h3>
                   <p className="text-[11px] text-gov-muted">
                     Sub-city and Kebele breakdown with individual beneficiary farmer dispensing statuses.
@@ -468,9 +468,9 @@ export const ReportsPage: React.FC = () => {
 
                 <div className="flex items-center gap-3">
                   <div className="text-right">
-                    <div className="text-[10px] text-slate-500 font-bold uppercase">Period Collection Rate</div>
+                    <div className="text-[10px] text-slate-500 font-bold uppercase">{t('Period Collection Rate')}</div>
                     <div className="text-base font-black text-emerald-700">
-                      {drilldownData?.summary?.completionRate || 0}% Completed
+                      {drilldownData?.summary?.completionRate || 0}% {t('Completed')}
                     </div>
                   </div>
                 </div>
@@ -479,7 +479,7 @@ export const ReportsPage: React.FC = () => {
               {drilldownLoading ? (
                 <div className="p-12 text-center text-slate-400 text-xs flex flex-col items-center gap-2">
                   <RefreshCw size={24} className="animate-spin text-gov-blue" />
-                  <span>Loading monthly performance drilldown data...</span>
+                  <span>{t('Loading monthly performance drilldown data...')}</span>
                 </div>
               ) : (
                 <>
@@ -487,20 +487,20 @@ export const ReportsPage: React.FC = () => {
                   <div className="space-y-2">
                     <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
                       <Building2 size={14} className="text-gov-blue" />
-                      <span>Administrative Breakdown (Sub-City → Kebele)</span>
+                      <span>{t('Administrative Breakdown (Sub-City → Kebele)')}</span>
                     </h4>
 
                     <div className="border border-slate-200 rounded-xl overflow-hidden bg-white shadow-2xs">
                       <table className="w-full text-left text-xs">
                         <thead>
                           <tr className="bg-slate-50 border-b border-slate-200 font-bold text-[10px] text-slate-500 uppercase tracking-wider">
-                            <th className="p-2.5">Sub-City</th>
-                            <th className="p-2.5">Kebele</th>
-                            <th className="p-2.5 text-center">Farmers</th>
-                            <th className="p-2.5 text-right">Requested (L)</th>
-                            <th className="p-2.5 text-right">Dispensed (L)</th>
-                            <th className="p-2.5 text-right">Remaining (L)</th>
-                            <th className="p-2.5 text-center">Collection Status</th>
+                            <th className="p-2.5">{t('Sub-City')}</th>
+                            <th className="p-2.5">{t('Kebele')}</th>
+                            <th className="p-2.5 text-center">{t('Farmers')}</th>
+                            <th className="p-2.5 text-right">{t('Requested (L)')}</th>
+                            <th className="p-2.5 text-right">{t('Dispensed (L)')}</th>
+                            <th className="p-2.5 text-right">{t('Remaining (L)')}</th>
+                            <th className="p-2.5 text-center">{t('Collection Status')}</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100">
@@ -521,11 +521,11 @@ export const ReportsPage: React.FC = () => {
                                 </td>
                                 <td className="p-2.5 text-center">
                                   <div className="flex items-center justify-center gap-1 text-[10px]">
-                                    <span className="text-emerald-700 font-bold">{kb.completedFarmers} done</span>
+                                    <span className="text-emerald-700 font-bold">{kb.completedFarmers} {t('done')}</span>
                                     <span>·</span>
-                                    <span className="text-amber-700 font-medium">{kb.partialFarmers} partial</span>
+                                    <span className="text-amber-700 font-medium">{kb.partialFarmers} {t('partial')}</span>
                                     <span>·</span>
-                                    <span className="text-slate-500">{kb.notCollectedFarmers} none</span>
+                                    <span className="text-slate-500">{kb.notCollectedFarmers} {t('none')}</span>
                                   </div>
                                 </td>
                               </tr>
@@ -534,7 +534,7 @@ export const ReportsPage: React.FC = () => {
                           {(!drilldownData?.subCities || drilldownData.subCities.length === 0) && (
                             <tr>
                               <td colSpan={7} className="p-6 text-center text-slate-400 text-xs">
-                                No administrative breakdown records available for this month.
+                                {t('No administrative breakdown records available for this month.')}
                               </td>
                             </tr>
                           )}
@@ -548,7 +548,7 @@ export const ReportsPage: React.FC = () => {
                     <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
                       <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
                         <Users size={14} className="text-gov-blue" />
-                        <span>Individual Farmer Collection Details ({drilldownData?.farmers?.length || 0})</span>
+                        <span>{t('Individual Farmer Collection Details')} ({drilldownData?.farmers?.length || 0})</span>
                       </h4>
 
                       <div className="flex items-center gap-2 w-full sm:w-auto">
@@ -556,7 +556,7 @@ export const ReportsPage: React.FC = () => {
                           <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
                           <input
                             type="text"
-                            placeholder="Search farmer name, code, kebele..."
+                            placeholder={t('Search farmer name, code, kebele...')}
                             value={drilldownSearch}
                             onChange={(e) => setDrilldownSearch(e.target.value)}
                             className="w-full pl-8 pr-3 py-1.5 text-xs border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-1 focus:ring-gov-blue"
@@ -568,10 +568,10 @@ export const ReportsPage: React.FC = () => {
                           onChange={(e) => setDrilldownStatusFilter(e.target.value as any)}
                           className="px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white focus:outline-none font-medium text-slate-700"
                         >
-                          <option value="ALL">All Statuses</option>
-                          <option value="COMPLETED">Completed Only</option>
-                          <option value="PARTIAL">Partially Collected</option>
-                          <option value="NOT_COLLECTED">Not Collected</option>
+                          <option value="ALL">{t('All Statuses')}</option>
+                          <option value="COMPLETED">{t('Completed Only')}</option>
+                          <option value="PARTIAL">{t('Partially Collected')}</option>
+                          <option value="NOT_COLLECTED">{t('Not Collected')}</option>
                         </select>
                       </div>
                     </div>
@@ -580,15 +580,15 @@ export const ReportsPage: React.FC = () => {
                       <table className="w-full text-left text-xs">
                         <thead>
                           <tr className="bg-slate-50 border-b border-slate-200 font-bold text-[10px] text-slate-500 uppercase tracking-wider sticky top-0">
-                            <th className="p-2.5">Farmer Code</th>
-                            <th className="p-2.5">Full Name & Phone</th>
-                            <th className="p-2.5">Sub-City & Kebele</th>
-                            <th className="p-2.5">Fuel Type</th>
-                            <th className="p-2.5 text-right">Quota (L)</th>
-                            <th className="p-2.5 text-right">Dispensed (L)</th>
-                            <th className="p-2.5 text-right">Unused (L)</th>
-                            <th className="p-2.5 text-center">Status</th>
-                            <th className="p-2.5">Assigned Station</th>
+                            <th className="p-2.5">{t('Farmer Code')}</th>
+                            <th className="p-2.5">{t('Full Name & Phone')}</th>
+                            <th className="p-2.5">{t('Sub-City & Kebele')}</th>
+                            <th className="p-2.5">{t('Fuel Type')}</th>
+                            <th className="p-2.5 text-right">{t('Quota (L)')}</th>
+                            <th className="p-2.5 text-right">{t('Dispensed (L)')}</th>
+                            <th className="p-2.5 text-right">{t('Unused (L)')}</th>
+                            <th className="p-2.5 text-center">{t('Status')}</th>
+                            <th className="p-2.5">{t('Assigned Station')}</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100">
@@ -639,15 +639,15 @@ export const ReportsPage: React.FC = () => {
                                   <td className="p-2.5 text-center">
                                     {f.collectionStatus === 'COMPLETED' ? (
                                       <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 flex items-center justify-center gap-1">
-                                        <CheckCircle2 size={10} /> Completed
+                                        <CheckCircle2 size={10} /> {t('Completed')}
                                       </span>
                                     ) : f.collectionStatus === 'PARTIAL' ? (
                                       <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300 flex items-center justify-center gap-1">
-                                        <Clock size={10} /> Partial
+                                        <Clock size={10} /> {t('Partial')}
                                       </span>
                                     ) : (
                                       <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600 border border-slate-300 flex items-center justify-center gap-1">
-                                        <AlertCircle size={10} /> Not Collected
+                                        <AlertCircle size={10} /> {t('Not Collected')}
                                       </span>
                                     )}
                                   </td>
@@ -678,7 +678,7 @@ export const ReportsPage: React.FC = () => {
           <div className="bg-white border border-gov-line rounded-xl p-5 shadow-sm space-y-4">
             <h3 className="text-xs font-bold text-gov-ink uppercase tracking-wider flex items-center gap-2">
               <Layers size={16} className="text-gov-blue" />
-              <span>Monthly Quota vs Actual Fuel Consumption</span>
+              <span>{t('Monthly Quota vs Actual Fuel Consumption')}</span>
             </h3>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -686,12 +686,12 @@ export const ReportsPage: React.FC = () => {
                 <div key={idx} className="p-4 rounded-xl bg-gray-50 border border-gov-line space-y-2 text-xs">
                   <div className="flex justify-between items-center">
                     <span className="font-bold text-gov-ink text-sm">{fuel.fuelType}</span>
-                    <span className="font-mono text-gov-blue font-bold">{fuel.usageRate}% Dispensed</span>
+                    <span className="font-mono text-gov-blue font-bold">{fuel.usageRate}% {t('Dispensed')}</span>
                   </div>
                   <div className="flex justify-between text-gov-muted">
-                    <span>Allocated: <b>{fuel.totalAllocated.toLocaleString()} L</b></span>
-                    <span>Consumed: <b>{fuel.totalUsed.toLocaleString()} L</b></span>
-                    <span>Remaining: <b className="text-gov-ink">{fuel.totalRemaining.toLocaleString()} L</b></span>
+                    <span>{t('Allocated:')}<b>{fuel.totalAllocated.toLocaleString()} L</b></span>
+                    <span>{t('Consumed:')}<b>{fuel.totalUsed.toLocaleString()} L</b></span>
+                    <span>{t('Remaining:')}<b className="text-gov-ink">{fuel.totalRemaining.toLocaleString()} L</b></span>
                   </div>
                   <div className="h-2 rounded-full bg-[#edf1f7] overflow-hidden">
                     <div
@@ -709,7 +709,7 @@ export const ReportsPage: React.FC = () => {
             <div className="p-[16px_18px] border-b border-gov-line flex justify-between items-center">
               <h3 className="text-xs font-bold text-gov-ink uppercase tracking-wider flex items-center gap-2">
                 <Building2 size={16} className="text-gov-blue" />
-                <span>Fuel Station Distribution Records</span>
+                <span>{t('Fuel Station Distribution Records')}</span>
               </h3>
             </div>
 
@@ -717,11 +717,11 @@ export const ReportsPage: React.FC = () => {
               <table className="w-full text-left text-xs">
                 <thead>
                   <tr className="border-b border-gov-line bg-gray-50/50">
-                    <th className="p-3 text-[10px] font-bold text-gov-muted uppercase tracking-wider">Station Name</th>
-                    <th className="p-3 text-[10px] font-bold text-gov-muted uppercase tracking-wider">Location</th>
-                    <th className="p-3 text-[10px] font-bold text-gov-muted uppercase tracking-wider">Sub-City Links</th>
-                    <th className="p-3 text-[10px] font-bold text-gov-muted uppercase tracking-wider">Dispensed Volume</th>
-                    <th className="p-3 text-[10px] font-bold text-gov-muted uppercase tracking-wider">Total Revenue</th>
+                    <th className="p-3 text-[10px] font-bold text-gov-muted uppercase tracking-wider">{t('Station Name')}</th>
+                    <th className="p-3 text-[10px] font-bold text-gov-muted uppercase tracking-wider">{t('Location')}</th>
+                    <th className="p-3 text-[10px] font-bold text-gov-muted uppercase tracking-wider">{t('Sub-City Links')}</th>
+                    <th className="p-3 text-[10px] font-bold text-gov-muted uppercase tracking-wider">{t('Dispensed Volume')}</th>
+                    <th className="p-3 text-[10px] font-bold text-gov-muted uppercase tracking-wider">{t('Total Revenue')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100">
@@ -732,7 +732,7 @@ export const ReportsPage: React.FC = () => {
                         <div className="text-[10px] font-mono text-gov-muted">{st.code}</div>
                       </td>
                       <td className="p-3 text-gov-muted">{st.location}</td>
-                      <td className="p-3 font-semibold text-gov-blue">{st.subCityAssignmentsCount || 0} Sub-Cities</td>
+                      <td className="p-3 font-semibold text-gov-blue">{st.subCityAssignmentsCount || 0} {t('Sub-Cities')}</td>
                       <td className="p-3 font-bold text-gov-ink font-mono">{st.dispensedLiters.toLocaleString()} L</td>
                       <td className="p-3 font-bold text-gov-ink font-mono">{st.totalRevenueBirr.toLocaleString()} ETB</td>
                     </tr>
@@ -749,35 +749,35 @@ export const ReportsPage: React.FC = () => {
         <div className="space-y-6">
           <div className="grid grid-cols-1 sm:grid-cols-4 gap-3.5">
             <div className="bg-white border rounded-xl p-4 shadow-sm">
-              <div className="text-xs text-gov-muted">Eligible Farmers</div>
+              <div className="text-xs text-gov-muted">{t('Eligible Farmers')}</div>
               <div className="text-2xl font-bold text-gov-ink mt-1">{data?.eligibilityCounts?.ELIGIBLE || 0}</div>
             </div>
             <div className="bg-white border rounded-xl p-4 shadow-sm">
-              <div className="text-xs text-gov-muted">Under Review</div>
+              <div className="text-xs text-gov-muted">{t('Under Review')}</div>
               <div className="text-2xl font-bold text-amber-600 mt-1">{data?.eligibilityCounts?.UNDER_REVIEW || 0}</div>
             </div>
             <div className="bg-white border rounded-xl p-4 shadow-sm">
-              <div className="text-xs text-gov-muted">Suspended</div>
+              <div className="text-xs text-gov-muted">{t('Suspended')}</div>
               <div className="text-2xl font-bold text-red-600 mt-1">{data?.eligibilityCounts?.SUSPENDED || 0}</div>
             </div>
             <div className="bg-white border rounded-xl p-4 shadow-sm">
-              <div className="text-xs text-gov-muted">Ineligible</div>
+              <div className="text-xs text-gov-muted">{t('Ineligible')}</div>
               <div className="text-2xl font-bold text-slate-500 mt-1">{data?.eligibilityCounts?.INELIGIBLE || 0}</div>
             </div>
           </div>
 
           <div className="bg-white border border-gov-line rounded-xl overflow-hidden shadow-sm">
             <div className="p-4 border-b">
-              <h3 className="text-xs font-bold text-gov-ink uppercase tracking-wider">Sub-City & Kebele Distribution</h3>
+              <h3 className="text-xs font-bold text-gov-ink uppercase tracking-wider">{t('Sub-City & Kebele Distribution')}</h3>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead>
                   <tr className="border-b bg-gray-50">
-                    <th className="p-3">Sub-City</th>
-                    <th className="p-3">Code</th>
-                    <th className="p-3">Registered Farmers</th>
-                    <th className="p-3">Kebeles Count</th>
+                    <th className="p-3">{t('Sub-City')}</th>
+                    <th className="p-3">{t('Code')}</th>
+                    <th className="p-3">{t('Registered Farmers')}</th>
+                    <th className="p-3">{t('Kebeles Count')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100">
@@ -786,7 +786,7 @@ export const ReportsPage: React.FC = () => {
                       <td className="p-3 font-semibold">{sc.name}</td>
                       <td className="p-3 font-mono">{sc.code}</td>
                       <td className="p-3 font-bold text-gov-ink">{sc.totalFarmers}</td>
-                      <td className="p-3 text-gov-muted">{sc.kebeles?.length || 0} Kebeles</td>
+                      <td className="p-3 text-gov-muted">{sc.kebeles?.length || 0} {t('Kebeles')}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -801,19 +801,19 @@ export const ReportsPage: React.FC = () => {
         <div className="space-y-6">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
             <div className="bg-white border rounded-xl p-4 shadow-sm">
-              <div className="text-xs text-gov-muted">Authorized Quota Volume</div>
+              <div className="text-xs text-gov-muted">{t('Authorized Quota Volume')}</div>
               <div className="text-2xl font-bold text-gov-ink mt-1">
                 {Number(data?.authorizationsSummary?.totalAuthorizedLiters || 0).toLocaleString()} L
               </div>
             </div>
             <div className="bg-white border rounded-xl p-4 shadow-sm">
-              <div className="text-xs text-gov-muted">Total Dispensed Fuel</div>
+              <div className="text-xs text-gov-muted">{t('Total Dispensed Fuel')}</div>
               <div className="text-2xl font-bold text-gov-blue mt-1">
                 {Number(data?.authorizationsSummary?.totalConsumedLiters || 0).toLocaleString()} L
               </div>
             </div>
             <div className="bg-white border rounded-xl p-4 shadow-sm">
-              <div className="text-xs text-gov-muted">Active Shortage Alerts</div>
+              <div className="text-xs text-gov-muted">{t('Active Shortage Alerts')}</div>
               <div className="text-2xl font-bold text-amber-600 mt-1">
                 {data?.activeShortages?.length || 0}
               </div>
@@ -822,17 +822,17 @@ export const ReportsPage: React.FC = () => {
 
           <div className="bg-white border border-gov-line rounded-xl overflow-hidden shadow-sm">
             <div className="p-4 border-b">
-              <h3 className="text-xs font-bold text-gov-ink uppercase tracking-wider">Official Station Performance</h3>
+              <h3 className="text-xs font-bold text-gov-ink uppercase tracking-wider">{t('Official Station Performance')}</h3>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead>
                   <tr className="border-b bg-gray-50">
-                    <th className="p-3">Station</th>
-                    <th className="p-3">Representative</th>
-                    <th className="p-3">Sub-Cities Covered</th>
-                    <th className="p-3">Transactions</th>
-                    <th className="p-3">Dispensed Volume</th>
+                    <th className="p-3">{t('Station')}</th>
+                    <th className="p-3">{t('Representative')}</th>
+                    <th className="p-3">{t('Sub-Cities Covered')}</th>
+                    <th className="p-3">{t('Transactions')}</th>
+                    <th className="p-3">{t('Dispensed Volume')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100">
@@ -846,7 +846,7 @@ export const ReportsPage: React.FC = () => {
                         {st.representative ? (
                           <span className="text-green-700 font-semibold">{st.representative.fullName}</span>
                         ) : (
-                          <span className="text-amber-600 font-semibold">Unassigned</span>
+                          <span className="text-amber-600 font-semibold">{t('Unassigned')}</span>
                         )}
                       </td>
                       <td className="p-3 text-gov-muted">
@@ -869,7 +869,7 @@ export const ReportsPage: React.FC = () => {
           <div className="bg-white border rounded-xl p-5 shadow-sm space-y-3">
             <div className="flex justify-between items-center border-b pb-3">
               <div>
-                <h2 className="text-base font-bold text-gov-ink">{data?.station?.name || 'Fuel Station'}</h2>
+                <h2 className="text-base font-bold text-gov-ink">{data?.station?.name || t('Fuel Station')}</h2>
                 <p className="text-xs text-gov-muted">{data?.station?.code} • {data?.station?.location}</p>
               </div>
               <StatusBadge status={data?.station?.isActive ? 'ACTIVE' : 'INACTIVE'} />
@@ -877,15 +877,15 @@ export const ReportsPage: React.FC = () => {
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2 text-xs">
               <div>
-                <span className="text-gov-muted">Total Transactions:</span>
+                <span className="text-gov-muted">{t('Total Transactions:')}</span>
                 <div className="text-xl font-bold text-gov-ink">{data?.summary?.totalTransactions || 0}</div>
               </div>
               <div>
-                <span className="text-gov-muted">Dispensed Volume:</span>
+                <span className="text-gov-muted">{t('Dispensed Volume:')}</span>
                 <div className="text-xl font-bold text-gov-blue">{Number(data?.summary?.totalDispensedLiters || 0).toLocaleString()} L</div>
               </div>
               <div>
-                <span className="text-gov-muted">Verified Scans Success:</span>
+                <span className="text-gov-muted">{t('Verified Scans Success:')}</span>
                 <div className="text-xl font-bold text-green-700">{data?.verificationSummary?.successCount || 0} / {data?.verificationSummary?.total || 0}</div>
               </div>
             </div>
@@ -894,7 +894,7 @@ export const ReportsPage: React.FC = () => {
           {/* Verification rejection breakdown */}
           {data?.verificationSummary?.rejectionBreakdown && Object.keys(data.verificationSummary.rejectionBreakdown).length > 0 && (
             <div className="bg-white border rounded-xl p-4 shadow-sm space-y-2 text-xs">
-              <h3 className="font-bold text-gov-ink uppercase tracking-wider text-[11px]">Rejection Reason Breakdown</h3>
+              <h3 className="font-bold text-gov-ink uppercase tracking-wider text-[11px]">{t('Rejection Reason Breakdown')}</h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
                 {Object.entries(data.verificationSummary.rejectionBreakdown).map(([reason, count]) => (
                   <div key={reason} className="p-2.5 rounded-lg bg-red-50/50 border border-red-100 flex justify-between items-center">

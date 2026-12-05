@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Edit3, MapPin, Search, X } from 'lucide-react';
 import { RequirementSubCity } from '../../utils/monthlyRequirement';
+import { useLanguage } from '../../context/LanguageContext';
 
 interface FlatFarmerRow {
   farmerId: string;
@@ -40,6 +41,7 @@ export const RequirementBreakdown: React.FC<RequirementBreakdownProps> = ({
   onToggleAllFiltered,
   onEditFarmer,
 }) => {
+  const { t } = useLanguage();
   const [selectedSubCityId, setSelectedSubCityId] = useState<string>('ALL');
   const [selectedKebeleId, setSelectedKebeleId] = useState<string>('ALL');
   const [search, setSearch] = useState<string>('');
@@ -138,7 +140,7 @@ export const RequirementBreakdown: React.FC<RequirementBreakdownProps> = ({
   if (subCities.length === 0) {
     return (
       <div className="px-4 py-8 text-center text-sm text-slate-500">
-        No eligible farmers are available for this requirement.
+        {t('No eligible farmers are available for this requirement.')}
       </div>
     );
   }
@@ -149,7 +151,7 @@ export const RequirementBreakdown: React.FC<RequirementBreakdownProps> = ({
       <div className="flex flex-wrap items-center gap-2.5 border-b border-slate-200 bg-slate-50/70 px-4 py-3">
         <div className="flex items-center gap-1.5">
           <label htmlFor="req-subcity-filter" className="text-[11px] font-semibold text-slate-600">
-            Sub-City:
+            {t('Sub-City:')}
           </label>
           <select
             id="req-subcity-filter"
@@ -157,7 +159,7 @@ export const RequirementBreakdown: React.FC<RequirementBreakdownProps> = ({
             onChange={(e) => handleSubCityChange(e.target.value)}
             className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-800 focus:border-gov-blue focus:outline-none"
           >
-            <option value="ALL">All Sub-Cities ({subCities.length})</option>
+            <option value="ALL">{t('All Sub-Cities')} ({subCities.length})</option>
             {subCities.map((sc) => (
               <option key={sc.id} value={sc.id}>
                 {sc.name} ({sc.farmerCount})
@@ -168,7 +170,7 @@ export const RequirementBreakdown: React.FC<RequirementBreakdownProps> = ({
 
         <div className="flex items-center gap-1.5">
           <label htmlFor="req-kebele-filter" className="text-[11px] font-semibold text-slate-600">
-            Kebele:
+            {t('Kebele:')}
           </label>
           <select
             id="req-kebele-filter"
@@ -176,7 +178,7 @@ export const RequirementBreakdown: React.FC<RequirementBreakdownProps> = ({
             onChange={(e) => setSelectedKebeleId(e.target.value)}
             className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-800 focus:border-gov-blue focus:outline-none"
           >
-            <option value="ALL">All Kebeles ({availableKebeles.length})</option>
+            <option value="ALL">{t('All Kebeles')} ({availableKebeles.length})</option>
             {availableKebeles.map((kb) => (
               <option key={kb.id} value={kb.id}>
                 {kb.name}
@@ -191,7 +193,7 @@ export const RequirementBreakdown: React.FC<RequirementBreakdownProps> = ({
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search farmer name or ID..."
+            placeholder={t('Search farmer name or ID...')}
             className="w-full rounded-lg border border-slate-300 bg-white py-1.5 pl-8 pr-7 text-xs text-slate-800 placeholder-slate-400 focus:border-gov-blue focus:outline-none"
           />
           {search && (
@@ -199,7 +201,7 @@ export const RequirementBreakdown: React.FC<RequirementBreakdownProps> = ({
               type="button"
               onClick={() => setSearch('')}
               className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
-              aria-label="Clear search"
+              aria-label={t('Clear search')}
             >
               <X size={12} />
             </button>
@@ -223,35 +225,35 @@ export const RequirementBreakdown: React.FC<RequirementBreakdownProps> = ({
                     onChange={(e) =>
                       onToggleAllFiltered?.(filteredUniqueFarmerIds, e.target.checked)
                     }
-                    title={allFilteredSelected ? 'Unselect all filtered farmers' : 'Select all filtered farmers'}
+                    title={allFilteredSelected ? t('Unselect all filtered farmers') : t('Select all filtered farmers')}
                     className="h-3.5 w-3.5 cursor-pointer rounded border-slate-300 text-gov-blue focus:ring-gov-blue"
                   />
                 </th>
               )}
               <th className="w-10 px-3 py-2.5 text-center">#</th>
-              <th className="px-3 py-2.5">Farmer Name</th>
-              <th className="px-3 py-2.5">Farmer ID</th>
-              <th className="px-3 py-2.5">Sub-City</th>
-              <th className="px-3 py-2.5">Kebele</th>
-              <th className="px-3 py-2.5">Fuel Type</th>
-              <th className="px-3 py-2.5 text-right">Monthly Quota</th>
-              <th className="px-3 py-2.5">Assigned Station</th>
-              {selectable && <th className="px-3 py-2.5 text-center">Request</th>}
-              {onEditFarmer && <th className="px-3 py-2.5 text-right">Edit</th>}
+              <th className="px-3 py-2.5">{t('Farmer Name')}</th>
+              <th className="px-3 py-2.5">{t('Farmer ID')}</th>
+              <th className="px-3 py-2.5">{t('Sub-City')}</th>
+              <th className="px-3 py-2.5">{t('Kebele')}</th>
+              <th className="px-3 py-2.5">{t('Fuel Type')}</th>
+              <th className="px-3 py-2.5 text-right">{t('Monthly Quota')}</th>
+              <th className="px-3 py-2.5">{t('Assigned Station')}</th>
+              {selectable && <th className="px-3 py-2.5 text-center">{t('Request')}</th>}
+              {onEditFarmer && <th className="px-3 py-2.5 text-right">{t('Edit')}</th>}
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
             {flatRows.length === 0 ? (
               <tr>
                 <td colSpan={8 + (selectable ? 2 : 0) + (onEditFarmer ? 1 : 0)} className="px-4 py-8 text-center text-xs text-slate-500">
-                  No farmers match the selected Sub-City / Kebele filter.
+                  {t('No farmers match the selected Sub-City / Kebele filter.')}
                 </td>
               </tr>
             ) : (
               flatRows.map((farmer, index) => {
                 const isExcluded = selectable && excludedFarmerIds?.has(farmer.farmerId);
                 const isBothFuel = farmer.fuelTypes.length > 1;
-                const stationText = farmer.assignedStations.join(', ') || 'Pending Trade assignment';
+                const stationText = farmer.assignedStations.join(', ') || t('Pending Trade assignment');
                 return (
                   <tr
                     key={farmer.farmerId}
@@ -265,7 +267,7 @@ export const RequirementBreakdown: React.FC<RequirementBreakdownProps> = ({
                           type="checkbox"
                           checked={!isExcluded}
                           onChange={() => onToggleFarmer?.(farmer.farmerId)}
-                          aria-label={`Include ${farmer.farmerName} in request`}
+                          aria-label={`${t('Include')} ${farmer.farmerName} ${t('in request')}`}
                           className="h-3.5 w-3.5 cursor-pointer rounded border-slate-300 text-gov-blue focus:ring-gov-blue"
                         />
                       </td>
@@ -282,7 +284,7 @@ export const RequirementBreakdown: React.FC<RequirementBreakdownProps> = ({
                     <td className="px-3 py-2.5">
                       {isBothFuel ? (
                         <span className="inline-flex items-center rounded-full bg-purple-50 px-2 py-0.5 text-[11px] font-semibold text-purple-700">
-                          Both
+                          {t('Both')}
                         </span>
                       ) : (
                         farmer.fuelTypes[0]
@@ -306,11 +308,11 @@ export const RequirementBreakdown: React.FC<RequirementBreakdownProps> = ({
                       <td className="px-3 py-2.5 text-center">
                         {isExcluded ? (
                           <span className="inline-block rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-semibold text-rose-700">
-                            Excluded
+                            {t('Excluded')}
                           </span>
                         ) : (
                           <span className="inline-block rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
-                            Included
+                            {t('Included')}
                           </span>
                         )}
                       </td>
@@ -321,10 +323,10 @@ export const RequirementBreakdown: React.FC<RequirementBreakdownProps> = ({
                           type="button"
                           onClick={() => onEditFarmer(farmer.farmerId)}
                           className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-1 text-[11px] font-semibold text-gov-blue hover:border-gov-blue/40 hover:bg-blue-50"
-                          title={`Edit ${farmer.farmerName}`}
+                          title={`${t('Edit')} ${farmer.farmerName}`}
                         >
                           <Edit3 size={11} />
-                          <span>Edit</span>
+                          <span>{t('Edit')}</span>
                         </button>
                       </td>
                     )}

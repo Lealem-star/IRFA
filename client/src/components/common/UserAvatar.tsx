@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { User } from '../../types';
 import { getAssetUrl } from '../../services/api';
+import { useLanguage } from '../../context/LanguageContext';
 
 interface UserAvatarProps {
   user: User;
@@ -28,44 +29,47 @@ export const getUserInitials = (user: User): string => {
   return 'US';
 };
 
-export const getRoleTitle = (role: string): { title: string; badge: string; color: string; bg: string; text: string } => {
+export const getRoleTitle = (
+  role: string,
+  t: (text: string) => string = (text) => text,
+): { title: string; badge: string; color: string; bg: string; text: string } => {
   switch (role) {
     case 'AGRICULTURE_OFFICE':
       return {
-        title: 'Agricultural Bureau Officer',
-        badge: 'Agriculture Office',
+        title: t('Agricultural Bureau Officer'),
+        badge: t('Agriculture Office'),
         color: 'emerald',
         bg: 'bg-emerald-50 text-emerald-700 border-emerald-200',
         text: 'text-emerald-700',
       };
     case 'TRADE_OFFICE':
       return {
-        title: 'Trade & Industry Officer',
-        badge: 'Trade Office',
+        title: t('Trade & Industry Officer'),
+        badge: t('Trade Office'),
         color: 'blue',
         bg: 'bg-blue-50 text-blue-700 border-blue-200',
         text: 'text-blue-700',
       };
     case 'STATION_ADMIN':
       return {
-        title: 'Fuel Station Dispatcher',
-        badge: 'Station Admin',
+        title: t('Fuel Station Dispatcher'),
+        badge: t('Station Admin'),
         color: 'amber',
         bg: 'bg-amber-50 text-amber-700 border-amber-200',
         text: 'text-amber-700',
       };
     case 'SYSTEM_ADMIN':
       return {
-        title: 'System Administrator',
-        badge: 'System Admin',
+        title: t('System Administrator'),
+        badge: t('System Admin'),
         color: 'purple',
         bg: 'bg-purple-50 text-purple-700 border-purple-200',
         text: 'text-purple-700',
       };
     default:
       return {
-        title: 'Institutional User',
-        badge: 'User',
+        title: t('Institutional User'),
+        badge: t('User'),
         color: 'slate',
         bg: 'bg-slate-50 text-slate-700 border-slate-200',
         text: 'text-slate-700',
@@ -80,6 +84,7 @@ export const UserAvatar: React.FC<UserAvatarProps> = ({
   showIndicator = false,
 }) => {
   const [imgError, setImgError] = useState(false);
+  const { t } = useLanguage();
 
   const dimensions = {
     sm: 'w-7 h-7 text-[10px]',
@@ -118,7 +123,7 @@ export const UserAvatar: React.FC<UserAvatarProps> = ({
       {showIndicator && (
         <span
           className={`absolute bottom-0 right-0 ${indicatorSizes} rounded-full bg-emerald-500 ring-white`}
-          title="Active Session"
+          title={t('Active Session')}
         />
       )}
     </div>

@@ -6,6 +6,7 @@ import { FuelRequest } from '../../types';
 import { currentEthiopian } from '../../utils/ethiopianCalendar';
 import { getRequirementSummary } from '../../utils/monthlyRequirement';
 import { StatusBadge } from '../../components/common/StatusBadge';
+import { useLanguage } from '../../context/LanguageContext';
 
 const PAGE_SIZE = 25;
 
@@ -30,6 +31,7 @@ interface BuilderResponse {
 }
 
 export const RequestsPage: React.FC = () => {
+  const { t } = useLanguage();
   const period = useMemo(() => currentEthiopian(), []);
   const [requests, setRequests] = useState<FuelRequest[]>([]);
   const [currentRequest, setCurrentRequest] = useState<FuelRequest | undefined>();
@@ -84,7 +86,7 @@ export const RequestsPage: React.FC = () => {
         setBlockedCount(builder?.blockedFarmers?.length || builder?.summary?.blockedCount || 0);
       }
     } catch (loadError: any) {
-      setError(loadError.response?.data?.message || 'Unable to load monthly requirements.');
+      setError(loadError.response?.data?.message || t('Unable to load monthly requirements.'));
     } finally {
       setLoading(false);
       setLoadingMore(false);
@@ -113,30 +115,30 @@ export const RequestsPage: React.FC = () => {
         <div role="alert" className="flex items-center justify-between gap-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700">
           <span>{error}</span>
           <button type="button" onClick={() => loadPage(1, false)} className="inline-flex items-center gap-1 font-semibold">
-            <RefreshCw size={13} /> Retry
+            <RefreshCw size={13} /> {t('Retry')}
           </button>
         </div>
       )}
 
       {loading ? (
-        <p className="py-12 text-center text-sm text-slate-500">Loading monthly requirements…</p>
+        <p className="py-12 text-center text-sm text-slate-500">{t('Loading monthly requirements…')}</p>
       ) : (
         <>
           {currentRequest?.status === 'RETURNED' && (
             <div className="flex flex-wrap items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3">
               <div className="flex items-center gap-2 text-xs text-amber-900">
                 <StatusBadge status="RETURNED" />
-                <span>Trade returned this month’s requirement. Correct farmer records, then open the current requirement to resubmit.</span>
+                <span>{t('Trade returned this month’s requirement. Correct farmer records, then open the current requirement to resubmit.')}</span>
               </div>
             </div>
           )}
           {(!currentRequest || currentRequest.status === 'RETURNED') && blockedCount > 0 && (
             <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900 space-y-0.5">
               <p className="font-bold">
-                {blockedCount} አርሶ አደር(ዎች) ወርሃዊ የነዳጅ መጠናቸው ስላልተሟላ በጊዜያዊነት አልተካተቱም ({blockedCount} farmer(s) excluded)
+                {t(`${blockedCount} farmer(s) excluded`)}
               </p>
               <p>
-                <span className="font-semibold">ሚመለከተው አካል (ግብርና መምሪያ):</span> ዝርዝሩን ለማየትና መረጃውን ለማስተካከል <strong>Prepare &amp; submit</strong> የሚለውን ይክፈቱ።
+                <span className="font-semibold">{t('Concerned office (Agriculture Department):')}</span> {t('Open the list to review and correct records')} <strong>{t('Prepare & submit')}</strong>
               </p>
             </div>
           )}
@@ -144,13 +146,13 @@ export const RequestsPage: React.FC = () => {
             currentPeriod={period}
             currentRequest={currentRequest}
             currentSummary={currentSummary}
-            currentStatusLabel={currentRequest ? undefined : 'Ready to prepare'}
+            currentStatusLabel={currentRequest ? undefined : t('Ready to prepare')}
             currentDetailLabel={
               currentRequest?.status === 'RETURNED'
-                ? 'Correct & resubmit'
+                ? t('Correct & resubmit')
                 : currentRequest
-                  ? 'View details'
-                  : 'Prepare & submit'
+                  ? t('View details')
+                  : t('Prepare & submit')
             }
             history={history}
             hasMore={page < totalPages}

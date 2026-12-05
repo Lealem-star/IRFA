@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useLanguage } from '../../context/LanguageContext';
 import { RefreshCw } from 'lucide-react';
 import api from '../../services/api';
 import { MonthlyRequirementList } from '../../components/requirements/MonthlyRequirementList';
@@ -9,6 +10,7 @@ import { getRequirementSummary } from '../../utils/monthlyRequirement';
 const PAGE_SIZE = 25;
 
 export const IncomingRequestsPage: React.FC = () => {
+  const { t } = useLanguage();
   const period = useMemo(() => currentEthiopian(), []);
   const [requests, setRequests] = useState<FuelRequest[]>([]);
   const [currentRequest, setCurrentRequest] = useState<FuelRequest | undefined>();
@@ -51,7 +53,7 @@ export const IncomingRequestsPage: React.FC = () => {
         setCurrentRequest(activePeriodRequest);
       }
     } catch (loadError: any) {
-      setError(loadError.response?.data?.message || 'Unable to load incoming monthly requirements.');
+      setError(loadError.response?.data?.message || t('Unable to load incoming monthly requirements.'));
     } finally {
       setLoading(false);
       setLoadingMore(false);
@@ -71,32 +73,27 @@ export const IncomingRequestsPage: React.FC = () => {
   return (
     <div className="space-y-4">
       {error && (
-        <div role="alert" className="flex items-center justify-between gap-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700">
-          <span>{error}</span>
+        <div role="alert" className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700">
+          <span className="min-w-0 break-words">{error}</span>
           <button type="button" onClick={() => loadPage(1, false)} className="inline-flex items-center gap-1 font-semibold">
-            <RefreshCw size={13} /> Retry
+            <RefreshCw size={13} /> {t("Retry")}
           </button>
         </div>
       )}
 
       {loading ? (
-        <p className="py-12 text-center text-sm text-slate-500">Loading monthly requirements…</p>
+        <p className="py-12 text-center text-sm text-slate-500">{t("Loading monthly requirements…")}</p>
       ) : (
         <>
-          {waitingForSubmission && (
-            <div className="rounded-lg border border-sky-200 bg-sky-50 px-4 py-3 text-xs text-sky-900">
-              The current month’s requirement will appear here after Agriculture submits it. Trade reviews the same submitted record; farmer data is read-only.
-            </div>
-          )}
           <MonthlyRequirementList
             currentPeriod={period}
             currentRequest={currentRequest}
             currentSummary={currentSummary}
-            currentStatusLabel={waitingForSubmission ? 'Awaiting Agriculture' : undefined}
+            currentStatusLabel={waitingForSubmission ? t('Awaiting Agriculture') : undefined}
             currentDetailLabel={
               currentRequest && ['SUBMITTED', 'UNDER_REVIEW'].includes(currentRequest.status)
-                ? 'Review request'
-                : 'View details'
+                ? t('Review request')
+                : t('View details')
             }
             showCurrentDetails={Boolean(currentRequest)}
             history={history}

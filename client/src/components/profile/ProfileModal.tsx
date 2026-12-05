@@ -1,5 +1,6 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
+import { useLanguage } from '../../context/LanguageContext';
 import api from '../../services/api';
 import {
   X,
@@ -21,15 +22,19 @@ import { UserAvatar, getRoleTitle, getAvatarUrl } from '../common/UserAvatar';
 interface ProfileModalProps {
   isOpen: boolean;
   onClose: () => void;
+  embedded?: boolean;
 }
 
-export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose }) => {
+export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, embedded = false }) => {
   const { user, updateUser } = useAuth();
+  const { t } = useLanguage();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Form states
   const [fullName, setFullName] = useState(user?.fullName || '');
   const [email, setEmail] = useState(user?.email || '');
+  const [username, setUsername] = useState(user?.username || '');
+  const [currentPasswordForUsername, setCurrentPasswordForUsername] = useState('');
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [removeAvatar, setRemoveAvatar] = useState(false);
@@ -48,9 +53,17 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose }) =
   const [passwordSuccess, setPasswordSuccess] = useState<string | null>(null);
   const [passwordError, setPasswordError] = useState<string | null>(null);
 
+  useEffect(() => {
+    if (isOpen && user) {
+      setFullName(user.fullName || '');
+      setEmail(user.email || '');
+      setUsername(user.username || '');
+    }
+  }, [isOpen, user]);
+
   if (!isOpen || !user) return null;
 
-  const roleInfo = getRoleTitle(user.role);
+  const roleInfo = getRoleTitle(user.role, t);
 
   // Handle image file selection
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -58,12 +71,12 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose }) =
     if (!file) return;
 
     if (file.size > 5 * 1024 * 1024) {
-      setErrorMessage('Image size must be less than 5MB');
+      setErrorMessage(t('Image size must be less than 5MB'));
       return;
     }
 
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
-      setErrorMessage('Please select a valid image file (JPG, PNG, or WebP)');
+      setErrorMessage(t('Please select a valid image file (JPG, PNG, or WebP)'));
       return;
     }
 
@@ -86,7 +99,15 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose }) =
   const handleSubmitProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!fullName.trim()) {
-      setErrorMessage('Full name is required');
+      setErrorMessage(t('Full name is required'));
+      return;
+    }
+    if (!/^[a-zA-Z0-9._-]{3,50}$/.test(username.trim())) {
+      setErrorMessage(t('Username must be 3-50 characters and use only letters, numbers, dots, underscores, or hyphens'));
+      return;
+    }
+    if (username.trim().toLowerCase() !== user.username.toLowerCase() && !currentPasswordForUsername) {
+      setErrorMessage(t('Enter your current password to change your username'));
       return;
     }
 
@@ -98,6 +119,10 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose }) =
       const formData = new FormData();
       formData.append('fullName', fullName.trim());
       formData.append('email', email.trim());
+      formData.append('username', username.trim());
+      if (currentPasswordForUsername) {
+        formData.append('currentPassword', currentPasswordForUsername);
+      }
 
       if (selectedFile) {
         formData.append('avatar', selectedFile);
@@ -113,18 +138,19 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose }) =
 
       if (res.data.success && res.data.user) {
         updateUser(res.data.user);
-        setSuccessMessage('Profile updated successfully');
+        setSuccessMessage(t('Profile updated successfully'));
         setSelectedFile(null);
         setRemoveAvatar(false);
+        setCurrentPasswordForUsername('');
         setTimeout(() => {
           setSuccessMessage(null);
         }, 3000);
       } else {
-        setErrorMessage(res.data.message || 'Failed to update profile');
+        setErrorMessage(res.data.message || t('Failed to update profile'));
       }
     } catch (err: any) {
       setErrorMessage(
-        err.response?.data?.message || err.message || 'Failed to update profile'
+        err.response?.data?.message || err.message || t('Failed to update profile')
       );
     } finally {
       setIsSubmitting(false);
@@ -135,15 +161,15 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose }) =
   const handleChangePassword = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!currentPassword) {
-      setPasswordError('Please provide your current password');
+      setPasswordError(t('Please provide your current password'));
       return;
     }
     if (newPassword.length < 6) {
-      setPasswordError('New password must be at least 6 characters long');
+      setPasswordError(t('New password must be at least 6 characters long'));
       return;
     }
     if (newPassword !== confirmPassword) {
-      setPasswordError('New passwords do not match');
+      setPasswordError(t('New passwords do not match'));
       return;
     }
 
@@ -158,7 +184,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose }) =
       });
 
       if (res.data.success) {
-        setPasswordSuccess('Password changed successfully');
+        setPasswordSuccess(t('Password changed successfully'));
         setCurrentPassword('');
         setNewPassword('');
         setConfirmPassword('');
@@ -167,11 +193,11 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose }) =
           setShowPasswordSection(false);
         }, 2500);
       } else {
-        setPasswordError(res.data.message || 'Failed to change password');
+        setPasswordError(res.data.message || t('Failed to change password'));
       }
     } catch (err: any) {
       setPasswordError(
-        err.response?.data?.message || err.message || 'Failed to update password'
+        err.response?.data?.message || err.message || t('Failed to update password')
       );
     } finally {
       setIsChangingPassword(false);
@@ -185,8 +211,8 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose }) =
     : getAvatarUrl(user.avatarUrl);
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="relative w-full max-w-xl bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden transform transition-all animate-in fade-in zoom-in-95 duration-200">
+    <div className={embedded ? 'w-full' : 'fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4'}>
+      <div className={`relative w-full ${embedded ? 'max-w-4xl mx-auto' : 'max-w-xl'} bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden ${embedded ? '' : 'transform transition-all animate-in fade-in zoom-in-95 duration-200'}`}>
         {/* Top Accent Line */}
         <div className="h-1.5 w-full bg-gradient-to-r from-gov-navy via-gov-blue to-gov-green" />
 
@@ -198,35 +224,38 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose }) =
             </div>
             <div>
               <h2 className="text-[16px] font-bold text-slate-800 leading-tight">
-                User Profile & Credentials
+                {t('User Profile & Credentials')}
               </h2>
               <p className="text-[11px] text-slate-500">
-                Bahir Dar's Farmer Digital Fuel Coupon System — Account Settings
+                {t("Bahir Dar's Farmer Digital Fuel Coupon System — Account Settings")}
               </p>
             </div>
           </div>
-          <button
-            onClick={onClose}
-            className="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 flex items-center justify-center transition-colors"
-          >
-            <X size={18} />
-          </button>
+          {!embedded && (
+            <button
+              onClick={onClose}
+              className="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 flex items-center justify-center transition-colors"
+              aria-label={t('Close account settings')}
+            >
+              <X size={18} />
+            </button>
+          )}
         </div>
 
         {/* Form Container */}
-        <div className="p-6 space-y-6 max-h-[80vh] overflow-y-auto">
+        <div className={`p-4 sm:p-6 space-y-6 ${embedded ? '' : 'max-h-[80vh] overflow-y-auto'}`}>
           {/* Notifications */}
           {successMessage && (
             <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-center gap-2.5 animate-in fade-in">
               <CheckCircle2 size={16} className="text-emerald-600 shrink-0" />
-              <span>{successMessage}</span>
+              <span>{t(successMessage)}</span>
             </div>
           )}
 
           {errorMessage && (
             <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center gap-2.5 animate-in fade-in">
               <AlertCircle size={16} className="text-rose-600 shrink-0" />
-              <span>{errorMessage}</span>
+              <span>{t(errorMessage)}</span>
             </div>
           )}
 
@@ -253,7 +282,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose }) =
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
                 className="absolute bottom-0 right-0 w-8 h-8 rounded-full bg-gov-blue text-white shadow-md hover:bg-blue-700 flex items-center justify-center transition-colors ring-2 ring-white"
-                title="Upload Profile Photo"
+                title={t('Upload Profile Photo')}
               >
                 <Camera size={15} />
               </button>
@@ -299,7 +328,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose }) =
                     <Building size={13} className="text-slate-500" />
                     <span>
                       {user.office?.name ||
-                        'Bahir Dar City Administration Office of Agriculture'}
+                        t('Bahir Dar City Administration Office of Agriculture')}
                     </span>
                   </>
                 )}
@@ -313,7 +342,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose }) =
                   className="text-[11px] font-semibold text-gov-blue hover:text-blue-800 hover:underline inline-flex items-center gap-1"
                 >
                   <Camera size={12} />
-                  <span>Choose new photo</span>
+                  <span>{t('Choose new photo')}</span>
                 </button>
 
                 {(user.avatarUrl || previewUrl) && !removeAvatar && (
@@ -325,7 +354,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose }) =
                       className="text-[11px] font-medium text-rose-600 hover:text-rose-800 hover:underline inline-flex items-center gap-1"
                     >
                       <Trash2 size={12} />
-                      <span>Remove</span>
+                      <span>{t('Remove')}</span>
                     </button>
                   </>
                 )}
@@ -336,14 +365,14 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose }) =
           {/* Profile Edit Form */}
           <form onSubmit={handleSubmitProfile} className="space-y-4">
             <h3 className="text-[12px] font-bold text-slate-500 uppercase tracking-wider">
-              Personal Information
+              {t('Personal Information')}
             </h3>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {/* Full Name */}
               <div>
                 <label className="block text-[12px] font-medium text-slate-700 mb-1">
-                  Full Name <span className="text-rose-500">*</span>
+                  {t('Full Name')} <span className="text-rose-500">*</span>
                 </label>
                 <div className="relative">
                   <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
@@ -355,7 +384,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose }) =
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
                     className="w-full pl-9 pr-3 py-2 text-xs rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-gov-blue/20 focus:border-gov-blue transition-colors text-slate-800"
-                    placeholder="Enter full name"
+                    placeholder={t('Enter full name')}
                   />
                 </div>
               </div>
@@ -363,7 +392,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose }) =
               {/* Email Address */}
               <div>
                 <label className="block text-[12px] font-medium text-slate-700 mb-1">
-                  Email Address
+                  {t('Email Address')}
                 </label>
                 <div className="relative">
                   <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
@@ -384,7 +413,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose }) =
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
               <div>
                 <label className="block text-[12px] font-medium text-slate-500 mb-1">
-                  Username (System Handle)
+                  {t('Username')}
                 </label>
                 <div className="relative">
                   <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
@@ -392,16 +421,36 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose }) =
                   </div>
                   <input
                     type="text"
-                    disabled
-                    value={user.username}
-                    className="w-full pl-9 pr-3 py-2 text-xs rounded-lg border border-slate-200 bg-slate-100/70 text-slate-600 cursor-not-allowed select-none font-mono"
+                    required
+                    minLength={3}
+                    maxLength={50}
+                    autoComplete="username"
+                    value={username}
+                    onChange={(e) => setUsername(e.target.value)}
+                    className="w-full pl-9 pr-3 py-2 text-xs rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-gov-blue/20 focus:border-gov-blue transition-colors text-slate-800 font-mono"
                   />
                 </div>
+                {username.trim().toLowerCase() !== user.username.toLowerCase() && (
+                  <div className="mt-2">
+                    <label className="block text-[11px] font-medium text-slate-700 mb-1">
+                      {t('Current password (required to change username)')}
+                    </label>
+                    <input
+                      type="password"
+                      required
+                      autoComplete="current-password"
+                      value={currentPasswordForUsername}
+                      onChange={(e) => setCurrentPasswordForUsername(e.target.value)}
+                      className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-gov-blue/20 focus:border-gov-blue"
+                      placeholder={t('Verify your identity')}
+                    />
+                  </div>
+                )}
               </div>
 
               <div>
                 <label className="block text-[12px] font-medium text-slate-500 mb-1">
-                  System Role
+                  {t('System Role')}
                 </label>
                 <div className="relative">
                   <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
@@ -426,10 +475,10 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose }) =
                 {isSubmitting ? (
                   <>
                     <Loader2 size={13} className="animate-spin" />
-                    <span>Saving Changes...</span>
+                    <span>{t('Saving Changes...')}</span>
                   </>
                 ) : (
-                  <span>Save Profile</span>
+                  <span>{t('Save Profile')}</span>
                 )}
               </button>
             </div>
@@ -444,10 +493,10 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose }) =
             >
               <div className="flex items-center gap-2">
                 <KeyRound size={15} className="text-gov-blue" />
-                <span>Security & Password Change</span>
+                <span>{t('Security & Password Change')}</span>
               </div>
               <span className="text-[11px] font-semibold text-gov-blue group-hover:underline">
-                {showPasswordSection ? 'Collapse' : 'Update Password'}
+                {showPasswordSection ? t('Collapse') : t('Update Password')}
               </span>
             </button>
 
@@ -459,20 +508,20 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose }) =
                 {passwordSuccess && (
                   <div className="p-2.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-center gap-2">
                     <CheckCircle2 size={14} className="text-emerald-600 shrink-0" />
-                    <span>{passwordSuccess}</span>
+                    <span>{t(passwordSuccess)}</span>
                   </div>
                 )}
 
                 {passwordError && (
                   <div className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center gap-2">
                     <AlertCircle size={14} className="text-rose-600 shrink-0" />
-                    <span>{passwordError}</span>
+                    <span>{t(passwordError)}</span>
                   </div>
                 )}
 
                 <div>
                   <label className="block text-[11px] font-medium text-slate-700 mb-1">
-                    Current Password
+                    {t('Current Password')}
                   </label>
                   <input
                     type="password"
@@ -480,14 +529,14 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose }) =
                     value={currentPassword}
                     onChange={(e) => setCurrentPassword(e.target.value)}
                     className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-gov-blue/20 focus:border-gov-blue bg-white"
-                    placeholder="Enter current password"
+                    placeholder={t('Enter current password')}
                   />
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="block text-[11px] font-medium text-slate-700 mb-1">
-                      New Password
+                      {t('New Password')}
                     </label>
                     <input
                       type="password"
@@ -495,12 +544,12 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose }) =
                       value={newPassword}
                       onChange={(e) => setNewPassword(e.target.value)}
                       className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-gov-blue/20 focus:border-gov-blue bg-white"
-                      placeholder="At least 6 characters"
+                      placeholder={t('At least 6 characters')}
                     />
                   </div>
                   <div>
                     <label className="block text-[11px] font-medium text-slate-700 mb-1">
-                      Confirm New Password
+                      {t('Confirm New Password')}
                     </label>
                     <input
                       type="password"
@@ -508,7 +557,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose }) =
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
                       className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-gov-blue/20 focus:border-gov-blue bg-white"
-                      placeholder="Repeat new password"
+                      placeholder={t('Repeat new password')}
                     />
                   </div>
                 </div>
@@ -522,10 +571,10 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose }) =
                     {isChangingPassword ? (
                       <>
                         <Loader2 size={12} className="animate-spin" />
-                        <span>Updating...</span>
+                        <span>{t('Updating')}</span>
                       </>
                     ) : (
-                      <span>Update Password</span>
+                      <span>{t('Update Password')}</span>
                     )}
                   </button>
                 </div>
@@ -535,15 +584,17 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose }) =
         </div>
 
         {/* Modal Footer */}
-        <div className="px-6 py-3.5 bg-slate-50 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
-          <span>Protected by Institutional RBAC</span>
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-4 py-1.5 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-100 text-xs font-medium transition-colors"
-          >
-            Close
-          </button>
+        <div className="px-4 sm:px-6 py-3.5 bg-slate-50 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+          <span>{t('Protected by Institutional RBAC')}</span>
+          {!embedded && (
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-4 py-1.5 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-100 text-xs font-medium transition-colors"
+            >
+              {t('Close')}
+            </button>
+          )}
         </div>
       </div>
     </div>

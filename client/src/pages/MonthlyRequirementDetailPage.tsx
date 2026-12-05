@@ -27,6 +27,7 @@ import {
   RequirementSubCity,
   summarizeSelectedFarmers,
 } from '../utils/monthlyRequirement';
+import { useLanguage } from '../context/LanguageContext';
 
 interface BlockedFarmerNotice {
   farmerId: string;
@@ -59,6 +60,7 @@ interface RequirementDetailResponse {
 }
 
 export const MonthlyRequirementDetailPage: React.FC = () => {
+  const { t, language } = useLanguage();
   const { requestId = '' } = useParams<{ requestId: string }>();
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -149,7 +151,7 @@ export const MonthlyRequirementDetailPage: React.FC = () => {
         }
       } catch (loadError: any) {
         if (active) {
-          setError(loadError.response?.data?.message || 'Unable to load this monthly requirement.');
+          setError(loadError.response?.data?.message || t('Unable to load this monthly requirement.'));
         }
       } finally {
         if (active) setLoading(false);
@@ -231,7 +233,7 @@ export const MonthlyRequirementDetailPage: React.FC = () => {
   const handleTradeDecision = async () => {
     if (!request || !action) return;
     if (action !== 'APPROVED' && remarks.trim().length < 5) {
-      setActionError('Enter an official reason of at least 5 characters.');
+      setActionError(t('Enter an official reason of at least 5 characters.'));
       return;
     }
 
@@ -251,7 +253,7 @@ export const MonthlyRequirementDetailPage: React.FC = () => {
       navigate(listPath);
     } catch (decisionError: any) {
       setActionError(
-        decisionError.response?.data?.message || 'The Trade decision could not be saved.',
+        decisionError.response?.data?.message || t('The Trade decision could not be saved.'),
       );
     } finally {
       setActionLoading(false);
@@ -285,7 +287,7 @@ export const MonthlyRequirementDetailPage: React.FC = () => {
       navigate(listPath);
     } catch (submitError: any) {
       setActionError(
-        submitError.response?.data?.message || 'The monthly requirement could not be submitted.',
+        submitError.response?.data?.message || t('The monthly requirement could not be submitted.'),
       );
     } finally {
       setActionLoading(false);
@@ -295,7 +297,7 @@ export const MonthlyRequirementDetailPage: React.FC = () => {
 
   const handleExport = () => {
     const rows: unknown[][] = [
-      ['Month', request ? formatPeriod(request.periodMonth, request.periodYear) : builderData?.periodName],
+      ['Month', request ? formatPeriod(request.periodMonth, request.periodYear, language) : builderData?.periodName],
       ['Status', request?.status || 'Draft'],
       ['Farmers', summary.farmerCount],
       ['Diesel (L)', summary.dieselLiters],
@@ -321,51 +323,51 @@ export const MonthlyRequirementDetailPage: React.FC = () => {
       ),
     );
     const period = request
-      ? formatPeriod(request.periodMonth, request.periodYear)
+      ? formatPeriod(request.periodMonth, request.periodYear, language)
       : builderData?.periodName || 'monthly_requirement';
     downloadExcel(`fuel_requirement_${period.replace(/\s+/g, '_')}.xlsx`, 'Requirement', rows);
   };
 
   if (loading) {
-    return <p className="py-12 text-center text-sm text-slate-500">Loading monthly requirement…</p>;
+    return <p className="py-12 text-center text-sm text-slate-500">{t('Loading monthly requirement…')}</p>;
   }
 
   if (error || (!request && !builderData)) {
     return (
       <div className="space-y-4">
         <Link to={listPath} className="inline-flex items-center gap-1 text-xs font-semibold text-gov-blue">
-          <ArrowLeft size={14} /> Back to monthly requirements
+          <ArrowLeft size={14} /> {t('Back to monthly requirements')}
         </Link>
         <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-          {error || 'No monthly requirement data is available.'}
+          {error || t('No monthly requirement data is available.')}
         </div>
       </div>
     );
   }
 
   const periodName = request
-    ? formatPeriod(request.periodMonth, request.periodYear)
+    ? formatPeriod(request.periodMonth, request.periodYear, language)
     : builderData?.periodName || '';
   const isDraft = !request;
 
   return (
     <div className="mx-auto max-w-6xl space-y-5">
       <Link to={listPath} className="inline-flex items-center gap-1 text-xs font-semibold text-gov-blue hover:underline">
-        <ArrowLeft size={14} /> Back to monthly requirements
+        <ArrowLeft size={14} /> {t('Back to monthly requirements')}
       </Link>
 
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-xl font-bold tracking-tight text-gov-ink sm:text-2xl">
-              {periodName} Fuel Requirement
+              {periodName} {t('Fuel Requirement')}
             </h1>
-            <StatusBadge status={request?.status || 'PENDING'} label={isDraft ? 'Preparation' : undefined} />
+            <StatusBadge status={request?.status || 'PENDING'} label={isDraft ? t('Preparation') : undefined} />
           </div>
           <p className="mt-1 text-xs text-slate-500">
             {request
-              ? `${request.requestNumber} · Requested by ${request.submittedBy?.fullName || 'Agriculture Office'}`
-              : 'Prepared from the current eligible farmer and station assignment records.'}
+              ? `${request.requestNumber} · ${t('Requested by')} ${request.submittedBy?.fullName || t('Agriculture Office')}`
+              : t('Prepared from the current eligible farmer and station assignment records.')}
           </p>
         </div>
         <button
@@ -373,16 +375,16 @@ export const MonthlyRequirementDetailPage: React.FC = () => {
           onClick={handleExport}
           className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
         >
-          <Download size={14} /> Export Excel
+          <Download size={14} /> {t('Export Excel')}
         </button>
       </header>
 
       {request?.status === 'RETURNED' && isAgriculture && (
         <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900">
-          <p className="font-bold">Returned for correction</p>
-          <p className="mt-1">{request.reviewRemarks || 'Trade Office requested corrections.'}</p>
+          <p className="font-bold">{t('Returned for correction')}</p>
+          <p className="mt-1">{request.reviewRemarks || t('Trade Office requested corrections.')}</p>
           <p className="mt-1 text-amber-800">
-            Update the relevant farmer records in Farmer Registry. Resubmission uses the current authoritative farmer and station data.
+            {t('Update the relevant farmer records in Farmer Registry. Resubmission uses the current authoritative farmer and station data.')}
           </p>
         </div>
       )}
@@ -396,7 +398,7 @@ export const MonthlyRequirementDetailPage: React.FC = () => {
                 {builderData.blockedFarmers.length} ብቁ አርሶ አደር(ዎች) በዚህ ወር ጥያቄ ውስጥ መካተት አልቻሉም ({builderData.blockedFarmers.length} farmer(s) excluded)
               </p>
               <p className="text-amber-900">
-                <span className="font-semibold">ሚመለከተው አካል:</span> የግብርና መምሪያ (Agriculture Office) — ከታች ባሉት አርሶ አደሮች ላይ &quot;Edit&quot; በመጫን የነዳጅ አይነትና ወርሃዊ የሊትር መጠን ያስተካክሉ።
+                <span className="font-semibold">ሚመለከተው አካል:</span> የግብርና መምሪያ ({t('Agriculture Office')}) — ከታች ባሉት አርሶ አደሮች ላይ &quot;{t('Edit')}&quot; በመጫን የነዳጅ አይነትና ወርሃዊ የሊትር መጠን ያስተካክሉ።
               </p>
             </div>
           </div>
@@ -406,7 +408,7 @@ export const MonthlyRequirementDetailPage: React.FC = () => {
                 <div>
                   <span className="font-semibold text-slate-900">{f.fullName}</span>{' '}
                   <span className="font-mono text-[10px] text-slate-600">({f.farmerCode})</span> · {f.subCityName} / {f.kebeleName}
-                  <p className="mt-0.5 font-medium text-amber-900">{translateBuilderBlockReasonAm(f.reason)}</p>
+                  <p className="mt-0.5 font-medium text-amber-900">{translateBuilderBlockReasonAm(f.reason, language)}</p>
                   <p className="text-[10px] text-slate-500">{f.reason}</p>
                 </div>
                 <button
@@ -414,12 +416,12 @@ export const MonthlyRequirementDetailPage: React.FC = () => {
                   onClick={() => setEditingFarmerId(f.farmerId)}
                   className="inline-flex items-center gap-1 rounded-md border border-gov-blue/30 bg-white px-2.5 py-1 text-[11px] font-semibold text-gov-blue hover:bg-blue-50"
                 >
-                  <Edit3 size={11} /> Edit
+                  <Edit3 size={11} /> {t('Edit')}
                 </button>
               </li>
             ))}
             {builderData.blockedFarmers.length > 10 && (
-              <li className="italic">…እና {builderData.blockedFarmers.length - 10} ተጨማሪ አርሶ አደሮች (and {builderData.blockedFarmers.length - 10} more).</li>
+              <li className="italic">…እና {builderData.blockedFarmers.length - 10} ተጨማሪ አርሶ አደሮች ({t('and')} {builderData.blockedFarmers.length - 10} {t('more')}).</li>
             )}
           </ul>
         </div>
@@ -427,34 +429,34 @@ export const MonthlyRequirementDetailPage: React.FC = () => {
 
       <section className="rounded-xl border border-slate-200 bg-white">
         <div className="border-b border-slate-200 px-4 py-3">
-          <h2 className="text-sm font-bold text-gov-ink">Monthly summary</h2>
+          <h2 className="text-sm font-bold text-gov-ink">{t('Monthly summary')}</h2>
           <div className="mt-1 flex flex-wrap gap-x-5 gap-y-1 text-[11px] text-slate-500">
-            {request && <span>Submitted: {formatEthiopianDate(request.submittedAt, true)}</span>}
-            {request?.reviewedAt && <span>Reviewed: {formatEthiopianDate(request.reviewedAt, true)}</span>}
-            {request?.submittedBy && <span>Requesting office: {request.submittedBy.fullName}</span>}
+            {request && <span>{t('Submitted')}: {formatEthiopianDate(request.submittedAt, true, language)}</span>}
+            {request?.reviewedAt && <span>{t('Reviewed')}: {formatEthiopianDate(request.reviewedAt, true, language)}</span>}
+            {request?.submittedBy && <span>{t('Requesting office')}: {request.submittedBy.fullName}</span>}
           </div>
         </div>
         <div className="grid grid-cols-2 gap-4 px-4 py-4 sm:grid-cols-4">
-          <Summary label="Farmers" value={summary.farmerCount.toLocaleString()} />
-          <Summary label="Diesel" value={`${summary.dieselLiters.toLocaleString()} L`} />
-          <Summary label="Benzene" value={`${summary.benzeneLiters.toLocaleString()} L`} />
-          <Summary label="Total liters" value={`${summary.totalLiters.toLocaleString()} L`} accent />
+          <Summary label={t('Farmers')} value={summary.farmerCount.toLocaleString()} />
+          <Summary label={t('Diesel')} value={`${summary.dieselLiters.toLocaleString()} L`} />
+          <Summary label={t('Benzene')} value={`${summary.benzeneLiters.toLocaleString()} L`} />
+          <Summary label={t('Total liters')} value={`${summary.totalLiters.toLocaleString()} L`} accent />
         </div>
       </section>
 
       <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-3">
           <div>
-            <h2 className="text-sm font-bold text-gov-ink">Farmer List by Sub-City &amp; Kebele</h2>
+            <h2 className="text-sm font-bold text-gov-ink">{t('Farmer List by Sub-City &amp; Kebele')}</h2>
             <p className="mt-0.5 text-[11px] text-slate-500">
               {canAgricultureSubmit
-                ? 'Filter by Sub-City and Kebele. All eligible farmers are selected by default; uncheck any farmer to exclude them from this request.'
-                : 'Filter by Sub-City and Kebele to inspect the submitted farmer rows.'}
+                ? t('Filter by Sub-City and Kebele. All eligible farmers are selected by default; uncheck any farmer to exclude them from this request.')
+                : t('Filter by Sub-City and Kebele to inspect the submitted farmer rows.')}
             </p>
           </div>
           {canAgricultureSubmit && excludedFarmerIds.size > 0 && (
             <span className="rounded-full bg-amber-100 px-2.5 py-1 text-[11px] font-semibold text-amber-800">
-              {excludedFarmerIds.size} farmer{excludedFarmerIds.size === 1 ? '' : 's'} excluded
+              {excludedFarmerIds.size} {excludedFarmerIds.size === 1 ? t('farmer') : t('farmers')} {t('excluded')}
             </span>
           )}
         </div>
@@ -470,7 +472,7 @@ export const MonthlyRequirementDetailPage: React.FC = () => {
 
       {request?.history && request.history.length > 0 && (
         <section className="rounded-xl border border-slate-200 bg-white px-4 py-3">
-          <h2 className="mb-2 text-sm font-bold text-gov-ink">Decision history</h2>
+          <h2 className="mb-2 text-sm font-bold text-gov-ink">{t('Decision history')}</h2>
           <div className="divide-y divide-slate-100">
             {request.history.map((entry) => (
               <div key={entry.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-xs">
@@ -479,7 +481,7 @@ export const MonthlyRequirementDetailPage: React.FC = () => {
                   <span className="ml-2 text-slate-500">{entry.actor?.fullName}</span>
                   {entry.feedback && <p className="mt-0.5 text-slate-600">{entry.feedback}</p>}
                 </div>
-                <time className="text-[10px] text-slate-500">{formatEthiopianDate(entry.createdAt, true)}</time>
+                <time className="text-[10px] text-slate-500">{formatEthiopianDate(entry.createdAt, true, language)}</time>
               </div>
             ))}
           </div>
@@ -495,7 +497,7 @@ export const MonthlyRequirementDetailPage: React.FC = () => {
       {canTradeReview && (
         <section className="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
           <label htmlFor="review-remarks" className="block text-xs font-semibold text-slate-700">
-            Official remarks (required for return or rejection)
+            {t('Official remarks (required for return or rejection)')}
           </label>
           <textarea
             id="review-remarks"
@@ -503,7 +505,7 @@ export const MonthlyRequirementDetailPage: React.FC = () => {
             value={remarks}
             onChange={(event) => setRemarks(event.target.value)}
             className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs focus:border-gov-blue focus:outline-none"
-            placeholder="Enter the reason or official review note"
+            placeholder={t('Enter the reason or official review note')}
           />
           <div className="flex flex-wrap justify-end gap-2">
             <button
@@ -512,7 +514,7 @@ export const MonthlyRequirementDetailPage: React.FC = () => {
               disabled={actionLoading}
               className="inline-flex items-center gap-1 rounded-lg bg-rose-600 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50"
             >
-              <XCircle size={14} /> Reject
+              <XCircle size={14} /> {t('Reject')}
             </button>
             <button
               type="button"
@@ -520,7 +522,7 @@ export const MonthlyRequirementDetailPage: React.FC = () => {
               disabled={actionLoading}
               className="inline-flex items-center gap-1 rounded-lg bg-amber-600 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50"
             >
-              <RotateCcw size={14} /> Return for correction
+              <RotateCcw size={14} /> {t('Return for correction')}
             </button>
             <button
               type="button"
@@ -528,14 +530,14 @@ export const MonthlyRequirementDetailPage: React.FC = () => {
               disabled={actionLoading}
               className="inline-flex items-center gap-1 rounded-lg bg-emerald-700 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50"
             >
-              <CheckCircle2 size={14} /> Approve
+              <CheckCircle2 size={14} /> {t('Approve')}
             </button>
           </div>
           {action && (
             <div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-100 pt-3">
-              <span className="mr-auto text-xs text-slate-600">Confirm {action.toLowerCase().replace(/_/g, ' ')}?</span>
+              <span className="mr-auto text-xs text-slate-600">{t('Confirm')} {action.toLowerCase().replace(/_/g, ' ')}?</span>
               <button type="button" onClick={() => setAction(null)} className="rounded-lg px-3 py-1.5 text-xs text-slate-600 hover:bg-slate-100">
-                Cancel
+                {t('Cancel')}
               </button>
               <button
                 type="button"
@@ -543,7 +545,7 @@ export const MonthlyRequirementDetailPage: React.FC = () => {
                 disabled={actionLoading || (action !== 'APPROVED' && remarks.trim().length < 5)}
                 className="rounded-lg bg-gov-blue px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
               >
-                {actionLoading ? 'Saving…' : 'Confirm decision'}
+                {actionLoading ? t('Saving…') : t('Confirm decision')}
               </button>
             </div>
           )}
@@ -554,8 +556,8 @@ export const MonthlyRequirementDetailPage: React.FC = () => {
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4">
           <p className="text-xs text-slate-600">
             {request
-              ? 'The returned monthly request will be updated and resubmitted with one new authoritative snapshot.'
-              : 'Review the current summary and farmer breakdown before sending it to Trade Office.'}
+              ? t('The returned monthly request will be updated and resubmitted with one new authoritative snapshot.')
+              : t('Review the current summary and farmer breakdown before sending it to Trade Office.')}
           </p>
           <button
             type="button"
@@ -563,14 +565,14 @@ export const MonthlyRequirementDetailPage: React.FC = () => {
             disabled={actionLoading || summary.farmerCount === 0}
             className="inline-flex items-center gap-1.5 rounded-lg bg-gov-blue px-4 py-2 text-xs font-semibold text-white disabled:opacity-50"
           >
-            <Send size={14} /> {request ? 'Correct & resubmit' : 'Submit to Trade'}
+            <Send size={14} /> {request ? t('Correct & resubmit') : t('Submit to Trade')}
           </button>
         </div>
       )}
 
       {!canTradeReview && !canAgricultureSubmit && request && (
         <p className="rounded-lg bg-slate-50 px-4 py-3 text-xs text-slate-600">
-          This request is read-only in its current status. Trade decisions are available only while it is awaiting review.
+          {t('This request is read-only in its current status. Trade decisions are available only while it is awaiting review.')}
         </p>
       )}
 
@@ -578,20 +580,20 @@ export const MonthlyRequirementDetailPage: React.FC = () => {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4">
           <div role="dialog" aria-modal="true" aria-labelledby="submit-confirm-title" className="w-full max-w-md rounded-xl bg-white p-5 shadow-xl">
             <h2 id="submit-confirm-title" className="text-base font-bold text-gov-ink">
-              {request ? 'Resubmit returned requirement?' : 'Submit monthly requirement?'}
+              {request ? t('Resubmit returned requirement?') : t('Submit monthly requirement?')}
             </h2>
             <p className="mt-2 text-xs leading-5 text-slate-600">
               {request
-                ? 'This reuses the same monthly request record and refreshes it from current authoritative farmer data.'
-                : 'Trade Office will receive this monthly record and its submitted farmer rows for review.'}
+                ? t('This reuses the same monthly request record and refreshes it from current authoritative farmer data.')
+                : t('Trade Office will receive this monthly record and its submitted farmer rows for review.')}
             </p>
             {actionError && <p role="alert" className="mt-3 text-xs text-red-700">{actionError}</p>}
             <div className="mt-5 flex justify-end gap-2">
               <button type="button" onClick={() => setConfirmOpen(false)} disabled={actionLoading} className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700">
-                Cancel
+                {t('Cancel')}
               </button>
               <button type="button" onClick={handleAgricultureSubmit} disabled={actionLoading} className="inline-flex items-center gap-1.5 rounded-lg bg-gov-blue px-3 py-2 text-xs font-semibold text-white disabled:opacity-50">
-                <FileText size={13} /> {actionLoading ? 'Submitting…' : 'Confirm submit'}
+                <FileText size={13} /> {actionLoading ? t('Submitting…') : t('Confirm submit')}
               </button>
             </div>
           </div>

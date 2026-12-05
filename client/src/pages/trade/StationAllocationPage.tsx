@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useMemo } from 'react';
+import { useLanguage } from '../../context/LanguageContext';
 import api from '../../services/api';
 import { StatCard } from '../../components/common/StatCard';
 import { formatEthiopianDate } from '../../utils/ethiopianCalendar';
@@ -71,6 +72,7 @@ interface Metrics {
 }
 
 export const StationAllocationPage: React.FC = () => {
+  const { language, t } = useLanguage();
   const [stations, setStations] = useState<StationWithAllocations[]>([]);
   const [subCities, setSubCities] = useState<SubCity[]>([]);
   const [rawAllocations, setRawAllocations] = useState<any[]>([]);
@@ -239,7 +241,7 @@ export const StationAllocationPage: React.FC = () => {
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <div className="flex items-center gap-2 mb-1">
-            <h1 className="text-2xl font-bold tracking-tight text-gov-ink">Station–Sub-City Allocations</h1>
+            <h1 className="text-2xl font-bold tracking-tight text-gov-ink">{t("Station–Sub-City Allocations")}</h1>
             <span className="text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
               Trade Office Allocation Authority
             </span>
@@ -256,7 +258,7 @@ export const StationAllocationPage: React.FC = () => {
             className="border border-gov-line bg-white hover:bg-gray-50 text-gov-ink text-xs font-semibold px-3 py-2 rounded-lg transition-colors flex items-center gap-1.5 shadow-sm"
           >
             <RefreshCw size={13} className={loading ? 'animate-spin text-gov-muted' : 'text-gov-muted'} />
-            <span>Refresh</span>
+            <span>{t("Refresh")}</span>
           </button>
         </div>
       </div>
@@ -283,31 +285,31 @@ export const StationAllocationPage: React.FC = () => {
       {/* Overview KPI Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-3.5">
         <StatCard
-          title="Active Fuel Stations"
+          title={t("Active Fuel Stations")}
           value={metrics.totalActiveStations}
           note="Licensed stations"
           icon={<Building2 size={18} />}
         />
         <StatCard
-          title="Total Sub-Cities"
+          title={t("Total Sub-Cities")}
           value={metrics.totalSubCities}
           note="Bahir Dar administrative"
           icon={<MapPin size={18} className="text-gov-blue" />}
         />
         <StatCard
-          title="Active Allocations"
+          title={t("Active Allocations")}
           value={metrics.totalActiveAllocations}
           note="Configured station–Sub-City pairs"
           icon={<Layers size={18} className="text-emerald-600" />}
         />
         <StatCard
-          title="Unallocated Stations"
+          title={t("Unallocated Stations")}
           value={metrics.stationsWithNoAllocation}
           note="No Sub-City assigned"
           icon={<AlertCircle size={18} className="text-amber-600" />}
         />
         <StatCard
-          title="Unassigned Sub-Cities"
+          title={t("Unassigned Sub-Cities")}
           value={metrics.subCitiesWithNoStations}
           note="Awaiting fuel station"
           icon={<AlertCircle size={18} className="text-rose-600" />}
@@ -319,10 +321,10 @@ export const StationAllocationPage: React.FC = () => {
         <div className="p-4 rounded-xl border border-blue-200 bg-blue-50/70 text-blue-900 flex items-start gap-3">
           <Info size={18} className="text-gov-blue shrink-0 mt-0.5" />
           <div className="text-xs space-y-1">
-            <p className="font-semibold text-sm">Initial Allocation Database is Clean</p>
+            <p className="font-semibold text-sm">{t("Initial Allocation Database is Clean")}</p>
             <p>
               No operational fuel station-to-Sub-City allocations exist yet. No allocation data has been invented.
-              Click <strong>&quot;Configure Allocation&quot;</strong> on any fuel station below to authorize it to serve farmers in one or more Sub-Cities.
+              Click <strong>{t("&quot;Configure Allocation&quot;")}</strong> on any fuel station below to authorize it to serve farmers in one or more Sub-Cities.
             </p>
           </div>
         </div>
@@ -333,7 +335,7 @@ export const StationAllocationPage: React.FC = () => {
         {/* Navigation Tabs & Filters */}
         <div className="p-4 border-b border-gov-line flex flex-col md:flex-row justify-between items-stretch md:items-center gap-3 bg-[#fafbfe]">
           {/* View Mode Tabs */}
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0">
+          <div className="flex min-w-0 items-center gap-1.5 overflow-x-auto pb-1 md:pb-0">
             <button
               onClick={() => setActiveTab('STATIONS')}
               className={`text-xs font-semibold px-3 py-1.5 rounded-lg whitespace-nowrap transition-all flex items-center gap-1.5 ${
@@ -343,7 +345,7 @@ export const StationAllocationPage: React.FC = () => {
               }`}
             >
               <Building2 size={13} />
-              <span>By Fuel Station</span>
+              <span>{t("By Fuel Station")}</span>
               <span
                 className={`text-[10px] px-1.5 py-0.2 rounded-full ${
                   activeTab === 'STATIONS' ? 'bg-white/20 text-white' : 'bg-gray-100 text-gov-muted'
@@ -362,7 +364,7 @@ export const StationAllocationPage: React.FC = () => {
               }`}
             >
               <MapPin size={13} />
-              <span>By Sub-City</span>
+              <span>{t("By Sub-City")}</span>
               <span
                 className={`text-[10px] px-1.5 py-0.2 rounded-full ${
                   activeTab === 'SUBCITIES' ? 'bg-white/20 text-white' : 'bg-gray-100 text-gov-muted'
@@ -381,7 +383,7 @@ export const StationAllocationPage: React.FC = () => {
               }`}
             >
               <Layers size={13} />
-              <span>All Allocations</span>
+              <span>{t("All Allocations")}</span>
               <span
                 className={`text-[10px] px-1.5 py-0.2 rounded-full ${
                   activeTab === 'ALLOCATIONS' ? 'bg-white/20 text-white' : 'bg-gray-100 text-gov-muted'
@@ -393,14 +395,14 @@ export const StationAllocationPage: React.FC = () => {
           </div>
 
           {/* Search & Sub-City Filter */}
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 flex-col sm:flex-row items-stretch sm:items-center gap-2">
             {activeTab === 'STATIONS' && (
               <select
                 value={subCityFilter}
                 onChange={(e) => setSubCityFilter(e.target.value)}
-                className="text-xs bg-white border border-gov-line rounded-lg px-2.5 py-1.5 text-gov-ink focus:outline-none focus:border-gov-blue"
+                className="w-full sm:w-auto min-w-0 text-xs bg-white border border-gov-line rounded-lg px-2.5 py-1.5 text-gov-ink focus:outline-none focus:border-gov-blue"
               >
-                <option value="ALL">All Sub-Cities</option>
+                <option value="ALL">{t("All Sub-Cities")}</option>
                 {subCities.map((sc) => (
                   <option key={sc.id} value={sc.id}>
                     {sc.name}
@@ -409,11 +411,11 @@ export const StationAllocationPage: React.FC = () => {
               </select>
             )}
 
-            <div className="relative min-w-[220px]">
+            <div className="relative min-w-0 w-full sm:w-auto sm:min-w-[220px]">
               <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gov-muted" />
               <input
                 type="text"
-                placeholder="Search station or Sub-City..."
+                placeholder={t("Search station or Sub-City...")}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 className="w-full pl-9 pr-3 py-1.5 text-xs bg-white border border-gov-line rounded-lg text-gov-ink placeholder-gov-muted focus:outline-none focus:border-gov-blue"
@@ -432,15 +434,85 @@ export const StationAllocationPage: React.FC = () => {
 
         {/* ==================== TAB 1: STATIONS DIRECTORY ==================== */}
         {activeTab === 'STATIONS' && (
-          <div className="overflow-x-auto">
+          <>
+            <div className="block sm:hidden p-3 space-y-3">
+              {loading ? (
+                <div className="py-12 text-center text-gov-muted">
+                  <Loader2 size={24} className="animate-spin mx-auto mb-2 text-gov-blue" />
+                  <span>{t("Loading station allocations...")}</span>
+                </div>
+              ) : filteredStations.length === 0 ? (
+                <div className="py-10 text-center text-gov-muted bg-white border border-gov-line rounded-xl">
+                  <Building2 size={32} className="mx-auto mb-2 text-slate-300" />
+                  <p className="font-medium text-gov-ink text-sm">{t("No stations match criteria")}</p>
+                </div>
+              ) : (
+                filteredStations.map((st) => (
+                  <div key={st.id} className="bg-white border border-gov-line rounded-xl p-3.5 shadow-2xs space-y-3">
+                    <div className="flex items-start gap-2.5">
+                      <div className="w-8 h-8 rounded-lg bg-blue-50 text-gov-blue grid place-items-center shrink-0 font-bold text-[11px]">
+                        {st.code.split('-')[2] || 'ST'}
+                      </div>
+                      <div className="min-w-0">
+                        <div className="font-semibold text-gov-ink text-[13px] break-words">{st.name}</div>
+                        <div className="text-[10px] font-mono text-gov-muted">{st.code}</div>
+                        {st.nameAmharic && <div className="text-[11px] text-gov-muted">{st.nameAmharic}</div>}
+                      </div>
+                    </div>
+                    <div className="space-y-2 border-y border-gray-100 py-2 text-xs">
+                      <div>
+                        <div className="text-[10px] text-gov-muted">{t("Company & Location")}</div>
+                        <div className="font-medium text-gov-ink">{st.company || t('Independent')}</div>
+                        <div className="text-gov-muted break-words">{st.location}</div>
+                      </div>
+                      <div>
+                        <div className="text-[10px] text-gov-muted">{t("Authorized Sub-Cities")}</div>
+                        {st.activeSubCities.length > 0 ? (
+                          <div className="flex flex-wrap gap-1.5 mt-1">
+                            {st.activeSubCities.map((sc) => (
+                              <span key={sc.id} className="px-2 py-0.5 rounded-md text-[11px] font-medium bg-blue-50 text-gov-blue border border-blue-200">
+                                {sc.name}{sc.nameAmharic ? ` (${sc.nameAmharic.split(' ')[0]})` : ''}
+                              </span>
+                            ))}
+                          </div>
+                        ) : (
+                          <span className="text-amber-800">{t("Unallocated (No Sub-City)")}</span>
+                        )}
+                      </div>
+                      <div>
+                        <div className="text-[10px] text-gov-muted">{t("Representative")}</div>
+                        {st.activeRepresentative ? (
+                          <>
+                            <div className="font-medium text-gov-ink">{st.activeRepresentative.fullName}</div>
+                            <div className="text-[10px] font-mono text-gov-muted">@{st.activeRepresentative.username}</div>
+                          </>
+                        ) : (
+                          <span className="text-slate-400">{t("Unattended")}</span>
+                        )}
+                      </div>
+                    </div>
+                    <div className="flex justify-end">
+                      <button
+                        onClick={() => handleOpenManage(st)}
+                        className="px-3 py-1.5 rounded-lg border border-gov-line bg-white hover:bg-slate-50 text-gov-blue font-semibold text-[11px] inline-flex items-center gap-1 shadow-xs transition-colors"
+                      >
+                        <Layers size={12} />
+                        <span>{st.hasAllocation ? t('Configure') : t('Allocate')}</span>
+                      </button>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+            <div className="hidden sm:block overflow-x-auto">
             <table className="w-full text-left text-xs border-collapse">
               <thead>
                 <tr className="bg-[#f8fafd] border-b border-gov-line text-gov-muted font-semibold uppercase tracking-wider text-[11px]">
-                  <th className="py-3 px-4">Station Details</th>
-                  <th className="py-3 px-4">Company & Location</th>
-                  <th className="py-3 px-4">Authorized Sub-Cities</th>
-                  <th className="py-3 px-4">Representative</th>
-                  <th className="py-3 px-4 text-right">Actions</th>
+                  <th className="py-3 px-4">{t("Station Details")}</th>
+                  <th className="py-3 px-4">{t("Company & Location")}</th>
+                  <th className="py-3 px-4">{t("Authorized Sub-Cities")}</th>
+                  <th className="py-3 px-4">{t("Representative")}</th>
+                  <th className="py-3 px-4 text-right">{t("Actions")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gov-line">
@@ -448,14 +520,14 @@ export const StationAllocationPage: React.FC = () => {
                   <tr>
                     <td colSpan={5} className="py-12 text-center text-gov-muted">
                       <Loader2 size={24} className="animate-spin mx-auto mb-2 text-gov-blue" />
-                      <span>Loading station allocations...</span>
+                      <span>{t("Loading station allocations...")}</span>
                     </td>
                   </tr>
                 ) : filteredStations.length === 0 ? (
                   <tr>
                     <td colSpan={5} className="py-12 text-center text-gov-muted">
                       <Building2 size={32} className="mx-auto mb-2 text-slate-300" />
-                      <p className="font-medium text-gov-ink text-sm">No stations match criteria</p>
+                      <p className="font-medium text-gov-ink text-sm">{t("No stations match criteria")}</p>
                     </td>
                   </tr>
                 ) : (
@@ -509,7 +581,7 @@ export const StationAllocationPage: React.FC = () => {
                         ) : (
                           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-amber-50 text-amber-800 border border-amber-200">
                             <AlertCircle size={12} className="text-amber-600" />
-                            <span>Unallocated (No Sub-City)</span>
+                            <span>{t("Unallocated (No Sub-City)")}</span>
                           </span>
                         )}
                       </td>
@@ -522,7 +594,7 @@ export const StationAllocationPage: React.FC = () => {
                             <div className="text-gov-muted text-[10px] font-mono">@{st.activeRepresentative.username}</div>
                           </div>
                         ) : (
-                          <span className="text-slate-400 text-[11px]">Unattended</span>
+                          <span className="text-slate-400 text-[11px]">{t("Unattended")}</span>
                         )}
                       </td>
 
@@ -542,6 +614,7 @@ export const StationAllocationPage: React.FC = () => {
               </tbody>
             </table>
           </div>
+          </>
         )}
 
         {/* ==================== TAB 2: BY SUB-CITY MATRIX ==================== */}
@@ -571,8 +644,8 @@ export const StationAllocationPage: React.FC = () => {
                   </div>
 
                   <div className="grid grid-cols-2 gap-2 text-[11px] text-gov-muted mt-3 py-2 border-y border-gov-line bg-slate-50/50 rounded-lg px-2.5">
-                    <div>Kebeles: <strong className="text-gov-ink">{sc.kebeleCount || 0}</strong></div>
-                    <div>Registered Farmers: <strong className="text-gov-ink">{sc.farmerCount || 0}</strong></div>
+                    <div>{t("Kebeles:")} <strong className="text-gov-ink">{sc.kebeleCount || 0}</strong></div>
+                    <div>{t("Registered Farmers:")} <strong className="text-gov-ink">{sc.farmerCount || 0}</strong></div>
                   </div>
 
                   {/* Authorized Stations List */}
@@ -596,7 +669,7 @@ export const StationAllocationPage: React.FC = () => {
                     ) : (
                       <div className="p-2.5 rounded-lg bg-amber-50/70 border border-amber-200 text-amber-900 text-[11px] flex items-center gap-2">
                         <AlertCircle size={14} className="text-amber-600 shrink-0" />
-                        <span>No fuel stations currently allocated to serve this Sub-City.</span>
+                        <span>{t("No fuel stations currently allocated to serve this Sub-City.")}</span>
                       </div>
                     )}
                   </div>
@@ -610,7 +683,7 @@ export const StationAllocationPage: React.FC = () => {
                     }}
                     className="text-xs font-semibold text-gov-blue hover:underline flex items-center gap-1"
                   >
-                    <span>View stations serving this Sub-City</span>
+                    <span>{t("View stations serving this Sub-City")}</span>
                     <ChevronRight size={13} />
                   </button>
                 </div>
@@ -621,16 +694,66 @@ export const StationAllocationPage: React.FC = () => {
 
         {/* ==================== TAB 3: ALL ALLOCATIONS AUDIT LOG ==================== */}
         {activeTab === 'ALLOCATIONS' && (
-          <div className="overflow-x-auto">
+          <>
+            <div className="block sm:hidden p-3 space-y-3">
+              {rawAllocations.length === 0 ? (
+                <div className="py-10 text-center text-gov-muted bg-white border border-gov-line rounded-xl">
+                  <Layers size={32} className="mx-auto mb-2 text-slate-300" />
+                  <p className="font-medium text-gov-ink text-sm">{t("No allocations in database")}</p>
+                  <p className="text-xs text-gov-muted mt-0.5">{t("Use the Stations tab to configure your first allocation.")}</p>
+                </div>
+              ) : (
+                rawAllocations.map((a) => (
+                  <div key={a.id} className="bg-white border border-gov-line rounded-xl p-3.5 shadow-2xs space-y-3">
+                    <div>
+                      <div className="font-semibold text-gov-ink">{a.fuelStation.name}</div>
+                      <div className="text-[10px] text-gov-muted font-mono">{a.fuelStation.code}</div>
+                    </div>
+                    <div className="grid grid-cols-2 gap-3 border-y border-gray-100 py-2 text-xs">
+                      <div>
+                        <div className="text-[10px] text-gov-muted">{t("Allocated Sub-City")}</div>
+                        <div className="font-medium text-gov-ink">{a.subCity.name}</div>
+                        {a.subCity.nameAmharic && <div className="text-gov-muted text-[11px]">{a.subCity.nameAmharic}</div>}
+                      </div>
+                      <div>
+                        <div className="text-[10px] text-gov-muted">{t("Status")}</div>
+                        <span className={`inline-flex mt-1 px-2 py-0.5 rounded-full text-[11px] font-semibold ${a.status === 'ACTIVE' ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-slate-100 text-slate-700 border border-slate-200'}`}>
+                          {a.status}
+                        </span>
+                      </div>
+                      <div>
+                        <div className="text-[10px] text-gov-muted">{t("Allocated By")}</div>
+                        <div className="text-gov-ink">{a.assignedBy?.fullName || t('Trade Office')}</div>
+                      </div>
+                      <div>
+                        <div className="text-[10px] text-gov-muted">{t("Allocation Date")}</div>
+                        <div className="text-gov-ink">{formatEthiopianDate(a.createdAt, false, language)}</div>
+                      </div>
+                    </div>
+                    <div className="flex justify-end">
+                      <button
+                        onClick={() => handleRemoveAllocation(a.id, a.fuelStation.name, a.subCity.name)}
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs transition-colors"
+                        title={t("Remove allocation")}
+                      >
+                        <Trash2 size={14} />
+                        <span>{t("Remove allocation")}</span>
+                      </button>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+            <div className="hidden sm:block overflow-x-auto">
             <table className="w-full text-left text-xs border-collapse">
               <thead>
                 <tr className="bg-[#f8fafd] border-b border-gov-line text-gov-muted font-semibold uppercase tracking-wider text-[11px]">
-                  <th className="py-3 px-4">Fuel Station</th>
-                  <th className="py-3 px-4">Allocated Sub-City</th>
-                  <th className="py-3 px-4">Status</th>
-                  <th className="py-3 px-4">Allocated By</th>
-                  <th className="py-3 px-4">Allocation Date</th>
-                  <th className="py-3 px-4 text-right">Actions</th>
+                  <th className="py-3 px-4">{t("Fuel Station")}</th>
+                  <th className="py-3 px-4">{t("Allocated Sub-City")}</th>
+                  <th className="py-3 px-4">{t("Status")}</th>
+                  <th className="py-3 px-4">{t("Allocated By")}</th>
+                  <th className="py-3 px-4">{t("Allocation Date")}</th>
+                  <th className="py-3 px-4 text-right">{t("Actions")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gov-line">
@@ -638,8 +761,8 @@ export const StationAllocationPage: React.FC = () => {
                   <tr>
                     <td colSpan={6} className="py-12 text-center text-gov-muted">
                       <Layers size={32} className="mx-auto mb-2 text-slate-300" />
-                      <p className="font-medium text-gov-ink text-sm">No allocations in database</p>
-                      <p className="text-xs text-gov-muted mt-0.5">Use the Stations tab to configure your first allocation.</p>
+                      <p className="font-medium text-gov-ink text-sm">{t("No allocations in database")}</p>
+                      <p className="text-xs text-gov-muted mt-0.5">{t("Use the Stations tab to configure your first allocation.")}</p>
                     </td>
                   </tr>
                 ) : (
@@ -670,13 +793,13 @@ export const StationAllocationPage: React.FC = () => {
                         {a.assignedBy?.fullName || 'Trade Office'}
                       </td>
                       <td className="py-3 px-4 text-gov-muted">
-                        {formatEthiopianDate(a.createdAt)}
+                        {formatEthiopianDate(a.createdAt, false, language)}
                       </td>
                       <td className="py-3 px-4 text-right">
                         <button
                           onClick={() => handleRemoveAllocation(a.id, a.fuelStation.name, a.subCity.name)}
                           className="p-1 rounded hover:bg-rose-50 text-rose-600 transition-colors"
-                          title="Remove allocation"
+                          title={t("Remove allocation")}
                         >
                           <Trash2 size={14} />
                         </button>
@@ -686,21 +809,22 @@ export const StationAllocationPage: React.FC = () => {
                 )}
               </tbody>
             </table>
-          </div>
+            </div>
+          </>
         )}
       </div>
 
       {/* ==================== MANAGE ALLOCATION MODAL ==================== */}
       {modalOpen && selectedStation && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-gov-line overflow-hidden animate-scaleIn">
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-start sm:items-center justify-center p-3 sm:p-4 overflow-y-auto">
+          <div className="bg-white rounded-2xl max-w-lg w-full max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-2rem)] overflow-y-auto shadow-2xl border border-gov-line animate-scaleIn">
             <div className="p-5 border-b border-gov-line flex items-center justify-between bg-[#fafbfe]">
               <div className="flex items-center gap-2.5">
                 <div className="w-9 h-9 rounded-xl bg-blue-50 text-gov-blue grid place-items-center">
                   <Layers size={18} />
                 </div>
                 <div>
-                  <h3 className="font-bold text-base text-gov-ink">Configure Station Allocations</h3>
+                  <h3 className="font-bold text-base text-gov-ink">{t("Configure Station Allocations")}</h3>
                   <p className="text-xs text-gov-muted mt-0.5">
                     {selectedStation.name} ({selectedStation.code})
                   </p>
@@ -733,14 +857,14 @@ export const StationAllocationPage: React.FC = () => {
                   onClick={handleSelectAllSubCities}
                   className="text-xs font-semibold text-gov-blue hover:underline"
                 >
-                  {selectedSubCityIds.length === subCities.length ? 'Clear All' : 'Select All 4'}
+                  {selectedSubCityIds.length === subCities.length ? t("Clear All") : t("Select All")}
                 </button>
               </div>
 
               {/* Four Sub-Cities Selection */}
               <div>
                 <label className="block font-semibold text-gov-ink mb-2">
-                  Authorize Station to Serve Farmers from Sub-Cities:
+                  {t("Authorize Station to Serve Farmers from Sub-Cities:")}
                 </label>
                 <div className="space-y-2">
                   {subCities.map((sc) => {
@@ -780,10 +904,10 @@ export const StationAllocationPage: React.FC = () => {
 
               {/* Allocation Notes */}
               <div>
-                <label className="block font-semibold text-gov-ink mb-1">Authorization Notes / Remarks (Optional)</label>
+                <label className="block font-semibold text-gov-ink mb-1">{t("Authorization Notes / Remarks (Optional)")}</label>
                 <input
                   type="text"
-                  placeholder="e.g., Authorized for Tana sub-city irrigation farmers"
+                  placeholder={t("e.g., Authorized for Tana sub-city irrigation farmers")}
                   value={allocationNotes}
                   onChange={(e) => setAllocationNotes(e.target.value)}
                   className="w-full p-2.5 bg-white border border-gov-line rounded-lg text-gov-ink focus:outline-none focus:border-gov-blue"
@@ -795,7 +919,7 @@ export const StationAllocationPage: React.FC = () => {
                 <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs space-y-1.5 animate-fadeIn">
                   <p className="font-bold flex items-center gap-1.5">
                     <Shield size={14} className="text-amber-700" />
-                    <span>Confirm Allocation Changes</span>
+                    <span>{t("Confirm Allocation Changes")}</span>
                   </p>
                   <p>
                     {selectedSubCityIds.length === 0
@@ -806,13 +930,13 @@ export const StationAllocationPage: React.FC = () => {
               )}
 
               {/* Modal Actions */}
-              <div className="pt-3 border-t border-gov-line flex items-center justify-end gap-2.5">
+              <div className="pt-3 border-t border-gov-line flex flex-wrap items-center justify-end gap-2.5">
                 <button
                   type="button"
                   onClick={() => setModalOpen(false)}
                   className="px-4 py-2 rounded-lg border border-gov-line bg-white hover:bg-gray-50 text-gov-ink font-semibold"
                 >
-                  Cancel
+                  {t("Cancel")}
                 </button>
 
                 {!isConfirming ? (
@@ -821,7 +945,7 @@ export const StationAllocationPage: React.FC = () => {
                     onClick={() => setIsConfirming(true)}
                     className="px-4 py-2 rounded-lg bg-gov-blue hover:bg-[#124b9e] text-white font-semibold flex items-center gap-1.5 shadow-sm"
                   >
-                    <span>Review & Confirm</span>
+                    <span>{t("Review & Confirm")}</span>
                   </button>
                 ) : (
                   <button
@@ -831,7 +955,7 @@ export const StationAllocationPage: React.FC = () => {
                     className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold flex items-center gap-1.5 shadow-sm"
                   >
                     {formSubmitting && <Loader2 size={13} className="animate-spin" />}
-                    <span>Save Allocation</span>
+                    <span>{t("Save Allocation")}</span>
                   </button>
                 )}
               </div>

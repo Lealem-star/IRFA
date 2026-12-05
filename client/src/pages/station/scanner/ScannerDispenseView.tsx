@@ -9,6 +9,7 @@ import {
   AlertCircle,
   Loader2,
 } from 'lucide-react';
+import { useLanguage } from '../../../context/LanguageContext';
 
 interface ScannerDispenseViewProps {
   data: VerificationResultData;
@@ -25,6 +26,7 @@ export const ScannerDispenseView: React.FC<ScannerDispenseViewProps> = ({
   isSubmitting,
   submissionError,
 }) => {
+  const { t } = useLanguage();
   const { farmer, authorization } = data;
   const remainingLiters = Number(authorization.remainingLiters);
   const unitPrice = Number(authorization.pricePerLiter);
@@ -60,7 +62,7 @@ export const ScannerDispenseView: React.FC<ScannerDispenseViewProps> = ({
       <div className="bg-slate-900 text-white p-4 rounded-2xl shadow-md flex items-center justify-between gap-3">
         <div className="min-w-0">
           <div className="text-[10px] uppercase font-black tracking-wider text-blue-400">
-            Dispensing To Beneficiary
+            {t('Dispensing To Beneficiary')}
           </div>
           <div className="text-sm sm:text-base font-extrabold text-white truncate mt-0.5">
             {farmer.fullName}
@@ -71,7 +73,7 @@ export const ScannerDispenseView: React.FC<ScannerDispenseViewProps> = ({
         </div>
 
         <div className="text-right shrink-0 bg-white/10 px-3 py-1.5 rounded-xl border border-white/10">
-          <div className="text-[10px] text-blue-300 font-bold uppercase">Authorized</div>
+          <div className="text-[10px] text-blue-300 font-bold uppercase">{t('Authorized')}</div>
           <div className="text-base sm:text-lg font-black text-emerald-400">
             {remainingLiters} <span className="text-xs font-semibold">L</span>
           </div>
@@ -91,7 +93,7 @@ export const ScannerDispenseView: React.FC<ScannerDispenseViewProps> = ({
         {/* Quick Volume Selection Chips */}
         <div>
           <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">
-            Quick Volume Selection
+            {t('Quick Volume Selection')}
           </label>
           <div className="grid grid-cols-5 gap-1.5 sm:gap-2">
             {[10, 20, 30, 50].map((qty) => {
@@ -126,7 +128,7 @@ export const ScannerDispenseView: React.FC<ScannerDispenseViewProps> = ({
                   : 'bg-emerald-50 text-emerald-800 hover:bg-emerald-100 border-emerald-200'
               }`}
             >
-              Max ({remainingLiters}L)
+              {t('Max')} ({remainingLiters}L)
             </button>
           </div>
         </div>
@@ -134,7 +136,7 @@ export const ScannerDispenseView: React.FC<ScannerDispenseViewProps> = ({
         {/* Volume Stepper & Numeric Input */}
         <div>
           <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">
-            Volume to Dispense (Liters) *
+            {t('Volume to Dispense (Liters) *')}
           </label>
           <div className="flex items-center gap-2">
             <button
@@ -159,7 +161,7 @@ export const ScannerDispenseView: React.FC<ScannerDispenseViewProps> = ({
                 className="w-full h-12 px-4 text-center font-mono font-black text-2xl text-slate-900 border-2 border-slate-300 focus:border-blue-600 focus:outline-none rounded-xl bg-slate-50 shadow-inner"
               />
               <span className="absolute right-3.5 top-3.5 text-xs font-bold text-slate-400">
-                Liters
+                {t('Liters')}
               </span>
             </div>
 
@@ -174,7 +176,7 @@ export const ScannerDispenseView: React.FC<ScannerDispenseViewProps> = ({
           </div>
           {liters > remainingLiters && (
             <p className="text-[11px] text-red-600 font-semibold mt-1">
-              Exceeds farmer's remaining authorization balance ({remainingLiters} L)
+              {t("Exceeds farmer's remaining authorization balance")} ({remainingLiters} L)
             </p>
           )}
         </div>
@@ -183,7 +185,7 @@ export const ScannerDispenseView: React.FC<ScannerDispenseViewProps> = ({
         <div className="bg-blue-50/70 border border-blue-200 rounded-2xl p-4 flex items-center justify-between">
           <div>
             <span className="text-[10px] font-bold text-blue-700 uppercase tracking-wider block">
-              Total Amount to Collect
+              {t('Total Amount to Collect')}
             </span>
             <div className="text-xs text-slate-500 mt-0.5">
               {liters || 0} L × {unitPrice.toFixed(2)} ETB/L
@@ -197,13 +199,13 @@ export const ScannerDispenseView: React.FC<ScannerDispenseViewProps> = ({
         {/* Notes (Jerrycan ID) */}
         <div>
           <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">
-            Operator Notes / Container ID (Optional)
+            {t('Operator Notes / Container ID (Optional)')}
           </label>
           <input
             type="text"
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
-            placeholder="e.g. Dispensed into 2 standard yellow containers"
+            placeholder={t('e.g. Dispensed into 2 standard yellow containers')}
             className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-xs bg-slate-50 focus:bg-white focus:outline-none focus:border-blue-600"
           />
         </div>
@@ -218,12 +220,12 @@ export const ScannerDispenseView: React.FC<ScannerDispenseViewProps> = ({
             {isSubmitting ? (
               <>
                 <Loader2 size={18} className="animate-spin" />
-                <span>Recording Dispensing...</span>
+                <span>{t('Recording Dispensing...')}</span>
               </>
             ) : (
               <>
                 <Receipt size={18} />
-                <span>CONFIRM DISPENSING & ISSUE RECEIPT</span>
+                <span>{t('CONFIRM DISPENSING & ISSUE RECEIPT')}</span>
               </>
             )}
           </button>
@@ -235,7 +237,7 @@ export const ScannerDispenseView: React.FC<ScannerDispenseViewProps> = ({
             className="w-full py-3 px-4 bg-white hover:bg-slate-50 active:scale-[0.99] text-slate-700 border border-slate-200 rounded-xl font-bold text-xs transition-all flex items-center justify-center gap-2 cursor-pointer shadow-2xs"
           >
             <ArrowLeft size={14} />
-            <span>Back to Authorization Summary</span>
+            <span>{t('Back to Authorization Summary')}</span>
           </button>
         </div>
       </form>

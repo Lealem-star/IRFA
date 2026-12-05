@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useLanguage } from '../../context/LanguageContext';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import { StatusBadge } from '../../components/common/StatusBadge';
@@ -35,6 +36,7 @@ interface FuelShortage {
 }
 
 export const ShortagesPage: React.FC = () => {
+  const { language, t } = useLanguage();
   const { user } = useAuth();
   const [shortages, setShortages] = useState<FuelShortage[]>([]);
   const [loading, setLoading] = useState(true);
@@ -145,7 +147,7 @@ export const ShortagesPage: React.FC = () => {
         fetchShortages();
       }
     } catch (err: any) {
-      setFormError(err.response?.data?.message || 'Failed to report shortage incident');
+      setFormError(err.response?.data?.message || t('Failed to report shortage incident'));
     } finally {
       setSubmitting(false);
     }
@@ -157,7 +159,7 @@ export const ShortagesPage: React.FC = () => {
     setReviewError(null);
 
     if (reviewStatus === 'REJECTED' && (!reviewRemarks || reviewRemarks.trim().length < 3)) {
-      setReviewError('Mandatory explanation required when rejecting a shortage report');
+      setReviewError(t('Mandatory explanation required when rejecting a shortage report'));
       return;
     }
 
@@ -173,7 +175,7 @@ export const ShortagesPage: React.FC = () => {
         fetchShortages();
       }
     } catch (err: any) {
-      setReviewError(err.response?.data?.message || 'Failed to update shortage review');
+      setReviewError(err.response?.data?.message || t('Failed to update shortage review'));
     } finally {
       setSubmitting(false);
     }
@@ -182,17 +184,17 @@ export const ShortagesPage: React.FC = () => {
   const getCategoryLabel = (cat: string) => {
     switch (cat) {
       case 'FUEL_SUPPLY_SHORTAGE':
-        return 'Fuel Supply Shortage (የነዳጅ እጥረት)';
+        return t('Fuel Supply Shortage');
       case 'TEMPORARY_STATION_CLOSURE':
-        return 'Temporary Closure (ጊዜያዊ መዘጋት)';
+        return t('Temporary Closure');
       case 'FUEL_TYPE_UNAVAILABLE':
-        return 'Fuel Type Unavailable (የነዳጅ አይነት አለመኖር)';
+        return t('Fuel Type Unavailable');
       case 'DISTRIBUTION_INTERRUPTION':
-        return 'Distribution Interruption (የስርጭት መቋረጥ)';
+        return t('Distribution Interruption');
       case 'TECHNICAL_STATION_PROBLEM':
-        return 'Technical Station Problem (ቴክኒካል ችግር)';
+        return t('Technical Station Problem');
       default:
-        return 'Other (ሌላ)';
+        return t('Other');
     }
   };
 
@@ -203,21 +205,21 @@ export const ShortagesPage: React.FC = () => {
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-gov-ink mb-1 flex items-center gap-2">
             <AlertTriangle className="text-amber-500" size={24} />
-            <span>Fuel Shortage Incidents Management</span>
+            <span>{t("Fuel Shortage Incidents Management")}</span>
           </h1>
           <p className="text-xs text-gov-muted">
             Track, review and coordinate station fuel shortages across Bahir Dar City. Shortages are operational alerts and do not alter approved quotas or station allocations.
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex w-full sm:w-auto flex-wrap items-center gap-2">
           <button
             onClick={fetchShortages}
             disabled={loading}
             className="border border-gov-line bg-white hover:bg-gray-50 text-gov-ink text-xs font-semibold px-3 py-2 rounded-lg transition-colors flex items-center gap-1.5 shadow-sm"
           >
             <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
-            <span>Refresh</span>
+            <span>{t("Refresh")}</span>
           </button>
 
           {(user?.role === 'TRADE_OFFICE' || user?.role === 'STATION_ADMIN') && (
@@ -226,28 +228,28 @@ export const ShortagesPage: React.FC = () => {
               className="bg-gov-blue hover:bg-blue-700 text-white text-xs font-semibold px-3.5 py-2 rounded-lg transition-colors flex items-center gap-1.5 shadow-sm"
             >
               <Plus size={15} />
-              <span>Report Shortage</span>
+              <span>{t("Report Shortage")}</span>
             </button>
           )}
         </div>
       </div>
 
       {/* Filter Bar */}
-      <div className="bg-white border border-gov-line rounded-xl p-4 shadow-sm flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3 text-xs">
+      <div className="bg-white border border-gov-line rounded-xl p-4 shadow-sm flex flex-col sm:flex-row sm:flex-wrap items-start sm:items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3 text-xs min-w-0">
           <Filter size={15} className="text-gov-muted" />
-          <span className="font-semibold text-gov-ink">Status Filter:</span>
+          <span className="font-semibold text-gov-ink">{t("Status Filter:")}</span>
           <select
             value={filterStatus}
             onChange={(e) => setFilterStatus(e.target.value)}
-            className="border border-gov-line rounded-lg px-3 py-1.5 bg-white text-xs text-gov-ink focus:outline-none"
+            className="w-full sm:w-auto min-w-0 border border-gov-line rounded-lg px-3 py-1.5 bg-white text-xs text-gov-ink focus:outline-none"
           >
-            <option value="ALL">All Incidents</option>
-            <option value="REPORTED">Reported (Pending Review)</option>
-            <option value="UNDER_REVIEW">Under Review</option>
-            <option value="CONFIRMED">Confirmed Shortage</option>
-            <option value="RESOLVED">Resolved</option>
-            <option value="REJECTED">Rejected</option>
+            <option value="ALL">{t("All Incidents")}</option>
+            <option value="REPORTED">{t("Reported (Pending Review)")}</option>
+            <option value="UNDER_REVIEW">{t("Under Review")}</option>
+            <option value="CONFIRMED">{t("Confirmed Shortage")}</option>
+            <option value="RESOLVED">{t("Resolved")}</option>
+            <option value="REJECTED">{t("Rejected")}</option>
           </select>
         </div>
 
@@ -256,19 +258,73 @@ export const ShortagesPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Shortage Records Table */}
-      <div className="bg-white border border-gov-line rounded-xl overflow-hidden shadow-sm">
+      <div className="block sm:hidden space-y-3">
+        {shortages.map((s) => (
+          <div key={s.id} className="bg-white border border-gov-line rounded-xl p-3.5 shadow-sm space-y-3">
+            <div className="flex items-start justify-between gap-3 border-b border-gray-100 pb-2">
+              <div className="min-w-0">
+                <div className="font-semibold text-sm text-gov-ink break-words">{s.fuelStation?.name}</div>
+                <div className="text-[10px] font-mono text-gov-muted">{s.fuelStation?.code}</div>
+              </div>
+              <StatusBadge status={s.status} />
+            </div>
+            <div className="grid grid-cols-2 gap-x-3 gap-y-2 text-xs">
+              <div>
+                <div className="text-[10px] text-gov-muted">{t("Fuel Type")}</div>
+                <div className="font-medium text-gov-ink">{s.fuelType?.name}</div>
+              </div>
+              <div>
+                <div className="text-[10px] text-gov-muted">{t("Reported Date")}</div>
+                <div className="text-gov-ink">{formatEthiopianDate(s.reportedAt, false, language)}</div>
+              </div>
+              <div className="col-span-2">
+                <div className="text-[10px] text-gov-muted">{t("Category")}</div>
+                <div className="text-gov-ink break-words">{getCategoryLabel(s.category)}</div>
+              </div>
+              <div className="col-span-2">
+                <div className="text-[10px] text-gov-muted">{t("Estimated Shortage")}</div>
+                <div className="font-mono font-bold text-gov-ink">
+                  {s.estimatedShortage ? `${Number(s.estimatedShortage).toLocaleString()} L` : t('Not specified')}
+                </div>
+              </div>
+            </div>
+            {user?.role === 'TRADE_OFFICE' && (
+              <div className="border-t border-gray-100 pt-2 flex justify-end">
+                <button
+                  onClick={() => {
+                    setSelectedShortage(s);
+                    setReviewStatus(s.status === 'REPORTED' ? 'CONFIRMED' : s.status);
+                    setReviewRemarks(s.reviewRemarks || '');
+                    setIsReviewModalOpen(true);
+                  }}
+                  className="bg-gov-softBlue text-gov-blue hover:bg-blue-100 px-3 py-1.5 rounded-md text-xs font-semibold transition-colors"
+                >
+                  {t("Review")}
+                </button>
+              </div>
+            )}
+          </div>
+        ))}
+        {shortages.length === 0 && (
+          <div className="bg-white border border-gov-line rounded-xl p-6 text-center text-xs text-gov-muted">
+            {t("No fuel shortage incidents found matching the selected filter.")}
+          </div>
+        )}
+      </div>
+
+      {/* Desktop & tablet table */}
+      <div className="hidden sm:block bg-white border border-gov-line rounded-xl overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead>
               <tr className="border-b border-gov-line bg-gray-50/50">
-                <th className="p-3 text-[10px] font-bold text-gov-muted uppercase tracking-wider">Station</th>
-                <th className="p-3 text-[10px] font-bold text-gov-muted uppercase tracking-wider">Fuel Type</th>
-                <th className="p-3 text-[10px] font-bold text-gov-muted uppercase tracking-wider">Category</th>
-                <th className="p-3 text-[10px] font-bold text-gov-muted uppercase tracking-wider">Estimated Shortage</th>
-                <th className="p-3 text-[10px] font-bold text-gov-muted uppercase tracking-wider">Reported Date</th>
-                <th className="p-3 text-[10px] font-bold text-gov-muted uppercase tracking-wider">Status</th>
-                <th className="p-3 text-[10px] font-bold text-gov-muted uppercase tracking-wider text-right">Actions</th>
+                <th className="p-3 text-[10px] font-bold text-gov-muted uppercase tracking-wider">{t("Station")}</th>
+                <th className="p-3 text-[10px] font-bold text-gov-muted uppercase tracking-wider">{t("Fuel Type")}</th>
+                <th className="p-3 text-[10px] font-bold text-gov-muted uppercase tracking-wider">{t("Category")}</th>
+                <th className="p-3 text-[10px] font-bold text-gov-muted uppercase tracking-wider">{t("Estimated Shortage")}</th>
+                <th className="p-3 text-[10px] font-bold text-gov-muted uppercase tracking-wider">{t("Reported Date")}</th>
+                <th className="p-3 text-[10px] font-bold text-gov-muted uppercase tracking-wider">{t("Status")}</th>
+                <th className="p-3 text-[10px] font-bold text-gov-muted uppercase tracking-wider text-right">{t("Actions")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
@@ -286,7 +342,7 @@ export const ShortagesPage: React.FC = () => {
                     {s.estimatedShortage ? `${Number(s.estimatedShortage).toLocaleString()} L` : 'Not specified'}
                   </td>
                   <td className="p-3 text-gov-muted">
-                    {formatEthiopianDate(s.reportedAt)}
+                    {formatEthiopianDate(s.reportedAt, false, language)}
                   </td>
                   <td className="p-3">
                     <StatusBadge status={s.status} />
@@ -324,12 +380,12 @@ export const ShortagesPage: React.FC = () => {
 
       {/* Report Shortage Modal */}
       {isReportModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl space-y-4">
+        <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-start sm:items-center justify-center p-3 sm:p-4 overflow-y-auto">
+          <div className="bg-white rounded-2xl max-w-lg w-full max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-2rem)] overflow-y-auto p-4 sm:p-6 shadow-xl space-y-4">
             <div className="flex justify-between items-center border-b pb-3">
               <h2 className="text-base font-bold text-gov-ink flex items-center gap-2">
                 <AlertTriangle className="text-amber-500" size={18} />
-                <span>Report Fuel Shortage Incident</span>
+                <span>{t("Report Fuel Shortage Incident")}</span>
               </h2>
               <button onClick={() => setIsReportModalOpen(false)} className="text-gov-muted hover:text-gov-ink text-sm">✕</button>
             </div>
@@ -343,7 +399,7 @@ export const ShortagesPage: React.FC = () => {
             <form onSubmit={handleReportSubmit} className="space-y-3.5 text-xs">
               {user?.role === 'TRADE_OFFICE' ? (
                 <div>
-                  <label className="block font-semibold text-gov-ink mb-1">Fuel Station</label>
+                  <label className="block font-semibold text-gov-ink mb-1">{t("Fuel Station")}</label>
                   <select
                     value={targetStationId}
                     onChange={(e) => setTargetStationId(e.target.value)}
@@ -364,7 +420,7 @@ export const ShortagesPage: React.FC = () => {
               )}
 
               <div>
-                <label className="block font-semibold text-gov-ink mb-1">Fuel Type</label>
+                <label className="block font-semibold text-gov-ink mb-1">{t("Fuel Type")}</label>
                 <select
                   value={targetFuelTypeId}
                   onChange={(e) => setTargetFuelTypeId(e.target.value)}
@@ -380,85 +436,85 @@ export const ShortagesPage: React.FC = () => {
               </div>
 
               <div>
-                <label className="block font-semibold text-gov-ink mb-1">Category / Reason</label>
+                <label className="block font-semibold text-gov-ink mb-1">{t("Category / Reason")}</label>
                 <select
                   value={category}
                   onChange={(e) => setCategory(e.target.value)}
                   className="w-full border border-gov-line rounded-lg p-2 text-xs"
                 >
-                  <option value="FUEL_SUPPLY_SHORTAGE">Fuel Supply Shortage (የነዳጅ እጥረት)</option>
-                  <option value="TEMPORARY_STATION_CLOSURE">Temporary Closure (ጊዜያዊ መዘጋት)</option>
-                  <option value="FUEL_TYPE_UNAVAILABLE">Fuel Type Unavailable (የነዳጅ አይነት አለመኖር)</option>
-                  <option value="DISTRIBUTION_INTERRUPTION">Distribution Interruption (የስርጭት መቋረጥ)</option>
-                  <option value="TECHNICAL_STATION_PROBLEM">Technical Station Problem (ቴክኒካል ችግር)</option>
-                  <option value="OTHER">Other (ሌላ)</option>
+                  <option value="FUEL_SUPPLY_SHORTAGE">{t("Fuel Supply Shortage (የነዳጅ እጥረት)")}</option>
+                  <option value="TEMPORARY_STATION_CLOSURE">{t("Temporary Closure (ጊዜያዊ መዘጋት)")}</option>
+                  <option value="FUEL_TYPE_UNAVAILABLE">{t("Fuel Type Unavailable (የነዳጅ አይነት አለመኖር)")}</option>
+                  <option value="DISTRIBUTION_INTERRUPTION">{t("Distribution Interruption (የስርጭት መቋረጥ)")}</option>
+                  <option value="TECHNICAL_STATION_PROBLEM">{t("Technical Station Problem (ቴክኒካል ችግር)")}</option>
+                  <option value="OTHER">{t("Other (ሌላ)")}</option>
                 </select>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-semibold text-gov-ink mb-1">Available Quantity (Liters)</label>
+                  <label className="block font-semibold text-gov-ink mb-1">{t("Available Quantity (Liters)")}</label>
                   <input
                     type="number"
                     min="0"
                     step="any"
                     value={estimatedAvailable}
                     onChange={(e) => setEstimatedAvailable(e.target.value)}
-                    placeholder="e.g. 500"
+                    placeholder={t("e.g. 500")}
                     className="w-full border border-gov-line rounded-lg p-2 text-xs"
                   />
                 </div>
                 <div>
-                  <label className="block font-semibold text-gov-ink mb-1">Estimated Shortage (Liters)</label>
+                  <label className="block font-semibold text-gov-ink mb-1">{t("Estimated Shortage (Liters)")}</label>
                   <input
                     type="number"
                     min="0"
                     step="any"
                     value={estimatedShortage}
                     onChange={(e) => setEstimatedShortage(e.target.value)}
-                    placeholder="e.g. 2000"
+                    placeholder={t("e.g. 2000")}
                     className="w-full border border-gov-line rounded-lg p-2 text-xs"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block font-semibold text-gov-ink mb-1">Description *</label>
+                <label className="block font-semibold text-gov-ink mb-1">{t("Description *")}</label>
                 <textarea
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   required
                   rows={2}
-                  placeholder="Detail the operational fuel shortage incident..."
+                  placeholder={t("Detail the operational fuel shortage incident...")}
                   className="w-full border border-gov-line rounded-lg p-2 text-xs"
                 />
               </div>
 
               <div>
-                <label className="block font-semibold text-gov-ink mb-1">Supporting Notes (Optional)</label>
+                <label className="block font-semibold text-gov-ink mb-1">{t("Supporting Notes (Optional)")}</label>
                 <textarea
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   rows={2}
-                  placeholder="Supplier dispatch status, expected replenishment date..."
+                  placeholder={t("Supplier dispatch status, expected replenishment date...")}
                   className="w-full border border-gov-line rounded-lg p-2 text-xs"
                 />
               </div>
 
-              <div className="pt-2 flex justify-end gap-2">
+              <div className="pt-2 flex flex-wrap justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setIsReportModalOpen(false)}
                   className="px-3 py-2 border rounded-lg text-xs font-semibold text-gov-muted hover:bg-gray-50"
                 >
-                  Cancel
+                  {t("Cancel")}
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
                   className="px-4 py-2 bg-gov-blue text-white rounded-lg text-xs font-semibold hover:bg-blue-700 disabled:opacity-50"
                 >
-                  {submitting ? 'Submitting...' : 'Submit Incident'}
+                  {submitting ? t('Submitting...') : t('Submit Incident')}
                 </button>
               </div>
             </form>
@@ -468,10 +524,10 @@ export const ShortagesPage: React.FC = () => {
 
       {/* Review Modal for Trade Office */}
       {isReviewModalOpen && selectedShortage && (
-        <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
+        <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-start sm:items-center justify-center p-3 sm:p-4 overflow-y-auto">
+          <div className="bg-white rounded-2xl max-w-md w-full max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-2rem)] overflow-y-auto p-4 sm:p-6 shadow-xl space-y-4">
             <div className="flex justify-between items-center border-b pb-3">
-              <h2 className="text-base font-bold text-gov-ink">Trade Office Incident Review</h2>
+              <h2 className="text-base font-bold text-gov-ink">{t("Trade Office Incident Review")}</h2>
               <button onClick={() => setIsReviewModalOpen(false)} className="text-gov-muted hover:text-gov-ink text-sm">✕</button>
             </div>
 
@@ -482,55 +538,55 @@ export const ShortagesPage: React.FC = () => {
             )}
 
             <div className="p-3 bg-gray-50 rounded-lg space-y-1 text-xs">
-              <div><b>Station:</b> {selectedShortage.fuelStation.name} ({selectedShortage.fuelStation.code})</div>
-              <div><b>Fuel:</b> {selectedShortage.fuelType.name}</div>
-              <div><b>Reason:</b> {getCategoryLabel(selectedShortage.category)}</div>
-              <div><b>Description:</b> {selectedShortage.description}</div>
+              <div><b>{t("Station:")}</b> {selectedShortage.fuelStation.name} ({selectedShortage.fuelStation.code})</div>
+              <div><b>{t("Fuel:")}</b> {selectedShortage.fuelType.name}</div>
+              <div><b>{t("Reason:")}</b> {getCategoryLabel(selectedShortage.category)}</div>
+              <div><b>{t("Description:")}</b> {selectedShortage.description}</div>
             </div>
 
             <form onSubmit={handleReviewSubmit} className="space-y-3.5 text-xs">
               <div>
-                <label className="block font-semibold text-gov-ink mb-1">Update Status</label>
+                <label className="block font-semibold text-gov-ink mb-1">{t("Update Status")}</label>
                 <select
                   value={reviewStatus}
                   onChange={(e) => setReviewStatus(e.target.value)}
                   className="w-full border border-gov-line rounded-lg p-2 text-xs"
                 >
-                  <option value="UNDER_REVIEW">Under Review (ምርመራ ላይ)</option>
-                  <option value="CONFIRMED">Confirmed Shortage (የተረጋገጠ እጥረት)</option>
-                  <option value="RESOLVED">Resolved (ችግሩ ተፈቷል)</option>
-                  <option value="REJECTED">Reject Report (ሪፖርቱን ውድቅ አድርግ)</option>
+                  <option value="UNDER_REVIEW">{t("Under Review (ምርመራ ላይ)")}</option>
+                  <option value="CONFIRMED">{t("Confirmed Shortage (የተረጋገጠ እጥረት)")}</option>
+                  <option value="RESOLVED">{t("Resolved (ችግሩ ተፈቷል)")}</option>
+                  <option value="REJECTED">{t("Reject Report (ሪፖርቱን ውድቅ አድርግ)")}</option>
                 </select>
               </div>
 
               <div>
                 <label className="block font-semibold text-gov-ink mb-1">
-                  Review Remarks / Instructions {reviewStatus === 'REJECTED' && <span className="text-red-500">* (Mandatory for rejection)</span>}
+                  {t("Review Remarks / Instructions")} {reviewStatus === 'REJECTED' && <span className="text-red-500">{t("* (Mandatory for rejection)")}</span>}
                 </label>
                 <textarea
                   value={reviewRemarks}
                   onChange={(e) => setReviewRemarks(e.target.value)}
                   rows={3}
                   required={reviewStatus === 'REJECTED'}
-                  placeholder={reviewStatus === 'REJECTED' ? 'Mandatory explanation explaining why shortage report is rejected...' : 'Administrative instructions or replenishment notes...'}
+                  placeholder={reviewStatus === 'REJECTED' ? t('Mandatory explanation explaining why shortage report is rejected...') : t('Administrative instructions or replenishment notes...')}
                   className="w-full border border-gov-line rounded-lg p-2 text-xs"
                 />
               </div>
 
-              <div className="pt-2 flex justify-end gap-2">
+              <div className="pt-2 flex flex-wrap justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setIsReviewModalOpen(false)}
                   className="px-3 py-2 border rounded-lg text-xs font-semibold text-gov-muted hover:bg-gray-50"
                 >
-                  Cancel
+                  {t("Cancel")}
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
                   className="px-4 py-2 bg-gov-blue text-white rounded-lg text-xs font-semibold hover:bg-blue-700 disabled:opacity-50"
                 >
-                  {submitting ? 'Saving...' : 'Confirm Review'}
+                  {submitting ? t('Saving...') : t('Confirm Review')}
                 </button>
               </div>
             </form>

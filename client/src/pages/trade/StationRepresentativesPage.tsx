@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useMemo } from 'react';
+import { useLanguage } from '../../context/LanguageContext';
 import api from '../../services/api';
 import { StatCard } from '../../components/common/StatCard';
 import { formatEthiopianDate } from '../../utils/ethiopianCalendar';
@@ -94,6 +95,7 @@ interface Metrics {
 }
 
 export const StationRepresentativesPage: React.FC = () => {
+  const { language, t } = useLanguage();
   const [representatives, setRepresentatives] = useState<RepresentativeWithStation[]>([]);
   const [stations, setStations] = useState<StationWithReps[]>([]);
   const [metrics, setMetrics] = useState<Metrics>({
@@ -428,7 +430,7 @@ export const StationRepresentativesPage: React.FC = () => {
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <div className="flex items-center gap-2 mb-1">
-            <h1 className="text-2xl font-bold tracking-tight text-gov-ink">Fuel Station Representatives</h1>
+            <h1 className="text-2xl font-bold tracking-tight text-gov-ink">{t("Fuel Station Representatives")}</h1>
             <span className="text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-blue-50 text-gov-blue border border-blue-200">
               Trade Office Authority
             </span>
@@ -445,14 +447,14 @@ export const StationRepresentativesPage: React.FC = () => {
             className="border border-gov-line bg-white hover:bg-gray-50 text-gov-ink text-xs font-semibold px-3 py-2 rounded-lg transition-colors flex items-center gap-1.5 shadow-sm"
           >
             <RefreshCw size={13} className={loading ? 'animate-spin text-gov-muted' : 'text-gov-muted'} />
-            <span>Refresh</span>
+            <span>{t("Refresh")}</span>
           </button>
           <button
             onClick={() => handleOpenCreate()}
             className="bg-gov-blue hover:bg-[#124b9e] text-white text-xs font-semibold px-3.5 py-2 rounded-lg transition-all flex items-center gap-1.5 shadow-sm"
           >
             <UserPlus size={14} />
-            <span>Register Representative</span>
+            <span>{t("Register Representative")}</span>
           </button>
         </div>
       </div>
@@ -479,25 +481,25 @@ export const StationRepresentativesPage: React.FC = () => {
       {/* KPI Cards Overview */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
         <StatCard
-          title="Total Representatives"
+          title={t("Total Representatives")}
           value={totalRepCount}
           note="Registered station operators"
           icon={<UserIcon size={18} className="text-gov-blue" />}
         />
         <StatCard
-          title="Active Representatives"
+          title={t("Active Representatives")}
           value={activeRepCount}
           note="Ready to scan and dispense"
           icon={<UserCheck size={18} className="text-emerald-600" />}
         />
         <StatCard
-          title="Licensed Stations"
+          title={t("Licensed Stations")}
           value={metrics.totalStations}
           note="Bahir Dar municipal stations"
           icon={<Building2 size={18} />}
         />
         <StatCard
-          title="Unassigned Stations"
+          title={t("Unassigned Stations")}
           value={metrics.stationsWithoutRep}
           note="Awaiting representative"
           icon={<AlertCircle size={18} className="text-amber-600" />}
@@ -509,7 +511,7 @@ export const StationRepresentativesPage: React.FC = () => {
         {/* Table Toolbar */}
         <div className="p-4 border-b border-gov-line flex flex-col md:flex-row justify-between items-stretch md:items-center gap-3 bg-[#fafbfe]">
           {/* Status Tabs */}
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0">
+          <div className="flex min-w-0 items-center gap-1.5 overflow-x-auto pb-1 md:pb-0">
             {(
               [
                 { key: 'ALL', label: 'All Representatives', count: totalRepCount },
@@ -540,7 +542,7 @@ export const StationRepresentativesPage: React.FC = () => {
           </div>
 
           {/* Search Bar */}
-          <div className="relative min-w-[260px] max-w-sm">
+          <div className="relative min-w-0 w-full sm:max-w-sm">
             <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gov-muted" />
             <input
               type="text"
@@ -567,15 +569,112 @@ export const StationRepresentativesPage: React.FC = () => {
         {/* Directory Tables */}
         {statusFilter !== 'UNASSIGNED_STATIONS' ? (
           /* ================= REPRESENTATIVES VIEW ================= */
-          <div className="overflow-x-auto">
+          <>
+            <div className="block sm:hidden p-3 space-y-3">
+              {loading ? (
+                <div className="py-12 text-center text-gov-muted">
+                  <Loader2 size={24} className="animate-spin mx-auto mb-2 text-gov-blue" />
+                  <span>{t("Loading station representatives...")}</span>
+                </div>
+              ) : filteredRepresentatives.length === 0 ? (
+                <div className="py-10 text-center text-gov-muted">
+                  <UserIcon size={32} className="mx-auto mb-2 text-slate-300" />
+                  <p className="font-medium text-gov-ink text-sm">{t("No representatives match criteria")}</p>
+                  <p className="text-xs text-gov-muted mt-0.5">
+                    {statusFilter === 'INACTIVE'
+                      ? t('There are currently no inactive representative accounts.')
+                      : t('Try adjusting your search query or register a new representative.')}
+                  </p>
+                </div>
+              ) : (
+                filteredRepresentatives.map((rep) => {
+                  const st = rep.station;
+                  return (
+                    <div key={rep.id} className="bg-white border border-gov-line rounded-xl p-3.5 shadow-2xs space-y-3">
+                      <div className="flex items-start gap-2.5">
+                        <div className="w-9 h-9 rounded-xl bg-blue-50 text-gov-blue grid place-items-center shrink-0 font-bold text-xs border border-blue-100">
+                          {getInitials(rep.fullName)}
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <div className="font-semibold text-gov-ink text-[13px] break-words">{rep.fullName}</div>
+                          <div className="text-[10px] font-mono text-gov-muted break-all">@{rep.username}</div>
+                          {rep.email && <div className="text-[11px] text-gov-muted mt-0.5 break-all">{rep.email}</div>}
+                          <div className="text-[10px] text-slate-400 mt-0.5">
+                            {t("Registered")}: {formatEthiopianDate(rep.createdAt, false, language)}
+                          </div>
+                        </div>
+                        <span className={`shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold ${rep.isActive ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-600 border border-slate-200'}`}>
+                          {t(rep.isActive ? 'Active' : 'Inactive')}
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-2 gap-3 border-y border-gray-100 py-2 text-xs">
+                        <div className="col-span-2">
+                          <div className="text-[10px] text-gov-muted">{t("Assigned Fuel Station")}</div>
+                          {st ? (
+                            <>
+                              <div className="font-semibold text-gov-ink break-words">{st.name} <span className="text-[10px] font-mono text-gov-blue">{st.code}</span></div>
+                              {st.nameAmharic && <div className="text-[11px] text-gov-muted">{st.nameAmharic}</div>}
+                              <div className="text-[11px] text-gov-muted break-words">{st.location}</div>
+                            </>
+                          ) : (
+                            <span className="text-amber-800">{t("Unassigned (No Station)")}</span>
+                          )}
+                        </div>
+                        <div>
+                          <div className="text-[10px] text-gov-muted">{t("Station Activity")}</div>
+                          {st ? (
+                            <div className="text-[11px] text-gov-ink">
+                              {st.transactionCount} {t("transactions")} • {st.verificationCount} {t("scans")}
+                            </div>
+                          ) : <span className="text-slate-400">—</span>}
+                        </div>
+                        <div>
+                          <div className="text-[10px] text-gov-muted">{t("Last login")}</div>
+                          <div className="text-[11px] text-gov-ink">
+                            {rep.lastLoginAt ? formatEthiopianDate(rep.lastLoginAt, true, language) : t("Never")}
+                          </div>
+                        </div>
+                      </div>
+                      <div className="flex flex-wrap justify-end gap-2">
+                        <button
+                          onClick={() => handleOpenEdit(rep)}
+                          title={t("Edit representative details and change assigned fuel station")}
+                          className="px-2.5 py-1.5 rounded-lg border border-gov-line bg-white hover:bg-slate-50 text-gov-ink font-medium text-[11px] flex items-center gap-1.5"
+                        >
+                          <Pencil size={12} className="text-gov-blue" />
+                          <span>{t("Edit")}</span>
+                        </button>
+                        <button
+                          onClick={() => handleOpenResetPassword(rep)}
+                          title={t("Reset operational password")}
+                          className="px-2.5 py-1.5 rounded-lg border border-gov-line bg-white hover:bg-slate-50 text-slate-600 text-[11px] flex items-center gap-1.5"
+                        >
+                          <KeyRound size={13} />
+                          <span>{t("Reset Password")}</span>
+                        </button>
+                        <button
+                          onClick={() => handleToggleStatus(rep)}
+                          title={t(rep.isActive ? 'Deactivate representative' : 'Activate representative')}
+                          className={`px-2.5 py-1.5 rounded-lg border text-[11px] flex items-center gap-1.5 ${rep.isActive ? 'border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700' : 'border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-700'}`}
+                        >
+                          {rep.isActive ? <UserX size={13} /> : <UserCheck size={13} />}
+                          <span>{t(rep.isActive ? 'Deactivate' : 'Activate')}</span>
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+            <div className="hidden sm:block overflow-x-auto">
             <table className="w-full text-left text-xs border-collapse">
               <thead>
                 <tr className="bg-[#f8fafd] border-b border-gov-line text-gov-muted font-semibold uppercase tracking-wider text-[11px]">
-                  <th className="py-3 px-4">Representative</th>
-                  <th className="py-3 px-4">Assigned Fuel Station</th>
-                  <th className="py-3 px-4">Station Activity</th>
-                  <th className="py-3 px-4">Status</th>
-                  <th className="py-3 px-4 text-right">Actions</th>
+                  <th className="py-3 px-4">{t("Representative")}</th>
+                  <th className="py-3 px-4">{t("Assigned Fuel Station")}</th>
+                  <th className="py-3 px-4">{t("Station Activity")}</th>
+                  <th className="py-3 px-4">{t("Status")}</th>
+                  <th className="py-3 px-4 text-right">{t("Actions")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gov-line">
@@ -583,14 +682,14 @@ export const StationRepresentativesPage: React.FC = () => {
                   <tr>
                     <td colSpan={5} className="py-12 text-center text-gov-muted">
                       <Loader2 size={24} className="animate-spin mx-auto mb-2 text-gov-blue" />
-                      <span>Loading station representatives...</span>
+                      <span>{t("Loading station representatives...")}</span>
                     </td>
                   </tr>
                 ) : filteredRepresentatives.length === 0 ? (
                   <tr>
                     <td colSpan={5} className="py-12 text-center text-gov-muted">
                       <UserIcon size={32} className="mx-auto mb-2 text-slate-300" />
-                      <p className="font-medium text-gov-ink text-sm">No representatives match criteria</p>
+                      <p className="font-medium text-gov-ink text-sm">{t("No representatives match criteria")}</p>
                       <p className="text-xs text-gov-muted mt-0.5">
                         {statusFilter === 'INACTIVE'
                           ? 'There are currently no inactive representative accounts.'
@@ -619,7 +718,7 @@ export const StationRepresentativesPage: React.FC = () => {
                               </div>
                               {rep.email && <div className="text-[11px] text-gov-muted mt-0.5">{rep.email}</div>}
                               <div className="text-[10px] text-slate-400 mt-0.5">
-                                Registered: {formatEthiopianDate(rep.createdAt)}
+                                {t("Registered")}: {formatEthiopianDate(rep.createdAt, false, language)}
                               </div>
                             </div>
                           </div>
@@ -646,7 +745,7 @@ export const StationRepresentativesPage: React.FC = () => {
                           ) : (
                             <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 text-[11px] font-medium">
                               <AlertCircle size={12} className="text-amber-600" />
-                              <span>Unassigned (No Station)</span>
+                              <span>{t("Unassigned (No Station)")}</span>
                             </div>
                           )}
                         </td>
@@ -659,7 +758,7 @@ export const StationRepresentativesPage: React.FC = () => {
                                 {st.transactionCount} transactions • {st.verificationCount} scans
                               </div>
                               <div className="text-[10px] text-slate-400">
-                                Last login: {rep.lastLoginAt ? formatEthiopianDate(rep.lastLoginAt, true) : 'Never'}
+                                {t("Last login")}: {rep.lastLoginAt ? formatEthiopianDate(rep.lastLoginAt, true, language) : t("Never")}
                               </div>
                             </div>
                           ) : (
@@ -687,17 +786,17 @@ export const StationRepresentativesPage: React.FC = () => {
                             {/* Edit / Change Station Button */}
                             <button
                               onClick={() => handleOpenEdit(rep)}
-                              title="Edit representative details and change assigned fuel station"
+                              title={t("Edit representative details and change assigned fuel station")}
                               className="px-2.5 py-1.5 rounded-lg border border-gov-line bg-white hover:bg-slate-50 text-gov-ink font-medium text-[11px] flex items-center gap-1.5 transition-colors shadow-2xs"
                             >
                               <Pencil size={12} className="text-gov-blue" />
-                              <span>Edit</span>
+                              <span>{t("Edit")}</span>
                             </button>
 
                             {/* Reset Password */}
                             <button
                               onClick={() => handleOpenResetPassword(rep)}
-                              title="Reset operational password"
+                              title={t("Reset operational password")}
                               className="p-1.5 rounded-lg border border-gov-line bg-white hover:bg-slate-50 text-slate-600 transition-colors"
                             >
                               <KeyRound size={13} />
@@ -723,10 +822,64 @@ export const StationRepresentativesPage: React.FC = () => {
                 )}
               </tbody>
             </table>
-          </div>
+            </div>
+          </>
         ) : (
           /* ================= UNASSIGNED STATIONS VIEW ================= */
-          <div className="overflow-x-auto">
+          <>
+            <div className="block sm:hidden p-3 space-y-3">
+              <div className="p-3 bg-amber-50/60 border border-amber-200/60 rounded-lg text-amber-900 text-xs flex items-start gap-2">
+                <AlertCircle size={15} className="text-amber-700 shrink-0 mt-0.5" />
+                <span>{t("These licensed fuel stations currently do not have an active representative assigned. Assign a representative to enable QR coupon verification and fuel dispensing.")}</span>
+              </div>
+              {unassignedStations.length === 0 ? (
+                <div className="py-10 text-center text-gov-muted">
+                  <CheckCircle2 size={32} className="mx-auto mb-2 text-emerald-400" />
+                  <p className="font-medium text-gov-ink text-sm">{t("All stations have assigned representatives")}</p>
+                  <p className="text-xs text-gov-muted mt-0.5">{t("Every licensed station in Bahir Dar has an active representative.")}</p>
+                </div>
+              ) : (
+                unassignedStations.map((st) => (
+                  <div key={st.id} className="bg-white border border-gov-line rounded-xl p-3.5 shadow-2xs space-y-3">
+                    <div className="flex items-start gap-2.5">
+                      <div className="w-8 h-8 rounded-lg bg-slate-100 text-slate-700 grid place-items-center shrink-0 font-bold text-[11px]">{st.code.split('-')[2] || 'ST'}</div>
+                      <div className="min-w-0">
+                        <div className="font-semibold text-gov-ink text-[13px] break-words">{st.name}</div>
+                        <div className="text-[10px] font-mono text-gov-muted">{st.code}</div>
+                        {st.nameAmharic && <div className="text-[11px] text-gov-muted">{st.nameAmharic}</div>}
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-2 gap-3 border-y border-gray-100 py-2 text-xs">
+                      <div>
+                        <div className="text-[10px] text-gov-muted">{t("Company & Location")}</div>
+                        <div className="font-medium text-gov-ink">{st.company || t('Independent')}</div>
+                        <div className="text-gov-muted break-words">{st.location}</div>
+                      </div>
+                      <div>
+                        <div className="text-[10px] text-gov-muted">{t("Contact")}</div>
+                        <div className="text-gov-ink break-words">{st.phone || '—'}</div>
+                      </div>
+                      <div className="col-span-2">
+                        <div className="text-[10px] text-gov-muted">{t("Status")}</div>
+                        <span className="inline-flex mt-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-amber-50 text-amber-800 border border-amber-200">
+                          {t("Awaiting Representative")}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="flex justify-end">
+                      <button
+                        onClick={() => handleOpenCreate(st.id)}
+                        className="px-3 py-1.5 rounded-lg bg-gov-blue hover:bg-[#124b9e] text-white font-medium text-[11px] flex items-center gap-1 shadow-sm"
+                      >
+                        <UserPlus size={12} />
+                        <span>{t("Assign Representative")}</span>
+                      </button>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+            <div className="hidden sm:block overflow-x-auto">
             <div className="p-3 bg-amber-50/60 border-b border-amber-200/60 text-amber-900 text-xs flex items-center gap-2">
               <AlertCircle size={15} className="text-amber-700 shrink-0" />
               <span>
@@ -736,11 +889,11 @@ export const StationRepresentativesPage: React.FC = () => {
             <table className="w-full text-left text-xs border-collapse">
               <thead>
                 <tr className="bg-[#f8fafd] border-b border-gov-line text-gov-muted font-semibold uppercase tracking-wider text-[11px]">
-                  <th className="py-3 px-4">Station Details</th>
-                  <th className="py-3 px-4">Company & Location</th>
-                  <th className="py-3 px-4">Contact</th>
-                  <th className="py-3 px-4">Status</th>
-                  <th className="py-3 px-4 text-right">Action</th>
+                  <th className="py-3 px-4">{t("Station Details")}</th>
+                  <th className="py-3 px-4">{t("Company & Location")}</th>
+                  <th className="py-3 px-4">{t("Contact")}</th>
+                  <th className="py-3 px-4">{t("Status")}</th>
+                  <th className="py-3 px-4 text-right">{t("Action")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gov-line">
@@ -748,8 +901,8 @@ export const StationRepresentativesPage: React.FC = () => {
                   <tr>
                     <td colSpan={5} className="py-12 text-center text-gov-muted">
                       <CheckCircle2 size={32} className="mx-auto mb-2 text-emerald-400" />
-                      <p className="font-medium text-gov-ink text-sm">All stations have assigned representatives</p>
-                      <p className="text-xs text-gov-muted mt-0.5">Every licensed station in Bahir Dar has an active representative.</p>
+                      <p className="font-medium text-gov-ink text-sm">{t("All stations have assigned representatives")}</p>
+                      <p className="text-xs text-gov-muted mt-0.5">{t("Every licensed station in Bahir Dar has an active representative.")}</p>
                     </td>
                   </tr>
                 ) : (
@@ -799,7 +952,7 @@ export const StationRepresentativesPage: React.FC = () => {
                           className="px-3 py-1.5 rounded-lg bg-gov-blue hover:bg-[#124b9e] text-white font-medium text-[11px] flex items-center gap-1 shadow-sm transition-colors ml-auto"
                         >
                           <UserPlus size={12} />
-                          <span>Assign Representative</span>
+                          <span>{t("Assign Representative")}</span>
                         </button>
                       </td>
                     </tr>
@@ -808,20 +961,21 @@ export const StationRepresentativesPage: React.FC = () => {
               </tbody>
             </table>
           </div>
+          </>
         )}
       </div>
 
       {/* ==================== EDIT REPRESENTATIVE / CHANGE STATION MODAL ==================== */}
       {editModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-gov-line overflow-hidden animate-scaleIn">
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-start sm:items-center justify-center p-3 sm:p-4 overflow-y-auto">
+          <div className="bg-white rounded-2xl max-w-lg w-full max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-2rem)] overflow-y-auto shadow-2xl border border-gov-line animate-scaleIn">
             <div className="p-5 border-b border-gov-line flex items-center justify-between bg-[#fafbfe]">
               <div className="flex items-center gap-2.5">
                 <div className="w-9 h-9 rounded-xl bg-blue-50 text-gov-blue grid place-items-center">
                   <Pencil size={18} />
                 </div>
                 <div>
-                  <h3 className="font-bold text-base text-gov-ink">Edit Representative</h3>
+                  <h3 className="font-bold text-base text-gov-ink">{t("Edit Representative")}</h3>
                   <p className="text-xs text-gov-muted mt-0.5">
                     Update profile details or change assigned fuel station for @{editForm.username}
                   </p>
@@ -883,7 +1037,7 @@ export const StationRepresentativesPage: React.FC = () => {
                       <div className="flex items-start gap-2">
                         <ShieldAlert size={16} className="text-amber-700 shrink-0 mt-0.5" />
                         <div>
-                          <p className="font-semibold">Selected station already has an active representative</p>
+                          <p className="font-semibold">{t("Selected station already has an active representative")}</p>
                           <p className="text-[11px] text-amber-800 mt-0.5">
                             {targetSt.activeRepresentative?.fullName} (@{targetSt.activeRepresentative?.username}) is currently active for {targetSt.name}.
                           </p>
@@ -896,7 +1050,7 @@ export const StationRepresentativesPage: React.FC = () => {
                           onChange={(e) => setEditForm({ ...editForm, forceReplace: e.target.checked })}
                           className="rounded text-gov-blue focus:ring-gov-blue"
                         />
-                        <span>Force replacement: Deactivate existing representative at destination station</span>
+                        <span>{t("Force replacement: Deactivate existing representative at destination station")}</span>
                       </label>
                     </div>
                   );
@@ -906,7 +1060,7 @@ export const StationRepresentativesPage: React.FC = () => {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
-                  <label className="block font-semibold text-gov-ink mb-1">Full Name *</label>
+                  <label className="block font-semibold text-gov-ink mb-1">{t("Full Name *")}</label>
                   <input
                     type="text"
                     required
@@ -916,7 +1070,7 @@ export const StationRepresentativesPage: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="block font-semibold text-gov-ink mb-1">Username (Immutable)</label>
+                  <label className="block font-semibold text-gov-ink mb-1">{t("Username (Immutable)")}</label>
                   <input
                     type="text"
                     disabled
@@ -928,46 +1082,46 @@ export const StationRepresentativesPage: React.FC = () => {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
-                  <label className="block font-semibold text-gov-ink mb-1">Email</label>
+                  <label className="block font-semibold text-gov-ink mb-1">{t("Email")}</label>
                   <input
                     type="email"
-                    placeholder="e.g., rep@station.et"
+                    placeholder={t("e.g., rep@station.et")}
                     value={editForm.email}
                     onChange={(e) => setEditForm({ ...editForm, email: e.target.value })}
                     className="w-full p-2.5 bg-white border border-gov-line rounded-lg text-gov-ink focus:outline-none focus:border-gov-blue"
                   />
                 </div>
                 <div>
-                  <label className="block font-semibold text-gov-ink mb-1">Account Status</label>
+                  <label className="block font-semibold text-gov-ink mb-1">{t("Account Status")}</label>
                   <select
                     value={editForm.isActive ? 'ACTIVE' : 'INACTIVE'}
                     onChange={(e) => setEditForm({ ...editForm, isActive: e.target.value === 'ACTIVE' })}
                     className="w-full p-2.5 bg-white border border-gov-line rounded-lg text-gov-ink focus:outline-none focus:border-gov-blue"
                   >
-                    <option value="ACTIVE">Active (Can verify coupons & dispense)</option>
-                    <option value="INACTIVE">Inactive (Suspended / Deactivated)</option>
+                    <option value="ACTIVE">{t("Active (Can verify coupons & dispense)")}</option>
+                    <option value="INACTIVE">{t("Inactive (Suspended / Deactivated)")}</option>
                   </select>
                 </div>
               </div>
 
               <div>
-                <label className="block font-semibold text-gov-ink mb-1">Update Notes (Optional)</label>
+                <label className="block font-semibold text-gov-ink mb-1">{t("Update Notes (Optional)")}</label>
                 <input
                   type="text"
-                  placeholder="e.g., Updated contact email or transferred station assignment"
+                  placeholder={t("e.g., Updated contact email or transferred station assignment")}
                   value={editForm.reason}
                   onChange={(e) => setEditForm({ ...editForm, reason: e.target.value })}
                   className="w-full p-2.5 bg-white border border-gov-line rounded-lg text-gov-ink focus:outline-none focus:border-gov-blue"
                 />
               </div>
 
-              <div className="pt-3 border-t border-gov-line flex items-center justify-end gap-2.5">
+              <div className="pt-3 border-t border-gov-line flex flex-wrap items-center justify-end gap-2.5">
                 <button
                   type="button"
                   onClick={() => setEditModalOpen(false)}
                   className="px-4 py-2 rounded-lg border border-gov-line bg-white hover:bg-gray-50 text-gov-ink font-semibold"
                 >
-                  Cancel
+                  {t("Cancel")}
                 </button>
                 <button
                   type="submit"
@@ -975,7 +1129,7 @@ export const StationRepresentativesPage: React.FC = () => {
                   className="px-4 py-2 rounded-lg bg-gov-blue hover:bg-[#124b9e] text-white font-semibold flex items-center gap-1.5 shadow-sm"
                 >
                   {formSubmitting && <Loader2 size={13} className="animate-spin" />}
-                  <span>Save Changes</span>
+                  <span>{t("Save Changes")}</span>
                 </button>
               </div>
             </form>
@@ -985,11 +1139,11 @@ export const StationRepresentativesPage: React.FC = () => {
 
       {/* ==================== CREATE REPRESENTATIVE MODAL ==================== */}
       {createModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-gov-line overflow-hidden animate-scaleIn">
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-start sm:items-center justify-center p-3 sm:p-4 overflow-y-auto">
+          <div className="bg-white rounded-2xl max-w-lg w-full max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-2rem)] overflow-y-auto shadow-2xl border border-gov-line animate-scaleIn">
             <div className="p-5 border-b border-gov-line flex items-center justify-between bg-[#fafbfe]">
               <div>
-                <h3 className="font-bold text-base text-gov-ink">Register Station Representative</h3>
+                <h3 className="font-bold text-base text-gov-ink">{t("Register Station Representative")}</h3>
                 <p className="text-xs text-gov-muted mt-0.5">
                   Create an operational Station Admin account for fuel authorization verification.
                 </p>
@@ -1012,7 +1166,7 @@ export const StationRepresentativesPage: React.FC = () => {
 
               {/* Station Select */}
               <div>
-                <label className="block font-semibold text-gov-ink mb-1.5">Fuel Station *</label>
+                <label className="block font-semibold text-gov-ink mb-1.5">{t("Fuel Station *")}</label>
                 <select
                   value={createForm.fuelStationId}
                   onChange={(e) => setCreateForm({ ...createForm, fuelStationId: e.target.value })}
@@ -1036,7 +1190,7 @@ export const StationRepresentativesPage: React.FC = () => {
                       <div className="flex items-start gap-2">
                         <ShieldAlert size={16} className="text-amber-700 shrink-0 mt-0.5" />
                         <div>
-                          <p className="font-semibold">Station already has an active representative</p>
+                          <p className="font-semibold">{t("Station already has an active representative")}</p>
                           <p className="text-[11px] text-amber-800 mt-0.5">
                             {targetSt.activeRepresentative.fullName} (@{targetSt.activeRepresentative.username}) is currently active.
                           </p>
@@ -1049,7 +1203,7 @@ export const StationRepresentativesPage: React.FC = () => {
                           onChange={(e) => setCreateForm({ ...createForm, forceReplace: e.target.checked })}
                           className="rounded text-gov-blue focus:ring-gov-blue"
                         />
-                        <span>Force replacement: Deactivate existing representative upon creation</span>
+                        <span>{t("Force replacement: Deactivate existing representative upon creation")}</span>
                       </label>
                     </div>
                   );
@@ -1059,22 +1213,22 @@ export const StationRepresentativesPage: React.FC = () => {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
-                  <label className="block font-semibold text-gov-ink mb-1">Full Name *</label>
+                  <label className="block font-semibold text-gov-ink mb-1">{t("Full Name *")}</label>
                   <input
                     type="text"
                     required
-                    placeholder="e.g., Abebe Kebede"
+                    placeholder={t("e.g., Abebe Kebede")}
                     value={createForm.fullName}
                     onChange={(e) => setCreateForm({ ...createForm, fullName: e.target.value })}
                     className="w-full p-2.5 bg-white border border-gov-line rounded-lg text-gov-ink focus:outline-none focus:border-gov-blue"
                   />
                 </div>
                 <div>
-                  <label className="block font-semibold text-gov-ink mb-1">Username *</label>
+                  <label className="block font-semibold text-gov-ink mb-1">{t("Username *")}</label>
                   <input
                     type="text"
                     required
-                    placeholder="e.g., rep_tana"
+                    placeholder={t("e.g., rep_tana")}
                     value={createForm.username}
                     onChange={(e) => setCreateForm({ ...createForm, username: e.target.value })}
                     className="w-full p-2.5 bg-white border border-gov-line rounded-lg text-gov-ink focus:outline-none focus:border-gov-blue"
@@ -1084,21 +1238,21 @@ export const StationRepresentativesPage: React.FC = () => {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
-                  <label className="block font-semibold text-gov-ink mb-1">Password *</label>
+                  <label className="block font-semibold text-gov-ink mb-1">{t("Password *")}</label>
                   <input
                     type="password"
                     required
-                    placeholder="Minimum 6 characters"
+                    placeholder={t("Minimum 6 characters")}
                     value={createForm.password}
                     onChange={(e) => setCreateForm({ ...createForm, password: e.target.value })}
                     className="w-full p-2.5 bg-white border border-gov-line rounded-lg text-gov-ink focus:outline-none focus:border-gov-blue"
                   />
                 </div>
                 <div>
-                  <label className="block font-semibold text-gov-ink mb-1">Email (Optional)</label>
+                  <label className="block font-semibold text-gov-ink mb-1">{t("Email (Optional)")}</label>
                   <input
                     type="email"
-                    placeholder="e.g., rep@station.et"
+                    placeholder={t("e.g., rep@station.et")}
                     value={createForm.email}
                     onChange={(e) => setCreateForm({ ...createForm, email: e.target.value })}
                     className="w-full p-2.5 bg-white border border-gov-line rounded-lg text-gov-ink focus:outline-none focus:border-gov-blue"
@@ -1106,13 +1260,13 @@ export const StationRepresentativesPage: React.FC = () => {
                 </div>
               </div>
 
-              <div className="pt-3 border-t border-gov-line flex items-center justify-end gap-2.5">
+              <div className="pt-3 border-t border-gov-line flex flex-wrap items-center justify-end gap-2.5">
                 <button
                   type="button"
                   onClick={() => setCreateModalOpen(false)}
                   className="px-4 py-2 rounded-lg border border-gov-line bg-white hover:bg-gray-50 text-gov-ink font-semibold"
                 >
-                  Cancel
+                  {t("Cancel")}
                 </button>
                 <button
                   type="submit"
@@ -1120,7 +1274,7 @@ export const StationRepresentativesPage: React.FC = () => {
                   className="px-4 py-2 rounded-lg bg-gov-blue hover:bg-[#124b9e] text-white font-semibold flex items-center gap-1.5 shadow-sm"
                 >
                   {formSubmitting && <Loader2 size={13} className="animate-spin" />}
-                  <span>Register Representative</span>
+                  <span>{t("Register Representative")}</span>
                 </button>
               </div>
             </form>
@@ -1130,15 +1284,15 @@ export const StationRepresentativesPage: React.FC = () => {
 
       {/* ==================== RESET PASSWORD MODAL ==================== */}
       {resetPasswordModalOpen && selectedRep && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-gov-line overflow-hidden animate-scaleIn">
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-start sm:items-center justify-center p-3 sm:p-4 overflow-y-auto">
+          <div className="bg-white rounded-2xl max-w-md w-full max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-2rem)] overflow-y-auto shadow-2xl border border-gov-line animate-scaleIn">
             <div className="p-5 border-b border-gov-line flex items-center justify-between bg-[#fafbfe]">
               <div className="flex items-center gap-2.5">
                 <div className="w-9 h-9 rounded-xl bg-blue-50 text-gov-blue grid place-items-center">
                   <KeyRound size={18} />
                 </div>
                 <div>
-                  <h3 className="font-bold text-base text-gov-ink">Reset Password</h3>
+                  <h3 className="font-bold text-base text-gov-ink">{t("Reset Password")}</h3>
                   <p className="text-xs text-gov-muted mt-0.5">@{selectedRep.username} ({selectedRep.fullName})</p>
                 </div>
               </div>
@@ -1159,11 +1313,11 @@ export const StationRepresentativesPage: React.FC = () => {
               )}
 
               <div>
-                <label className="block font-semibold text-gov-ink mb-1">New Password *</label>
+                <label className="block font-semibold text-gov-ink mb-1">{t("New Password *")}</label>
                 <input
                   type="password"
                   required
-                  placeholder="Minimum 6 characters"
+                  placeholder={t("Minimum 6 characters")}
                   value={resetPasswordForm.newPassword}
                   onChange={(e) => setResetPasswordForm({ ...resetPasswordForm, newPassword: e.target.value })}
                   className="w-full p-2.5 bg-white border border-gov-line rounded-lg text-gov-ink focus:outline-none focus:border-gov-blue"
@@ -1171,18 +1325,18 @@ export const StationRepresentativesPage: React.FC = () => {
               </div>
 
               <div>
-                <label className="block font-semibold text-gov-ink mb-1">Confirm New Password *</label>
+                <label className="block font-semibold text-gov-ink mb-1">{t("Confirm New Password *")}</label>
                 <input
                   type="password"
                   required
-                  placeholder="Repeat new password"
+                  placeholder={t("Repeat new password")}
                   value={resetPasswordForm.confirmPassword}
                   onChange={(e) => setResetPasswordForm({ ...resetPasswordForm, confirmPassword: e.target.value })}
                   className="w-full p-2.5 bg-white border border-gov-line rounded-lg text-gov-ink focus:outline-none focus:border-gov-blue"
                 />
               </div>
 
-              <div className="pt-3 border-t border-gov-line flex items-center justify-end gap-2.5">
+              <div className="pt-3 border-t border-gov-line flex flex-wrap items-center justify-end gap-2.5">
                 <button
                   type="button"
                   onClick={() => setResetPasswordModalOpen(false)}
@@ -1196,7 +1350,7 @@ export const StationRepresentativesPage: React.FC = () => {
                   className="px-4 py-2 rounded-lg bg-gov-blue hover:bg-[#124b9e] text-white font-semibold flex items-center gap-1.5 shadow-sm"
                 >
                   {formSubmitting && <Loader2 size={13} className="animate-spin" />}
-                  <span>Update Password</span>
+                  <span>{t("Update Password")}</span>
                 </button>
               </div>
             </form>

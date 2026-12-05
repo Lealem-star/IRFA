@@ -4,8 +4,10 @@ import { MonthlyAllocation, FuelType, Farmer } from '../../types';
 import { StatusBadge } from '../../components/common/StatusBadge';
 import { Plus, RefreshCw, Layers, Calendar, Filter, AlertCircle, X } from 'lucide-react';
 import { ETHIOPIAN_MONTHS, currentEthiopian, ethiopianYearChoices } from '../../utils/ethiopianCalendar';
+import { useLanguage } from '../../context/LanguageContext';
 
 export const AllocationPage: React.FC = () => {
+  const { t, language } = useLanguage();
   const [allocations, setAllocations] = useState<MonthlyAllocation[]>([]);
   const [fuelTypes, setFuelTypes] = useState<FuelType[]>([]);
   const [eligibleFarmers, setEligibleFarmers] = useState<Farmer[]>([]);
@@ -108,10 +110,10 @@ export const AllocationPage: React.FC = () => {
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-gov-ink mb-1">
-            Monthly Fuel Allocation
+            {t('Monthly Fuel Allocation')}
           </h1>
           <p className="text-xs text-gov-muted">
-            Plan and allocate monthly fuel quotas per farmer and verify consumption
+            {t('Plan and allocate monthly fuel quotas per farmer and verify consumption')}
           </p>
         </div>
 
@@ -120,30 +122,30 @@ export const AllocationPage: React.FC = () => {
           className="bg-gov-blue hover:bg-gov-blueHover text-white text-xs font-semibold px-3.5 py-2 rounded-[8px] transition-colors flex items-center gap-1.5 shadow-sm"
         >
           <Plus size={14} />
-          <span>Create Allocation</span>
+          <span>{t('Create Allocation')}</span>
         </button>
       </div>
 
       {/* Progress Overview Panel matching prototype */}
       <div className="bg-white border border-gov-line rounded-[13px] p-5 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-gov-line pb-4 mb-4">
-          <div className="flex items-center gap-3">
-            <span className="text-xs font-semibold text-gov-ink">Allocation Period:</span>
+          <div className="flex flex-wrap items-center gap-2 min-w-0">
+            <span className="w-full text-xs font-semibold text-gov-ink sm:w-auto">{t('Allocation Period:')}</span>
             <select
               value={selectedMonth}
               onChange={(e) => setSelectedMonth(parseInt(e.target.value))}
-              className="border border-gov-line rounded-[8px] px-3 py-1.5 text-xs text-gov-ink bg-white focus:outline-none"
+              className="max-w-full border border-gov-line rounded-[8px] px-3 py-1.5 text-xs text-gov-ink bg-white focus:outline-none"
             >
               {ETHIOPIAN_MONTHS.map((m) => (
                 <option key={m.index} value={m.index}>
-                  {m.en} ({m.am})
+                  {language === 'am' ? m.am : m.en}
                 </option>
               ))}
             </select>
             <select
               value={selectedYear}
               onChange={(e) => setSelectedYear(parseInt(e.target.value))}
-              className="border border-gov-line rounded-[8px] px-3 py-1.5 text-xs text-gov-ink bg-white focus:outline-none"
+              className="max-w-full border border-gov-line rounded-[8px] px-3 py-1.5 text-xs text-gov-ink bg-white focus:outline-none"
             >
               {ethiopianYearChoices().map((year) => (
                 <option key={year} value={year}>
@@ -155,9 +157,9 @@ export const AllocationPage: React.FC = () => {
             <select
               value={fuelTypeFilter}
               onChange={(e) => setFuelTypeFilter(e.target.value)}
-              className="border border-gov-line rounded-[8px] px-3 py-1.5 text-xs text-gov-ink bg-white focus:outline-none"
+              className="max-w-full border border-gov-line rounded-[8px] px-3 py-1.5 text-xs text-gov-ink bg-white focus:outline-none"
             >
-              <option value="">All Fuel Types</option>
+              <option value="">{t('All Fuel Types')}</option>
               {fuelTypes.map((ft) => (
                 <option key={ft.id} value={ft.id}>
                   {ft.name}
@@ -179,7 +181,7 @@ export const AllocationPage: React.FC = () => {
           {summary?.summaries?.map((item: any, idx: number) => (
             <div key={idx} className="space-y-2">
               <div className="flex justify-between items-center text-xs">
-                <span className="font-bold text-gov-ink">{item.fuelTypeName} Quota</span>
+                <span className="font-bold text-gov-ink">{item.fuelTypeName} {t('Quota')}</span>
                 <span className="font-mono text-gov-muted">
                   <b className="text-gov-ink">{item.totalUsed.toLocaleString()}</b> / {item.totalAllocated.toLocaleString()} L ({item.usagePercentage}%)
                 </span>
@@ -191,44 +193,81 @@ export const AllocationPage: React.FC = () => {
                 />
               </div>
               <div className="text-[11px] text-gov-muted flex justify-between">
-                <span>Active farmers: {item.farmerCount}</span>
-                <span className="text-gov-blue font-semibold">{item.totalRemaining.toLocaleString()} L remaining</span>
+                <span>{t('Active farmers:')} {item.farmerCount}</span>
+                <span className="text-gov-blue font-semibold">{item.totalRemaining.toLocaleString()} L {t('remaining')}</span>
               </div>
             </div>
           ))}
         </div>
 
         <div className="mt-4 p-3 rounded-[9px] bg-gov-iceBlue text-[#405a88] text-xs leading-relaxed border border-[#e0e9fa]">
-          Set allocation quantities by farmer or grouped location, then prepare the request to Trade.
+          {t('Set allocation quantities by farmer or grouped location, then prepare the request to Trade.')}
         </div>
       </div>
 
       {/* Allocation Data Table */}
-      <div className="bg-white border border-gov-line rounded-[13px] overflow-hidden shadow-sm">
+      <div className="block sm:hidden space-y-3">
+        {allocations.map((alloc) => (
+          <div key={alloc.id} className="bg-white border border-gov-line rounded-xl p-3.5 shadow-sm space-y-3">
+            <div className="flex items-start justify-between gap-3 border-b border-gray-100 pb-2">
+              <div className="min-w-0">
+                <div className="font-semibold text-sm text-gov-ink break-words">{alloc.farmer?.fullName}</div>
+                <div className="text-[10px] font-mono text-gov-muted">{alloc.farmer?.farmerCode}</div>
+              </div>
+              <StatusBadge status={alloc.status} />
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span className="text-gov-muted">{alloc.farmer?.kebele?.name}</span>
+              <span className="font-medium text-gov-ink">{alloc.fuelType?.name}</span>
+            </div>
+            <div className="grid grid-cols-3 gap-2 border-t border-gray-100 pt-2 text-xs">
+              <div className="min-w-0">
+                <div className="text-[10px] text-gov-muted">{t('Allocated This Month')}</div>
+                <div className="font-bold text-gov-ink break-words">{alloc.allocatedLiters} L</div>
+              </div>
+              <div className="min-w-0">
+                <div className="text-[10px] text-gov-muted">{t('Used')}</div>
+                <div className="text-gov-muted break-words">{alloc.usedLiters} L</div>
+              </div>
+              <div className="min-w-0">
+                <div className="text-[10px] text-gov-muted">{t('Remaining')}</div>
+                <div className="font-bold text-gov-blue break-words">{alloc.remainingLiters} L</div>
+              </div>
+            </div>
+          </div>
+        ))}
+        {allocations.length === 0 && !loading && (
+          <div className="bg-white border border-gov-line rounded-xl p-6 text-center text-xs text-gov-muted">
+            {t('No allocation records found for this period.')}
+          </div>
+        )}
+      </div>
+
+      <div className="hidden sm:block bg-white border border-gov-line rounded-[13px] overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead>
               <tr className="border-b border-gov-line bg-gray-50/50">
                 <th className="p-3 text-[10px] font-bold text-gov-muted uppercase tracking-wider">
-                  Farmer
+                  {t('Farmer')}
                 </th>
                 <th className="p-3 text-[10px] font-bold text-gov-muted uppercase tracking-wider">
-                  Location / Kebele
+                  {t('Location / Kebele')}
                 </th>
                 <th className="p-3 text-[10px] font-bold text-gov-muted uppercase tracking-wider">
-                  Fuel Type
+                  {t('Fuel Type')}
                 </th>
                 <th className="p-3 text-[10px] font-bold text-gov-muted uppercase tracking-wider">
-                  Allocated This Month
+                  {t('Allocated This Month')}
                 </th>
                 <th className="p-3 text-[10px] font-bold text-gov-muted uppercase tracking-wider">
-                  Used
+                  {t('Used')}
                 </th>
                 <th className="p-3 text-[10px] font-bold text-gov-muted uppercase tracking-wider">
-                  Remaining
+                  {t('Remaining')}
                 </th>
                 <th className="p-3 text-[10px] font-bold text-gov-muted uppercase tracking-wider">
-                  Status
+                  {t('Status')}
                 </th>
               </tr>
             </thead>
@@ -252,7 +291,7 @@ export const AllocationPage: React.FC = () => {
               {allocations.length === 0 && !loading && (
                 <tr>
                   <td colSpan={7} className="p-8 text-center text-gov-muted text-xs">
-                    No allocation records found for this period.
+                    {t('No allocation records found for this period.')}
                   </td>
                 </tr>
               )}
@@ -263,10 +302,10 @@ export const AllocationPage: React.FC = () => {
 
       {/* CREATE ALLOCATION MODAL */}
       {showModal && (
-        <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full border border-gov-line shadow-2xl overflow-hidden">
+        <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-start sm:items-center justify-center p-3 sm:p-4 overflow-y-auto">
+          <div className="my-3 sm:my-0 bg-white rounded-2xl max-w-md w-full max-h-[92vh] border border-gov-line shadow-2xl overflow-hidden flex flex-col">
             <div className="p-5 border-b border-gov-line flex justify-between items-center bg-gray-50/50">
-              <h3 className="text-sm font-bold text-gov-ink m-0">Create Monthly Fuel Allocation</h3>
+              <h3 className="text-sm font-bold text-gov-ink m-0">{t('Create Monthly Fuel Allocation')}</h3>
               <button onClick={() => setShowModal(false)} className="text-gov-muted hover:text-gov-ink">
                 <X size={18} />
               </button>
@@ -279,9 +318,9 @@ export const AllocationPage: React.FC = () => {
               </div>
             )}
 
-            <form onSubmit={handleCreateAllocation} className="p-5 space-y-4">
+            <form onSubmit={handleCreateAllocation} className="p-4 sm:p-5 space-y-4 overflow-y-auto">
               <div>
-                <label className="block text-xs font-semibold text-[#526177] mb-1">Select Farmer *</label>
+                <label className="block text-xs font-semibold text-[#526177] mb-1">{t('Select Farmer *')}</label>
                 <select
                   required
                   value={formData.farmerId}
@@ -297,7 +336,7 @@ export const AllocationPage: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#526177] mb-1">Fuel Type *</label>
+                <label className="block text-xs font-semibold text-[#526177] mb-1">{t('Fuel Type *')}</label>
                 <select
                   required
                   value={formData.fuelTypeId}
@@ -314,7 +353,7 @@ export const AllocationPage: React.FC = () => {
 
               <div>
                 <label className="block text-xs font-semibold text-[#526177] mb-1">
-                  Allocated Volume in Liters *
+                  {t('Allocated Volume in Liters *')}
                 </label>
                 <input
                   type="number"
@@ -327,7 +366,7 @@ export const AllocationPage: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#526177] mb-1">Notes / Justification</label>
+                <label className="block text-xs font-semibold text-[#526177] mb-1">{t('Notes / Justification')}</label>
                 <textarea
                   rows={2}
                   value={formData.notes}
@@ -342,14 +381,14 @@ export const AllocationPage: React.FC = () => {
                   onClick={() => setShowModal(false)}
                   className="px-4 py-2 border border-gov-line rounded-lg text-xs font-semibold text-gov-ink hover:bg-gray-50"
                 >
-                  Cancel
+                  {t('Cancel')}
                 </button>
                 <button
                   type="submit"
                   disabled={formLoading}
                   className="px-4 py-2 bg-gov-blue hover:bg-gov-blueHover text-white rounded-lg text-xs font-semibold disabled:opacity-50"
                 >
-                  {formLoading ? 'Allocating...' : 'Confirm Allocation'}
+                  {formLoading ? t('Allocating...') : t('Confirm Allocation')}
                 </button>
               </div>
             </form>
