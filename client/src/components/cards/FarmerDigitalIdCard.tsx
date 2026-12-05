@@ -70,7 +70,7 @@ export const FarmerDigitalIdCard: React.FC<FarmerDigitalIdCardProps> = ({
         <div className="flex items-center gap-[2mm]">
           <img
             src="/branding/official-bureau-emblem.jpg"
-            alt="Office of Agriculture Emblem"
+            alt="Department of Agriculture Emblem"
             className="w-[7.5mm] h-[7.5mm] object-contain drop-shadow-xs rounded-full bg-white p-[0.3mm]"
             onError={handleLogoError}
           />
@@ -79,7 +79,7 @@ export const FarmerDigitalIdCard: React.FC<FarmerDigitalIdCardProps> = ({
               የባሕር ዳር ከተማ አስተዳደር ግብርና መምሪያ
             </div>
             <div className="text-[5.5pt] font-bold text-blue-200 tracking-tight leading-none mt-[0.5mm]">
-              BAHIR DAR CITY ADMINISTRATION OFFICE OF AGRICULTURE
+              BAHIR DAR CITY ADMINISTRATION DEPARTMENT OF AGRICULTURE
             </div>
           </div>
         </div>
@@ -275,7 +275,7 @@ export const FarmerDigitalIdCard: React.FC<FarmerDigitalIdCardProps> = ({
       {/* Bottom Legal Footer */}
       <div className="bg-gray-100 text-gray-600 text-[4.5pt] px-[3mm] py-[1mm] border-t border-gray-200 flex justify-between items-center shrink-0">
         <span className="font-bold text-gray-700">
-          የባሕር ዳር ከተማ አስተዳደር ግብርና መምሪያ · Bahir Dar City Administration Office of Agriculture
+          የባሕር ዳር ከተማ አስተዳደር ግብርና መምሪያ · Bahir Dar City Administration Department of Agriculture
         </span>
         <span className="font-mono text-gray-500">Property of Government</span>
       </div>

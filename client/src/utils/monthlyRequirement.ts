@@ -9,6 +9,7 @@ export interface RequirementSummary {
 
 export interface RequirementFarmer {
   id: string;
+  farmerId: string;
   farmerName: string;
   farmerCode: string;
   fuelTypeName: string;
@@ -116,9 +117,10 @@ export function getRequestHierarchy(
     const assignedStation =
       item.authorization?.assignments?.[0]?.fuelStation?.name ||
       rosterEntry?.assignedStation?.name ||
-      'Not assigned';
+      'Pending Trade assignment';
     const farmerRow: RequirementFarmer = {
       id: item.id,
+      farmerId: farmer.id,
       farmerName: farmer.fullName,
       farmerCode: farmer.farmerCode,
       fuelTypeName,
@@ -166,12 +168,43 @@ export function getBuilderHierarchy(subCities: BuilderSubCity[]): RequirementSub
           totalLiters: kebele.totalLiters,
           farmers: kebele.farmers.map((farmer) => ({
             id: farmer.id,
+            farmerId: farmer.farmerId || farmer.id.split('__')[0],
             farmerName: farmer.fullName,
             farmerCode: farmer.farmerCode,
             fuelTypeName: farmer.fuelTypeName,
             quotaLiters: farmer.monthlyQuota,
-            assignedStation: farmer.assignedStation?.name || 'Not assigned',
+            assignedStation: farmer.assignedStation?.name || 'Pending Trade assignment',
           })),
         })),
     }));
+}
+
+export function summarizeSelectedFarmers(
+  subCities: RequirementSubCity[],
+  excludedFarmerIds: Set<string>,
+): RequirementSummary {
+  const includedFarmerIds = new Set<string>();
+  let dieselLiters = 0;
+  let benzeneLiters = 0;
+
+  for (const sc of subCities) {
+    for (const kb of sc.kebeles) {
+      for (const f of kb.farmers) {
+        if (excludedFarmerIds.has(f.farmerId)) continue;
+        includedFarmerIds.add(f.farmerId);
+        if (isBenzene(f.fuelTypeName)) {
+          benzeneLiters += f.quotaLiters;
+        } else {
+          dieselLiters += f.quotaLiters;
+        }
+      }
+    }
+  }
+
+  return {
+    farmerCount: includedFarmerIds.size,
+    dieselLiters,
+    benzeneLiters,
+    totalLiters: dieselLiters + benzeneLiters,
+  };
 }

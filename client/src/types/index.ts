@@ -219,6 +219,7 @@ export interface FuelRequest {
 
 export interface BuilderFarmer {
   id: string;
+  farmerId?: string;
   farmerCode: string;
   fullName: string;
   phone: string;

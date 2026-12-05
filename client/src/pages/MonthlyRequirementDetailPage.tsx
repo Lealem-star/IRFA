@@ -5,6 +5,7 @@ import {
   ArrowLeft,
   CheckCircle2,
   Download,
+  Edit3,
   FileText,
   RotateCcw,
   Send,
@@ -14,6 +15,8 @@ import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { AllocationSnapshot, BuilderSubCity, FuelRequest } from '../types';
 import { RequirementBreakdown } from '../components/requirements/RequirementBreakdown';
+import { EditFarmerModal } from '../components/farmers/EditFarmerModal';
+import { translateBuilderBlockReasonAm } from '../utils/blockGuidance';
 import { StatusBadge } from '../components/common/StatusBadge';
 import { currentEthiopian, formatEthiopianDate, formatPeriod } from '../utils/ethiopianCalendar';
 import { downloadExcel } from '../utils/excel';
@@ -22,6 +25,7 @@ import {
   getRequestHierarchy,
   getRequirementSummary,
   RequirementSubCity,
+  summarizeSelectedFarmers,
 } from '../utils/monthlyRequirement';
 
 interface BlockedFarmerNotice {
@@ -72,6 +76,27 @@ export const MonthlyRequirementDetailPage: React.FC = () => {
   const [actionLoading, setActionLoading] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [excludedFarmerIds, setExcludedFarmerIds] = useState<Set<string>>(() => new Set());
+  const [editingFarmerId, setEditingFarmerId] = useState<string | null>(null);
+
+  const refreshBuilderData = async () => {
+    if (!builderData) return;
+    try {
+      const builderResponse = await api.get('/fuel-requests/builder-data', {
+        params: {
+          month: builderData.periodMonth,
+          year: builderData.periodYear,
+        },
+      });
+      setBuilderData(builderResponse.data.data);
+    } catch {
+      // ignore silent refresh failure
+    }
+  };
+
+  useEffect(() => {
+    setExcludedFarmerIds(new Set());
+  }, [requestId]);
 
   useEffect(() => {
     let active = true;
@@ -149,7 +174,17 @@ export const MonthlyRequirementDetailPage: React.FC = () => {
     return builderData ? getBuilderHierarchy(builderData.subCities) : [];
   }, [builderData, request, snapshot, usingLiveBuilderForReturned]);
 
+  const canTradeReview =
+    isTrade && request && ['SUBMITTED', 'UNDER_REVIEW'].includes(request.status);
+  const canAgricultureSubmit =
+    isAgriculture &&
+    builderData &&
+    (request ? request.status === 'RETURNED' : requestId === 'current');
+
   const summary = useMemo(() => {
+    if (canAgricultureSubmit) {
+      return summarizeSelectedFarmers(hierarchy, excludedFarmerIds);
+    }
     if (usingLiveBuilderForReturned && builderData) {
       return {
         farmerCount: builderData.summary.totalEligibleFarmers,
@@ -165,14 +200,33 @@ export const MonthlyRequirementDetailPage: React.FC = () => {
       benzeneLiters: builderData?.summary.totalBenzeneLiters || 0,
       totalLiters: builderData?.summary.totalFuelDemandLiters || 0,
     };
-  }, [builderData, request, snapshot, usingLiveBuilderForReturned]);
+  }, [builderData, canAgricultureSubmit, excludedFarmerIds, hierarchy, request, snapshot, usingLiveBuilderForReturned]);
 
-  const canTradeReview =
-    isTrade && request && ['SUBMITTED', 'UNDER_REVIEW'].includes(request.status);
-  const canAgricultureSubmit =
-    isAgriculture &&
-    builderData &&
-    (request ? request.status === 'RETURNED' : requestId === 'current');
+  const handleToggleFarmer = (farmerId: string) => {
+    setExcludedFarmerIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(farmerId)) {
+        next.delete(farmerId);
+      } else {
+        next.add(farmerId);
+      }
+      return next;
+    });
+  };
+
+  const handleToggleAllFiltered = (farmerIds: string[], shouldInclude: boolean) => {
+    setExcludedFarmerIds((prev) => {
+      const next = new Set(prev);
+      for (const id of farmerIds) {
+        if (shouldInclude) {
+          next.delete(id);
+        } else {
+          next.add(id);
+        }
+      }
+      return next;
+    });
+  };
 
   const handleTradeDecision = async () => {
     if (!request || !action) return;
@@ -209,10 +263,24 @@ export const MonthlyRequirementDetailPage: React.FC = () => {
     setActionLoading(true);
     setActionError(null);
     try {
+      const selectedFarmerIds = Array.from(
+        new Set(
+          hierarchy.flatMap((subCity) =>
+            subCity.kebeles.flatMap((kebele) =>
+              kebele.farmers
+                .filter((farmer) => !excludedFarmerIds.has(farmer.farmerId))
+                .map((farmer) => farmer.farmerId),
+            ),
+          ),
+        ),
+      );
       await api.post('/fuel-requests', {
         periodMonth: builderData.periodMonth,
         periodYear: builderData.periodYear,
         title: builderData.title,
+        ...(excludedFarmerIds.size > 0
+          ? { items: selectedFarmerIds.map((farmerId) => ({ farmerId })) }
+          : {}),
       });
       navigate(listPath);
     } catch (submitError: any) {
@@ -238,7 +306,8 @@ export const MonthlyRequirementDetailPage: React.FC = () => {
     ];
     hierarchy.forEach((subCity) =>
       subCity.kebeles.forEach((kebele) =>
-        kebele.farmers.forEach((farmer) =>
+        kebele.farmers.forEach((farmer) => {
+          if (canAgricultureSubmit && excludedFarmerIds.has(farmer.farmerId)) return;
           rows.push([
             subCity.name,
             kebele.name,
@@ -247,8 +316,8 @@ export const MonthlyRequirementDetailPage: React.FC = () => {
             farmer.fuelTypeName,
             farmer.quotaLiters,
             farmer.assignedStation,
-          ]),
-        ),
+          ]);
+        }),
       ),
     );
     const period = request
@@ -319,29 +388,38 @@ export const MonthlyRequirementDetailPage: React.FC = () => {
       )}
 
       {isAgriculture && builderData?.blockedFarmers && builderData.blockedFarmers.length > 0 && (
-        <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3.5 text-xs text-amber-950 space-y-2">
-          <div className="flex items-start gap-2">
-            <AlertTriangle size={16} className="text-amber-600 shrink-0 mt-0.5" />
-            <div>
-              <p className="font-bold">
-                {builderData.blockedFarmers.length} eligible farmer(s) cannot be included in this month&apos;s submission yet
+        <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3.5 text-xs text-amber-950 space-y-2.5">
+          <div className="flex items-start gap-2.5">
+            <AlertTriangle size={18} className="text-amber-600 shrink-0 mt-0.5" />
+            <div className="space-y-1">
+              <p className="font-bold text-amber-950">
+                {builderData.blockedFarmers.length} ብቁ አርሶ አደር(ዎች) በዚህ ወር ጥያቄ ውስጥ መካተት አልቻሉም ({builderData.blockedFarmers.length} farmer(s) excluded)
               </p>
-              <p className="mt-0.5 text-amber-900">
-                Every Sub-City must have an assigned fuel station (set by the Trade Office under{' '}
-                <span className="font-semibold">Sub-City / Fuel Station Assignment</span>) and every farmer must have a positive fuel amount recorded.
+              <p className="text-amber-900">
+                <span className="font-semibold">ሚመለከተው አካል:</span> የግብርና መምሪያ (Agriculture Office) — ከታች ባሉት አርሶ አደሮች ላይ &quot;Edit&quot; በመጫን የነዳጅ አይነትና ወርሃዊ የሊትር መጠን ያስተካክሉ።
               </p>
             </div>
           </div>
-          <ul className="ml-6 list-disc space-y-1 text-[11px] text-amber-900">
+          <ul className="ml-6 space-y-1.5 text-[11px] text-amber-900">
             {builderData.blockedFarmers.slice(0, 10).map((f) => (
-              <li key={f.farmerId}>
-                <span className="font-semibold">{f.fullName}</span>{' '}
-                <span className="font-mono text-[10px]">({f.farmerCode})</span> · {f.subCityName} / {f.kebeleName}:{' '}
-                <span className="font-medium">{f.reason}</span>
+              <li key={f.farmerId} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-200/80 bg-white/70 px-3 py-1.5">
+                <div>
+                  <span className="font-semibold text-slate-900">{f.fullName}</span>{' '}
+                  <span className="font-mono text-[10px] text-slate-600">({f.farmerCode})</span> · {f.subCityName} / {f.kebeleName}
+                  <p className="mt-0.5 font-medium text-amber-900">{translateBuilderBlockReasonAm(f.reason)}</p>
+                  <p className="text-[10px] text-slate-500">{f.reason}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setEditingFarmerId(f.farmerId)}
+                  className="inline-flex items-center gap-1 rounded-md border border-gov-blue/30 bg-white px-2.5 py-1 text-[11px] font-semibold text-gov-blue hover:bg-blue-50"
+                >
+                  <Edit3 size={11} /> Edit
+                </button>
               </li>
             ))}
             {builderData.blockedFarmers.length > 10 && (
-              <li className="italic">…and {builderData.blockedFarmers.length - 10} more farmer(s).</li>
+              <li className="italic">…እና {builderData.blockedFarmers.length - 10} ተጨማሪ አርሶ አደሮች (and {builderData.blockedFarmers.length - 10} more).</li>
             )}
           </ul>
         </div>
@@ -365,21 +443,29 @@ export const MonthlyRequirementDetailPage: React.FC = () => {
       </section>
 
       <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-        <div className="border-b border-slate-200 px-4 py-3">
-          <h2 className="text-sm font-bold text-gov-ink">Sub-City breakdown</h2>
-          <p className="mt-0.5 text-[11px] text-slate-500">
-            Expand a Sub-City, then a Kebele, to inspect the submitted farmer rows.
-          </p>
-        </div>
-        <div className="overflow-x-auto">
-          <div className="min-w-[670px]">
-            <div className="grid grid-cols-[minmax(0,1.5fr)_repeat(4,minmax(78px,1fr))] gap-2 bg-slate-50 px-3 py-2 text-[10px] font-bold uppercase tracking-wide text-slate-500">
-              <span>Sub-City / Kebele</span><span className="text-right">Farmers</span>
-              <span className="text-right">Diesel</span><span className="text-right">Benzene</span><span className="text-right">Total</span>
-            </div>
-            <RequirementBreakdown subCities={hierarchy} />
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-3">
+          <div>
+            <h2 className="text-sm font-bold text-gov-ink">Farmer List by Sub-City &amp; Kebele</h2>
+            <p className="mt-0.5 text-[11px] text-slate-500">
+              {canAgricultureSubmit
+                ? 'Filter by Sub-City and Kebele. All eligible farmers are selected by default; uncheck any farmer to exclude them from this request.'
+                : 'Filter by Sub-City and Kebele to inspect the submitted farmer rows.'}
+            </p>
           </div>
+          {canAgricultureSubmit && excludedFarmerIds.size > 0 && (
+            <span className="rounded-full bg-amber-100 px-2.5 py-1 text-[11px] font-semibold text-amber-800">
+              {excludedFarmerIds.size} farmer{excludedFarmerIds.size === 1 ? '' : 's'} excluded
+            </span>
+          )}
         </div>
+        <RequirementBreakdown
+          subCities={hierarchy}
+          selectable={Boolean(canAgricultureSubmit)}
+          excludedFarmerIds={excludedFarmerIds}
+          onToggleFarmer={handleToggleFarmer}
+          onToggleAllFiltered={handleToggleAllFiltered}
+          onEditFarmer={canAgricultureSubmit ? setEditingFarmerId : undefined}
+        />
       </section>
 
       {request?.history && request.history.length > 0 && (
@@ -511,6 +597,12 @@ export const MonthlyRequirementDetailPage: React.FC = () => {
           </div>
         </div>
       )}
+
+      <EditFarmerModal
+        farmerId={editingFarmerId}
+        onClose={() => setEditingFarmerId(null)}
+        onSaved={refreshBuilderData}
+      />
     </div>
   );
 };

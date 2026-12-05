@@ -6,10 +6,13 @@ import {
   ShieldAlert,
   HelpCircle,
   ArrowLeft,
+  Building2,
 } from 'lucide-react';
+import { resolveBlockGuidance } from '../../../utils/blockGuidance';
 
 interface ScannerRejectedViewProps {
   rejectionReason: string;
+  rejectionCode?: string | null;
   attemptedCode?: string;
   onScanAnother: () => void;
   onOpenManualEntry: () => void;
@@ -18,11 +21,14 @@ interface ScannerRejectedViewProps {
 
 export const ScannerRejectedView: React.FC<ScannerRejectedViewProps> = ({
   rejectionReason,
+  rejectionCode,
   attemptedCode,
   onScanAnother,
   onOpenManualEntry,
   onExit,
 }) => {
+  const guidance = resolveBlockGuidance(rejectionCode, rejectionReason);
+
   return (
     <div className="w-full max-w-md mx-auto p-4 sm:p-6 space-y-4 animate-fade-in">
       {/* 1. Rejection Alert Header */}
@@ -32,27 +38,44 @@ export const ScannerRejectedView: React.FC<ScannerRejectedViewProps> = ({
         </div>
         <div>
           <div className="text-[11px] font-black uppercase tracking-widest text-red-100">
-            Access Blocked
+            አገልግሎቱ ታግዷል · Access Blocked
           </div>
           <h2 className="text-lg sm:text-xl font-black tracking-tight text-white mt-0.5">
-            VERIFICATION REJECTED
+            {guidance.titleAm}
           </h2>
+          <p className="text-xs font-semibold text-red-100 mt-0.5">
+            {guidance.titleEn}
+          </p>
         </div>
       </div>
 
-      {/* 2. Specific Backend Reason Card */}
+      {/* 2. Specific Bilingual Reason & Responsible Office Card */}
       <div className="bg-white border-2 border-red-200 rounded-2xl p-5 shadow-xs space-y-3.5">
         <div className="flex items-start gap-3">
           <div className="w-8 h-8 rounded-lg bg-red-50 border border-red-200 text-red-600 flex items-center justify-center shrink-0 mt-0.5">
             <ShieldAlert size={18} />
           </div>
-          <div className="min-w-0 flex-1">
-            <h4 className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-              Reason for Rejection
+          <div className="min-w-0 flex-1 space-y-1">
+            <h4 className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+              የታገደበት ምክንያት · Reason
             </h4>
-            <p className="text-sm font-bold text-red-700 mt-1 leading-snug">
-              {rejectionReason || 'The scanned card is not authorized for fuel distribution.'}
+            <p className="text-sm font-bold text-red-800 leading-snug">
+              {guidance.reasonAm}
             </p>
+            <p className="text-xs text-slate-600 leading-snug">
+              {rejectionReason || guidance.reasonEn}
+            </p>
+          </div>
+        </div>
+
+        <div className="p-3 bg-blue-50 rounded-xl border border-blue-200 text-xs flex items-start gap-2.5">
+          <Building2 size={16} className="shrink-0 mt-0.5 text-gov-blue" />
+          <div className="space-y-0.5">
+            <div className="text-[10px] font-bold uppercase tracking-wider text-gov-blue">
+              ሚመለከተው አካል · Responsible Office
+            </div>
+            <div className="font-bold text-slate-900">{guidance.responsibleOfficeAm}</div>
+            <div className="text-[11px] text-slate-600">{guidance.responsibleOfficeEn}</div>
           </div>
         </div>
 
@@ -63,11 +86,13 @@ export const ScannerRejectedView: React.FC<ScannerRejectedViewProps> = ({
           </div>
         )}
 
-        <div className="p-3 bg-amber-50 rounded-xl border border-amber-200 text-[11px] text-amber-800 flex items-start gap-2">
+        <div className="p-3 bg-amber-50 rounded-xl border border-amber-200 text-[11px] text-amber-900 flex items-start gap-2">
           <HelpCircle size={15} className="shrink-0 mt-0.5 text-amber-600" />
-          <span>
-            If the farmer believes this is an error, advise them to visit an authorized station for their Sub-City, or contact the Bahir Dar Trade Office or Agriculture Office.
-          </span>
+          <div className="space-y-1">
+            <p className="font-bold text-amber-950">የሚወሰድ እርምጃ / Next Action:</p>
+            <p className="font-semibold leading-snug">{guidance.actionAm}</p>
+            <p className="text-amber-800 leading-snug">{guidance.actionEn}</p>
+          </div>
         </div>
       </div>
 

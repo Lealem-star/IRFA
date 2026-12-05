@@ -357,15 +357,14 @@ export const getMonthlyAllocationBuilderData = async (req: AuthenticatedRequest,
       const plan = planFarmerFuel(f, fuelTypes);
       const subCityIdForStation = f.subCityId || f.kebele?.subCityId || null;
       const station = stationForSubCity(subCityIdForStation, subCityStationMap);
-      const blockReason = plan.blockReason || (station ? null : 'No fuel station is assigned to this sub-city.');
-      if (!station || blockReason) {
+      if (plan.blockReason) {
         blockedFarmers.push({
           farmerId: f.id,
           farmerCode: f.farmerCode,
           fullName: f.fullName,
           kebeleName: f.kebele?.name || 'Unknown Kebele',
           subCityName: f.subCity?.name || f.kebele?.subCity?.name || 'Unknown Sub-City',
-          reason: blockReason || 'No fuel station is assigned to this sub-city.',
+          reason: plan.blockReason,
         });
         continue;
       }
@@ -881,9 +880,8 @@ export const createFuelRequest = async (req: AuthenticatedRequest, res: Response
     for (const f of farmers) {
       const plan = planFarmerFuel(f, fuelTypes);
       const station = stationForSubCity(f.subCityId || f.kebele?.subCityId, subCityStationMap);
-      const blockReason = plan.blockReason || (station ? null : 'No fuel station is assigned to this sub-city.');
-      if (!station || blockReason) {
-        excludedFarmers.push({ fullName: f.fullName, farmerCode: f.farmerCode, reason: blockReason || 'No fuel station is assigned to this sub-city.' });
+      if (plan.blockReason) {
+        excludedFarmers.push({ fullName: f.fullName, farmerCode: f.farmerCode, reason: plan.blockReason });
         continue;
       }
       const isBoth = plan.lines.length === 2;

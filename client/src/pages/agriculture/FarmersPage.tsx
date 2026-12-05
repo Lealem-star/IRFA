@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import api, { getAssetUrl } from '../../services/api';
 import { Farmer, Kebele, SubCity } from '../../types';
 import { StatusBadge } from '../../components/common/StatusBadge';
-import { Search, Plus, Upload, Filter, Eye, UserPlus, RefreshCw, X, AlertCircle, Camera, User, CheckCircle2, FileSpreadsheet } from 'lucide-react';
+import { Search, Plus, Upload, Filter, Eye, Edit3, UserPlus, RefreshCw, X, AlertCircle, Camera, User, CheckCircle2, FileSpreadsheet } from 'lucide-react';
 import { downloadExcel, readExcelRows } from '../../utils/excel';
 
 export const FarmersPage: React.FC = () => {
@@ -542,13 +542,23 @@ export const FarmersPage: React.FC = () => {
                     <StatusBadge status={farmer.eligibilityStatus} />
                   </td>
                   <td className="p-3 text-right">
-                    <button
-                      onClick={() => navigate(`/farmers/${farmer.id}`)}
-                      className="inline-flex items-center gap-1 border border-gov-line hover:bg-gray-100 text-gov-ink px-2.5 py-1 rounded-[6px] text-xs font-semibold transition-colors cursor-pointer"
-                    >
-                      <Eye size={12} />
-                      <span>Details</span>
-                    </button>
+                    <div className="inline-flex items-center justify-end gap-1.5">
+                      <button
+                        onClick={() => navigate(`/farmers/${farmer.id}?edit=1`)}
+                        className="inline-flex items-center gap-1 border border-gov-line hover:bg-blue-50 hover:border-gov-blue/40 text-gov-blue px-2.5 py-1 rounded-[6px] text-xs font-semibold transition-colors cursor-pointer"
+                        title="Edit farmer data"
+                      >
+                        <Edit3 size={12} />
+                        <span>Edit</span>
+                      </button>
+                      <button
+                        onClick={() => navigate(`/farmers/${farmer.id}`)}
+                        className="inline-flex items-center gap-1 border border-gov-line hover:bg-gray-100 text-gov-ink px-2.5 py-1 rounded-[6px] text-xs font-semibold transition-colors cursor-pointer"
+                      >
+                        <Eye size={12} />
+                        <span>Details</span>
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))}

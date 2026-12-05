@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import api, { getAssetUrl } from '../../services/api';
 import { Farmer } from '../../types';
 import { StatusBadge } from '../../components/common/StatusBadge';
@@ -34,6 +34,7 @@ import QRCode from 'qrcode';
 export const FarmerDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
 
   const [farmer, setFarmer] = useState<Farmer | null>(null);
   const [loading, setLoading] = useState(true);
@@ -152,6 +153,13 @@ export const FarmerDetailPage: React.FC = () => {
     setEditErrors({});
     setShowEditModal(true);
   };
+
+  useEffect(() => {
+    if (farmer && searchParams.get('edit') === '1') {
+      openEditModal();
+      setSearchParams({}, { replace: true });
+    }
+  }, [farmer, searchParams]);
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();

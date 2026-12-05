@@ -2,8 +2,8 @@ import { Response } from 'express';
 import prisma from '../config/db.js';
 import { AuthenticatedRequest } from '../types/auth.js';
 import { verifyQrSchema } from '../validators/dispense.validator.js';
-import { VerificationResult, AuthStatus, CardStatus, EligibilityStatus, AssignmentStatus, AllocationStatus } from '@prisma/client';
-import { gregorianToEthiopian } from '../utils/ethiopianCalendar.js';
+import { VerificationResult, AuthStatus, CardStatus, EligibilityStatus, AssignmentStatus, AllocationStatus, RequestStatus } from '@prisma/client';
+import { currentEthiopian, formatPeriod, gregorianToEthiopian } from '../utils/ethiopianCalendar.js';
 
 export const verifyFarmerForDispensing = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   try {
@@ -196,6 +196,43 @@ export const verifyFarmerForDispensing = async (req: AuthenticatedRequest, res: 
           farmer.id,
           'Monthly fuel quota has been completely consumed (0 Liters remaining).',
           'QUOTA_EXHAUSTED',
+          400
+        );
+        return;
+      }
+
+      const ethNow = currentEthiopian(now);
+      const periodLabel = formatPeriod(ethNow.month, ethNow.year);
+      const currentReq = await prisma.fuelRequest.findFirst({
+        where: { periodMonth: ethNow.month, periodYear: ethNow.year },
+        orderBy: { createdAt: 'desc' },
+      });
+
+      if (!currentReq) {
+        await logRejection(
+          farmer.id,
+          `Monthly fuel requirement for ${periodLabel} has not been submitted by the Agriculture Office yet.`,
+          'PENDING_AGRICULTURE_SUBMISSION',
+          400
+        );
+        return;
+      }
+
+      if (currentReq.status === RequestStatus.SUBMITTED || currentReq.status === RequestStatus.UNDER_REVIEW) {
+        await logRejection(
+          farmer.id,
+          `Monthly fuel requirement for ${periodLabel} is submitted and awaiting Trade Office approval.`,
+          'PENDING_TRADE_APPROVAL',
+          400
+        );
+        return;
+      }
+
+      if (currentReq.status === RequestStatus.RETURNED || currentReq.status === RequestStatus.REJECTED) {
+        await logRejection(
+          farmer.id,
+          `Monthly fuel requirement for ${periodLabel} was ${currentReq.status.toLowerCase()} and requires Agriculture Office resubmission.`,
+          'REQUEST_RETURNED_OR_REJECTED',
           400
         );
         return;

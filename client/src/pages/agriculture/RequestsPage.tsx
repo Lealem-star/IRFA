@@ -131,8 +131,13 @@ export const RequestsPage: React.FC = () => {
             </div>
           )}
           {(!currentRequest || currentRequest.status === 'RETURNED') && blockedCount > 0 && (
-            <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900">
-              <strong>{blockedCount} eligible farmer(s)</strong> are currently excluded because their Sub-City has no fuel station assigned by Trade Office (or lacks fuel amounts). Open <strong>Prepare &amp; submit</strong> to see exact details.
+            <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900 space-y-0.5">
+              <p className="font-bold">
+                {blockedCount} አርሶ አደር(ዎች) ወርሃዊ የነዳጅ መጠናቸው ስላልተሟላ በጊዜያዊነት አልተካተቱም ({blockedCount} farmer(s) excluded)
+              </p>
+              <p>
+                <span className="font-semibold">ሚመለከተው አካል (ግብርና መምሪያ):</span> ዝርዝሩን ለማየትና መረጃውን ለማስተካከል <strong>Prepare &amp; submit</strong> የሚለውን ይክፈቱ።
+              </p>
             </div>
           )}
           <MonthlyRequirementList

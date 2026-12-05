@@ -1,13 +1,13 @@
-import { PrismaClient, UserRole } from '@prisma/client';
+import { UserRole } from '@prisma/client';
 import bcrypt from 'bcryptjs';
 import dotenv from 'dotenv';
 import path from 'path';
 
-// Load .env
+// Load .env before initializing Prisma singleton
 dotenv.config({ path: path.resolve(process.cwd(), '.env') });
 dotenv.config({ path: path.resolve(process.cwd(), 'server/.env') });
 
-const prisma = new PrismaClient();
+import prisma from '../config/db.js';
 
 async function main() {
   console.log('====================================================');

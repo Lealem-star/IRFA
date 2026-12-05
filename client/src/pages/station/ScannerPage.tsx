@@ -10,6 +10,7 @@ import { ScannerDispenseView } from './scanner/ScannerDispenseView';
 import { ScannerReceiptView } from './scanner/ScannerReceiptView';
 import { ScannerManualModal } from './scanner/ScannerManualModal';
 import { Loader2 } from 'lucide-react';
+import { resolveBlockGuidance } from '../../utils/blockGuidance';
 
 export type StationWorkflowStep =
   | 'SCANNING'
@@ -29,6 +30,7 @@ export const ScannerPage: React.FC = () => {
   // Verification Data
   const [verifiedData, setVerifiedData] = useState<VerificationResultData | null>(null);
   const [rejectionReason, setRejectionReason] = useState<string | null>(null);
+  const [rejectionCode, setRejectionCode] = useState<string | null>(null);
   const [attemptedCode, setAttemptedCode] = useState<string>('');
   const [isVerifying, setIsVerifying] = useState<boolean>(false);
 
@@ -69,10 +71,12 @@ export const ScannerPage: React.FC = () => {
 
       if (res.data.success && res.data.verified) {
         setVerifiedData(res.data.data);
+        setRejectionCode(null);
         setDispenseIdempotencyKey(generateIdempotencyKey());
         setStep('AUTHORIZED');
       } else {
         setRejectionReason(res.data.rejectionReason || 'Record not eligible for fuel access.');
+        setRejectionCode(res.data.code || null);
         setStep('REJECTED');
       }
     } catch (err: any) {
@@ -81,6 +85,7 @@ export const ScannerPage: React.FC = () => {
         err.response?.data?.message ||
         'Verification failed: Record not recognized or ineligible.';
       setRejectionReason(reason);
+      setRejectionCode(err.response?.data?.code || null);
       setStep('REJECTED');
     } finally {
       setIsVerifying(false);
@@ -116,7 +121,10 @@ export const ScannerPage: React.FC = () => {
       }
     } catch (err: any) {
       // Retain activeKey so network timeout retries preserve the same idempotency key
-      setDispenseError(err.response?.data?.message || 'Dispensing transaction failed. Please retry.');
+      const rawMsg = err.response?.data?.message || 'Dispensing transaction failed. Please retry.';
+      const code = err.response?.data?.code;
+      const g = resolveBlockGuidance(code, rawMsg);
+      setDispenseError(`${g.reasonAm} (${g.responsibleOfficeAm}) — ${rawMsg}`);
     } finally {
       setIsDispenseSubmitting(false);
     }
@@ -126,6 +134,7 @@ export const ScannerPage: React.FC = () => {
   const resetToNextFarmer = () => {
     setVerifiedData(null);
     setRejectionReason(null);
+    setRejectionCode(null);
     setAttemptedCode('');
     setDispenseError(null);
     setReceiptData(null);
@@ -187,6 +196,7 @@ export const ScannerPage: React.FC = () => {
       {step === 'REJECTED' && (
         <ScannerRejectedView
           rejectionReason={rejectionReason || 'Fuel request rejected by system.'}
+          rejectionCode={rejectionCode}
           attemptedCode={attemptedCode}
           onScanAnother={resetToNextFarmer}
           onOpenManualEntry={() => setIsManualModalOpen(true)}
