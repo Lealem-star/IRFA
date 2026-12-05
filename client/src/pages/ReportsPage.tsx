@@ -342,17 +342,6 @@ export const ReportsPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Zero Carryover Policy Reminder Banner */}
-          <div className="p-3 bg-blue-50/80 border border-blue-200 rounded-xl text-xs text-blue-900 flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2">
-              <ShieldCheck size={18} className="text-gov-blue shrink-0" />
-              <div>
-                <span className="font-bold">Government Policy:</span> Unused fuel quotas expire at the end of each Ethiopian month. Strict zero rollover is enforced; remaining liters cannot be carried over into subsequent months.
-              </div>
-            </div>
-            <span className="text-[10px] font-mono bg-blue-100 text-blue-800 font-bold px-2 py-0.5 rounded">ZERO_CARRYOVER</span>
-          </div>
-
           {/* Monthly Performance Table */}
           <div className="bg-white border border-gov-line rounded-xl overflow-hidden shadow-sm space-y-3 p-4 sm:p-5">
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 border-b border-gov-line pb-3">
@@ -713,54 +702,6 @@ export const ReportsPage: React.FC = () => {
                 </div>
               ))}
             </div>
-          </div>
-
-          {/* Section 1.5: Unconsumed Fuel Monitoring (Strict Zero Rollover Rule) */}
-          <div className="bg-white border border-gov-line rounded-xl p-5 shadow-sm space-y-4">
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
-              <h3 className="text-xs font-bold text-gov-ink uppercase tracking-wider flex items-center gap-2">
-                <AlertTriangle size={16} className="text-amber-600" />
-                <span>Unconsumed Fuel Monitoring & Carryover Audit</span>
-              </h3>
-              <span className="text-[10px] bg-amber-100 text-amber-900 border border-amber-300 px-2.5 py-0.5 rounded-full font-bold">
-                Zero Rollover Policy Enforced
-              </span>
-            </div>
-
-            <div className="p-3 bg-amber-50/70 border border-amber-200 rounded-xl text-xs text-amber-900 leading-relaxed">
-              <b>Statutory Policy Note:</b> Unconsumed fuel quotas expire at the end of each Ethiopian month. Unused fuel does <b>NOT</b> carry over or roll into subsequent monthly allocations. Each month begins with a clean allocation based strictly on authoritative farm and pump verification.
-            </div>
-
-            {data?.unconsumedReport?.subCityBreakdown && data.unconsumedReport.subCityBreakdown.length > 0 && (
-              <div className="border border-slate-200 rounded-xl overflow-hidden">
-                <table className="w-full text-left text-xs">
-                  <thead>
-                    <tr className="bg-slate-50 border-b border-slate-200 font-bold text-[10px] text-slate-500 uppercase tracking-wider">
-                      <th className="p-2.5">Sub-City</th>
-                      <th className="p-2.5 text-right">Allocated Quota</th>
-                      <th className="p-2.5 text-right">Consumed / Dispensed</th>
-                      <th className="p-2.5 text-right">Unconsumed / Forfeited</th>
-                      <th className="p-2.5 text-right">Rollover to Next Month</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {data.unconsumedReport.subCityBreakdown.map((row: any) => (
-                      <tr key={row.subCityId} className="hover:bg-slate-50/80">
-                        <td className="p-2.5 font-bold text-slate-800">{row.subCityName}</td>
-                        <td className="p-2.5 text-right font-mono">{row.allocatedLiters.toLocaleString()} L</td>
-                        <td className="p-2.5 text-right font-mono text-emerald-700 font-bold">
-                          {row.consumedLiters.toLocaleString()} L
-                        </td>
-                        <td className="p-2.5 text-right font-mono text-amber-800 font-bold">
-                          {row.unconsumedLiters.toLocaleString()} L
-                        </td>
-                        <td className="p-2.5 text-right font-mono font-bold text-slate-400">0 L (Expired)</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
           </div>
 
           {/* Section 2: Fuel Distribution by Station Table */}

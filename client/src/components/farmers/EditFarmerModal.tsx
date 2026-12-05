@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Save, X } from 'lucide-react';
 import api from '../../services/api';
+import { CropSelector } from './CropSelector';
 
 interface EditFarmerModalProps {
   farmerId: string | null;
@@ -189,8 +190,8 @@ export const EditFarmerModal: React.FC<EditFarmerModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
-      <div className="w-full max-w-lg rounded-xl border border-slate-200 bg-white shadow-xl">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 overflow-y-auto">
+      <div className="w-full max-w-2xl max-h-[92vh] overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-xl">
         <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
           <h3 className="text-sm font-bold text-gov-ink">Edit Farmer Data</h3>
           <button
@@ -273,28 +274,26 @@ export const EditFarmerModal: React.FC<EditFarmerModalProps> = ({
               </div>
             </div>
 
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div>
-                <label className="mb-1 block font-semibold text-slate-700">Land Size (ha)</label>
-                <input
-                  type="number"
-                  step="0.01"
-                  min="0.01"
-                  value={form.landSizeHectares}
-                  onChange={(e) => setForm((p) => ({ ...p, landSizeHectares: e.target.value }))}
-                  required
-                  className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-slate-800 focus:border-gov-blue focus:outline-none"
-                />
-              </div>
-              <div>
-                <label className="mb-1 block font-semibold text-slate-700">Primary Crops</label>
-                <input
-                  type="text"
-                  value={form.primaryCrops}
-                  onChange={(e) => setForm((p) => ({ ...p, primaryCrops: e.target.value }))}
-                  className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-slate-800 focus:border-gov-blue focus:outline-none"
-                />
-              </div>
+            <div>
+              <label className="mb-1 block font-semibold text-slate-700">Land Size (ha)</label>
+              <input
+                type="number"
+                step="0.01"
+                min="0.01"
+                value={form.landSizeHectares}
+                onChange={(e) => setForm((p) => ({ ...p, landSizeHectares: e.target.value }))}
+                required
+                className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-slate-800 focus:border-gov-blue focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block font-semibold text-slate-700">Crop Type (የሰብል አይነት)</label>
+              <CropSelector
+                compact
+                value={form.primaryCrops}
+                onChange={(nextCrops) => setForm((p) => ({ ...p, primaryCrops: nextCrops }))}
+              />
             </div>
 
             <div>

@@ -5,6 +5,7 @@ import { LandingPage } from '../pages/LandingPage';
 import { LoginPage } from '../pages/LoginPage';
 import { DashboardPage } from '../pages/DashboardPage';
 import { FarmersPage } from '../pages/agriculture/FarmersPage';
+import { RegisterFarmerPage } from '../pages/agriculture/RegisterFarmerPage';
 import { FarmerDetailPage } from '../pages/agriculture/FarmerDetailPage';
 import { AllocationPage } from '../pages/agriculture/AllocationPage';
 import { RequestsPage } from '../pages/agriculture/RequestsPage';
@@ -57,6 +58,14 @@ export const AppRoutes: React.FC = () => {
           element={
             <RoleRoute allowedRoles={['AGRICULTURE_OFFICE', 'TRADE_OFFICE']}>
               <FarmersPage />
+            </RoleRoute>
+          }
+        />
+        <Route
+          path="/farmers/register"
+          element={
+            <RoleRoute allowedRoles={['AGRICULTURE_OFFICE']}>
+              <RegisterFarmerPage />
             </RoleRoute>
           }
         />

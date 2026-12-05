@@ -345,11 +345,7 @@ export const FarmersPage: React.FC = () => {
           </button>
 
           <button
-            onClick={() => {
-              setModalError(null);
-              setFieldErrors({});
-              setShowRegisterModal(true);
-            }}
+            onClick={() => navigate('/farmers/register')}
             className="bg-gov-blue hover:bg-gov-blueHover text-white text-xs font-semibold px-3.5 py-2 rounded-[8px] transition-colors flex items-center gap-1.5 shadow-sm"
           >
             <Plus size={14} />
