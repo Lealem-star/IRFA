@@ -300,14 +300,18 @@ export const FarmerDetailPage: React.FC = () => {
     printFarmerCardDocument(farmer, cardSide);
   };
 
-  const handleToggleEligibility = async () => {
-    if (!farmer) return;
-    const isSuspending = farmer.eligibilityStatus === 'ELIGIBLE';
-    const reason = isSuspending
-      ? prompt('Enter suspension reason:', 'Land tenure audit inquiry')
-      : null;
-
-    if (isSuspending && reason === null) return;
+  const handleEligibilityChange = async (
+    nextStatus: 'ELIGIBLE' | 'UNDER_REVIEW' | 'SUSPENDED' | 'INELIGIBLE',
+  ) => {
+    if (!farmer || nextStatus === farmer.eligibilityStatus) return;
+    let reason: string | null = null;
+    if (nextStatus === 'SUSPENDED' || nextStatus === 'INELIGIBLE') {
+      reason = prompt(
+        `Enter reason for ${nextStatus.toLowerCase()}:`,
+        nextStatus === 'SUSPENDED' ? 'Land tenure audit inquiry' : 'Eligibility review',
+      );
+      if (reason === null) return;
+    }
 
     setActionLoading(true);
     try {
@@ -315,13 +319,29 @@ export const FarmerDetailPage: React.FC = () => {
         fullName: farmer.fullName,
         phone: farmer.phone,
         kebeleId: farmer.kebeleId,
-        eligibilityStatus: isSuspending ? 'SUSPENDED' : 'ELIGIBLE',
-        isActive: !isSuspending,
+        eligibilityStatus: nextStatus,
+        isActive: nextStatus === 'ELIGIBLE' || nextStatus === 'UNDER_REVIEW',
         suspensionReason: reason,
       });
-      fetchFarmer();
-    } catch (err) {
-      alert('Failed to update status');
+      await fetchFarmer();
+    } catch (err: any) {
+      alert(err.response?.data?.message || 'Failed to update eligibility status');
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleCardStatusChange = async (status: 'ACTIVE' | 'LOST' | 'DEACTIVATED') => {
+    if (!farmer) return;
+    setActionLoading(true);
+    try {
+      await api.patch(`/farmers/${farmer.id}/cards/status`, {
+        status,
+        cardId: activeCard?.id || farmer.cards?.[0]?.id,
+      });
+      await fetchFarmer();
+    } catch (err: any) {
+      alert(err.response?.data?.message || 'Failed to update card status');
     } finally {
       setActionLoading(false);
     }
@@ -387,27 +407,28 @@ export const FarmerDetailPage: React.FC = () => {
             <span>Edit Profile & Quota / ማስተካከያ</span>
           </button>
 
-          <button
-            onClick={handleToggleEligibility}
+          <select
+            aria-label="Farmer Eligibility Status"
+            value={farmer.eligibilityStatus}
             disabled={actionLoading}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5 ${
+            onChange={(e) =>
+              handleEligibilityChange(
+                e.target.value as 'ELIGIBLE' | 'UNDER_REVIEW' | 'SUSPENDED' | 'INELIGIBLE',
+              )
+            }
+            className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors cursor-pointer disabled:opacity-50 ${
               farmer.eligibilityStatus === 'ELIGIBLE'
-                ? 'bg-red-50 text-red-700 hover:bg-red-100 border border-red-200'
-                : 'bg-green-50 text-green-700 hover:bg-green-100 border border-green-200'
+                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                : farmer.eligibilityStatus === 'UNDER_REVIEW'
+                ? 'bg-amber-50 text-amber-800 border-amber-200'
+                : 'bg-red-50 text-red-700 border-red-200'
             }`}
           >
-            {farmer.eligibilityStatus === 'ELIGIBLE' ? (
-              <>
-                <AlertTriangle size={14} />
-                <span>Suspend Farmer</span>
-              </>
-            ) : (
-              <>
-                <CheckCircle size={14} />
-                <span>Re-activate Farmer</span>
-              </>
-            )}
-          </button>
+            <option value="ELIGIBLE">Eligibility: ELIGIBLE</option>
+            <option value="UNDER_REVIEW">Eligibility: UNDER REVIEW</option>
+            <option value="SUSPENDED">Eligibility: SUSPENDED</option>
+            <option value="INELIGIBLE">Eligibility: INELIGIBLE</option>
+          </select>
 
           <button
             onClick={handlePrint}
@@ -576,14 +597,38 @@ export const FarmerDetailPage: React.FC = () => {
             />
           </div>
 
-          <div className="w-full flex items-center justify-between pt-3 mt-1 border-t border-gray-200 text-xs">
-            <button
-              onClick={handleIssueCard}
-              disabled={actionLoading}
-              className="text-[11px] text-gov-blue hover:underline font-semibold"
-            >
-              Official Re-issue Card ↻
-            </button>
+          <div className="w-full flex flex-wrap items-center justify-between gap-2 pt-3 mt-1 border-t border-gray-200 text-xs">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                onClick={handleIssueCard}
+                disabled={actionLoading}
+                className="text-[11px] text-gov-blue hover:underline font-semibold disabled:opacity-50"
+              >
+                Official Re-issue Card ↻
+              </button>
+              {farmer.cards && farmer.cards.length > 0 && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => handleCardStatusChange('LOST')}
+                    disabled={actionLoading}
+                    className="rounded border border-amber-200 bg-white px-2 py-0.5 text-[10px] font-semibold text-amber-700 hover:bg-amber-50 disabled:opacity-50"
+                  >
+                    Mark Lost
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      handleCardStatusChange(activeCard ? 'DEACTIVATED' : 'ACTIVE')
+                    }
+                    disabled={actionLoading}
+                    className="rounded border border-slate-200 bg-white px-2 py-0.5 text-[10px] font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                  >
+                    {activeCard ? 'Deactivate' : 'Activate Card'}
+                  </button>
+                </>
+              )}
+            </div>
             <button
               onClick={handlePrint}
               className="px-3 py-1 bg-[#12315B] hover:bg-[#0d2444] text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-2xs"

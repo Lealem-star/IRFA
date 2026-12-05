@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import api, { getAssetUrl } from '../../services/api';
-import { Farmer } from '../../types';
+import { Farmer, Kebele, SubCity } from '../../types';
 import { StatusBadge } from '../../components/common/StatusBadge';
 import { FarmerDigitalIdCard } from '../../components/cards/FarmerDigitalIdCard';
 import { A4BatchCardSheet } from '../../components/cards/A4BatchCardSheet';
@@ -16,13 +16,19 @@ import {
   Square,
   Layers,
   FileText,
+  Camera,
+  Upload,
 } from 'lucide-react';
 import QRCode from 'qrcode';
 
 export const FarmerCardsPage: React.FC = () => {
   const [farmers, setFarmers] = useState<Farmer[]>([]);
+  const [subCities, setSubCities] = useState<SubCity[]>([]);
+  const [kebeles, setKebeles] = useState<Kebele[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
+  const [subCityFilter, setSubCityFilter] = useState('');
+  const [kebeleFilter, setKebeleFilter] = useState('');
 
   // Selected farmers for batch printing
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -31,31 +37,101 @@ export const FarmerCardsPage: React.FC = () => {
   const [selectedFarmer, setSelectedFarmer] = useState<Farmer | null>(null);
   const [cardQrDataUrl, setCardQrDataUrl] = useState<string>('');
   const [cardSide, setCardSide] = useState<'front' | 'back' | 'both'>('front');
+  const [uploadingPhotoForId, setUploadingPhotoForId] = useState<string | null>(null);
+  const [photoError, setPhotoError] = useState<string | null>(null);
 
   // A4 Batch Print Modal
   const [showBatchModal, setShowBatchModal] = useState(false);
-  const [batchSide, setBatchSide] = useState<'front' | 'back'>('front');
+  const [batchSide, setBatchSide] = useState<'front' | 'back' | 'both'>('both');
   const [qrMap, setQrMap] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    const loadMeta = async () => {
+      try {
+        const [scRes, kbRes] = await Promise.all([
+          api.get('/meta/sub-cities'),
+          api.get('/meta/kebeles'),
+        ]);
+        if (scRes.data.success) setSubCities(scRes.data.subCities);
+        if (kbRes.data.success) setKebeles(kbRes.data.kebeles);
+      } catch (err) {
+        console.warn('Failed to load sub-cities/kebeles', err);
+      }
+    };
+    loadMeta();
+  }, []);
 
   const fetchFarmers = async () => {
     setLoading(true);
     try {
       const res = await api.get('/farmers', {
-        params: { search: search || undefined, limit: 50 },
+        params: {
+          search: search || undefined,
+          subCityId: subCityFilter || undefined,
+          kebeleId: kebeleFilter || undefined,
+          limit: 200,
+        },
       });
       if (res.data.success) {
         setFarmers(res.data.data);
+        return res.data.data as Farmer[];
       }
     } catch (err) {
       console.error('Failed to load farmer cards', err);
     } finally {
       setLoading(false);
     }
+    return [];
   };
 
   useEffect(() => {
     fetchFarmers();
-  }, [search]);
+  }, [search, subCityFilter, kebeleFilter]);
+
+  const handleUploadFarmerPhoto = async (
+    farmerId: string,
+    e: React.ChangeEvent<HTMLInputElement>,
+  ) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    const allowed = ['image/jpeg', 'image/jpg', 'image/png'];
+    if (!allowed.includes(file.type)) {
+      setPhotoError('Invalid photo format. Only JPG and PNG are allowed.');
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setPhotoError('Photo exceeds 5MB limit.');
+      return;
+    }
+
+    setUploadingPhotoForId(farmerId);
+    setPhotoError(null);
+    try {
+      const formData = new FormData();
+      formData.append('photo', file);
+      const res = await api.post(`/farmers/${farmerId}/photo`, formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      if (res.data.success) {
+        const updatedPhotoUrl = res.data.photoUrl || res.data.farmer?.photoUrl;
+        if (updatedPhotoUrl) {
+          setFarmers((prev) =>
+            prev.map((f) => (f.id === farmerId ? { ...f, photoUrl: updatedPhotoUrl } : f)),
+          );
+          setSelectedFarmer((prev) =>
+            prev && prev.id === farmerId ? { ...prev, photoUrl: updatedPhotoUrl } : prev,
+          );
+        }
+        await fetchFarmers();
+      }
+    } catch (err: any) {
+      setPhotoError(err.response?.data?.message || 'Failed to upload farmer photo.');
+    } finally {
+      setUploadingPhotoForId(null);
+    }
+  };
 
   // Pre-generate QR codes when opening batch modal or single card
   const handleOpenCard = async (farmer: Farmer) => {
@@ -69,7 +145,7 @@ export const FarmerCardsPage: React.FC = () => {
   const handleOpenBatchModal = async () => {
     const targetFarmers = selectedIds.length > 0
       ? farmers.filter((f) => selectedIds.includes(f.id))
-      : farmers.slice(0, 8); // default to first 8 for A4 page
+      : farmers;
 
     const map: Record<string, string> = {};
     for (const f of targetFarmers) {
@@ -110,7 +186,7 @@ export const FarmerCardsPage: React.FC = () => {
   const handlePrintBatch = async () => {
     const targetFarmers = selectedIds.length > 0
       ? farmers.filter((f) => selectedIds.includes(f.id))
-      : farmers.slice(0, 8);
+      : farmers;
 
     for (const f of targetFarmers) {
       api.post(`/farmers/${f.id}/cards/log-print`, { printType: 'BATCH_A4' }).catch(() => null);
@@ -118,17 +194,66 @@ export const FarmerCardsPage: React.FC = () => {
     printBatchCardsDocument(targetFarmers.length, batchSide);
   };
 
+  const [updatingId, setUpdatingId] = useState<string | null>(null);
+
   const handleReissueCard = async (farmerId: string) => {
+    setUpdatingId(farmerId);
+    setPhotoError(null);
     try {
       await api.post(`/farmers/${farmerId}/cards/issue`, { reason: 'Official replacement card' });
-      await fetchFarmers();
+      const fresh = await fetchFarmers();
       if (selectedFarmer && selectedFarmer.id === farmerId) {
-        const updated = farmers.find((f) => f.id === farmerId);
-        if (updated) handleOpenCard(updated);
+        const updated = fresh.find((f) => f.id === farmerId);
+        if (updated) await handleOpenCard(updated);
       }
-      alert('Card successfully re-issued with new secure token and serial.');
     } catch (err: any) {
-      alert(err.response?.data?.message || 'Failed to re-issue card');
+      setPhotoError(err.response?.data?.message || 'Failed to re-issue card');
+    } finally {
+      setUpdatingId(null);
+    }
+  };
+
+  const handleUpdateCardStatus = async (
+    farmerId: string,
+    status: 'ACTIVE' | 'LOST' | 'DEACTIVATED',
+    cardId?: string,
+  ) => {
+    setUpdatingId(farmerId);
+    setPhotoError(null);
+    try {
+      await api.patch(`/farmers/${farmerId}/cards/status`, { status, cardId });
+      const fresh = await fetchFarmers();
+      if (selectedFarmer && selectedFarmer.id === farmerId) {
+        const updated = fresh.find((f) => f.id === farmerId);
+        if (updated) await handleOpenCard(updated);
+      }
+    } catch (err: any) {
+      setPhotoError(err.response?.data?.message || 'Failed to update card status');
+    } finally {
+      setUpdatingId(null);
+    }
+  };
+
+  const handleUpdateEligibility = async (
+    farmerId: string,
+    eligibilityStatus: 'ELIGIBLE' | 'UNDER_REVIEW' | 'SUSPENDED' | 'INELIGIBLE',
+  ) => {
+    setUpdatingId(farmerId);
+    setPhotoError(null);
+    try {
+      await api.put(`/farmers/${farmerId}`, {
+        eligibilityStatus,
+        isActive: eligibilityStatus === 'ELIGIBLE' || eligibilityStatus === 'UNDER_REVIEW',
+      });
+      const fresh = await fetchFarmers();
+      if (selectedFarmer && selectedFarmer.id === farmerId) {
+        const updated = fresh.find((f) => f.id === farmerId);
+        if (updated) await handleOpenCard(updated);
+      }
+    } catch (err: any) {
+      setPhotoError(err.response?.data?.message || 'Failed to update farmer eligibility');
+    } finally {
+      setUpdatingId(null);
     }
   };
 
@@ -158,14 +283,9 @@ export const FarmerCardsPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Explanatory Notice */}
-      <div className="p-3.5 rounded-[9px] bg-gov-iceBlue text-[#405a88] text-xs leading-relaxed border border-[#e0e9fa]">
-        <b>Official Identity Rule:</b> The Farmer Digital ID Card operates as an official government identification credential. Active monthly fuel authorizations, assigned stations, and remaining quotas are evaluated dynamically in real time when scanned at the fuel terminal.
-      </div>
-
-      {/* Search & Actions Bar */}
-      <div className="bg-white border border-gov-line rounded-[13px] p-3 shadow-2xs flex items-center gap-3">
-        <div className="relative flex-1">
+      {/* Search & Sub-City / Kebele Filters Bar */}
+      <div className="bg-white border border-gov-line rounded-[13px] p-3 shadow-2xs flex flex-wrap items-center gap-2.5">
+        <div className="relative flex-1 min-w-[200px]">
           <input
             type="text"
             value={search}
@@ -175,6 +295,44 @@ export const FarmerCardsPage: React.FC = () => {
           />
           <Search size={15} className="absolute left-3 top-2.5 text-gov-muted" />
         </div>
+
+        <select
+          aria-label="Filter by Sub-City"
+          value={subCityFilter}
+          onChange={(e) => {
+            setSubCityFilter(e.target.value);
+            setKebeleFilter('');
+            setSelectedIds([]);
+          }}
+          className="border border-gov-line rounded-lg px-2.5 py-2 text-xs text-gov-ink bg-white focus:outline-none focus:border-gov-blue"
+        >
+          <option value="">All Sub-Cities</option>
+          {subCities.map((sc) => (
+            <option key={sc.id} value={sc.id}>
+              {sc.name}
+            </option>
+          ))}
+        </select>
+
+        <select
+          aria-label="Filter by Kebele"
+          value={kebeleFilter}
+          onChange={(e) => {
+            setKebeleFilter(e.target.value);
+            setSelectedIds([]);
+          }}
+          className="border border-gov-line rounded-lg px-2.5 py-2 text-xs text-gov-ink bg-white focus:outline-none focus:border-gov-blue"
+        >
+          <option value="">All Kebeles</option>
+          {(subCityFilter
+            ? kebeles.filter((k) => k.subCityId === subCityFilter)
+            : kebeles
+          ).map((kb) => (
+            <option key={kb.id} value={kb.id}>
+              {kb.name}
+            </option>
+          ))}
+        </select>
 
         <button
           onClick={handleToggleSelectAll}
@@ -195,6 +353,15 @@ export const FarmerCardsPage: React.FC = () => {
           <RefreshCw size={14} />
         </button>
       </div>
+
+      {photoError && (
+        <div role="alert" className="flex items-center justify-between rounded-lg border border-red-200 bg-red-50 px-4 py-2.5 text-xs text-red-700">
+          <span>{photoError}</span>
+          <button type="button" onClick={() => setPhotoError(null)} className="text-red-500 hover:text-red-700">
+            <X size={14} />
+          </button>
+        </div>
+      )}
 
       {/* Cards Table */}
       <div className="bg-white border border-gov-line rounded-[13px] overflow-hidden shadow-2xs">
@@ -247,24 +414,51 @@ export const FarmerCardsPage: React.FC = () => {
                     <td className="p-3 font-semibold text-gov-blue font-mono">{farmer.farmerCode}</td>
                     <td className="p-3 font-medium text-gov-ink">
                       <div className="flex items-center gap-2.5">
-                        <div className="w-8 h-8 rounded-full bg-slate-100 border border-gray-200 overflow-hidden shrink-0 flex items-center justify-center">
+                        <label
+                          className="relative w-8 h-8 rounded-full bg-slate-100 border border-gray-200 overflow-hidden shrink-0 flex items-center justify-center cursor-pointer group hover:border-gov-blue"
+                          title={farmer.photoUrl ? 'Click to replace photo' : 'Click to upload photo'}
+                        >
                           {farmer.photoUrl ? (
                             <img
                               src={getAssetUrl(farmer.photoUrl)}
-                              alt=""
+                              alt={farmer.fullName}
                               className="w-full h-full object-cover"
+                              onError={(e) => {
+                                (e.currentTarget as HTMLImageElement).style.display = 'none';
+                              }}
                             />
                           ) : (
                             <User size={15} className="text-gray-400" />
                           )}
-                        </div>
+                          <span className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white">
+                            <Camera size={12} />
+                          </span>
+                          <input
+                            type="file"
+                            accept="image/jpeg,image/png"
+                            className="hidden"
+                            disabled={uploadingPhotoForId === farmer.id}
+                            onChange={(e) => handleUploadFarmerPhoto(farmer.id, e)}
+                          />
+                        </label>
                         <div>
                           <div className="font-semibold text-gray-900">{farmer.fullName}</div>
-                          {!farmer.photoUrl && (
-                            <span className="text-[9px] text-amber-700 font-semibold bg-amber-50 px-1 py-0.2 rounded border border-amber-200">
-                              Photo Missing
+                          {uploadingPhotoForId === farmer.id ? (
+                            <span className="text-[9px] text-gov-blue font-semibold">
+                              Uploading photo...
                             </span>
-                          )}
+                          ) : !farmer.photoUrl ? (
+                            <label className="inline-flex items-center gap-1 text-[9px] text-amber-800 font-semibold bg-amber-50 hover:bg-amber-100 px-1.5 py-0.5 rounded border border-amber-300 cursor-pointer transition-colors">
+                              <Upload size={9} />
+                              <span>Photo Missing · Upload</span>
+                              <input
+                                type="file"
+                                accept="image/jpeg,image/png"
+                                className="hidden"
+                                onChange={(e) => handleUploadFarmerPhoto(farmer.id, e)}
+                              />
+                            </label>
+                          ) : null}
                         </div>
                       </div>
                     </td>
@@ -272,13 +466,65 @@ export const FarmerCardsPage: React.FC = () => {
                       {card?.cardSerialNumber || 'NO_CARD_ISSUED'}
                     </td>
                     <td className="p-3">
-                      <StatusBadge
-                        status={card?.status || 'PENDING'}
-                        label={card?.status === 'ACTIVE' ? 'Card Active' : undefined}
-                      />
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <StatusBadge
+                          status={card?.status || 'PENDING'}
+                          label={card?.status === 'ACTIVE' ? 'Card Active' : undefined}
+                        />
+                        {card ? (
+                          <select
+                            aria-label={`Change card status for ${farmer.fullName}`}
+                            value={card.status}
+                            disabled={updatingId === farmer.id}
+                            onChange={(e) =>
+                              handleUpdateCardStatus(
+                                farmer.id,
+                                e.target.value as 'ACTIVE' | 'LOST' | 'DEACTIVATED',
+                                card.id,
+                              )
+                            }
+                            className="rounded border border-slate-200 bg-white px-1.5 py-0.5 text-[10px] font-semibold text-slate-700 focus:border-gov-blue focus:outline-none disabled:opacity-50"
+                          >
+                            <option value="ACTIVE">Active</option>
+                            <option value="LOST">Mark Lost</option>
+                            <option value="DEACTIVATED">Deactivate</option>
+                          </select>
+                        ) : (
+                          <button
+                            type="button"
+                            disabled={updatingId === farmer.id || farmer.eligibilityStatus !== 'ELIGIBLE'}
+                            onClick={() => handleReissueCard(farmer.id)}
+                            className="rounded border border-gov-blue/30 bg-blue-50 px-1.5 py-0.5 text-[10px] font-semibold text-gov-blue hover:bg-blue-100 disabled:opacity-50"
+                          >
+                            Issue Card
+                          </button>
+                        )}
+                      </div>
                     </td>
                     <td className="p-3">
-                      <StatusBadge status={farmer.eligibilityStatus} />
+                      <select
+                        aria-label={`Change eligibility for ${farmer.fullName}`}
+                        value={farmer.eligibilityStatus}
+                        disabled={updatingId === farmer.id}
+                        onChange={(e) =>
+                          handleUpdateEligibility(
+                            farmer.id,
+                            e.target.value as 'ELIGIBLE' | 'UNDER_REVIEW' | 'SUSPENDED' | 'INELIGIBLE',
+                          )
+                        }
+                        className={`rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide focus:outline-none disabled:opacity-50 ${
+                          farmer.eligibilityStatus === 'ELIGIBLE'
+                            ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                            : farmer.eligibilityStatus === 'UNDER_REVIEW'
+                            ? 'border-amber-200 bg-amber-50 text-amber-800'
+                            : 'border-red-200 bg-red-50 text-red-700'
+                        }`}
+                      >
+                        <option value="ELIGIBLE">ELIGIBLE</option>
+                        <option value="UNDER_REVIEW">UNDER REVIEW</option>
+                        <option value="SUSPENDED">SUSPENDED</option>
+                        <option value="INELIGIBLE">INELIGIBLE</option>
+                      </select>
                     </td>
                     <td className="p-3 text-right">
                       <button
@@ -373,12 +619,48 @@ export const FarmerCardsPage: React.FC = () => {
 
             {/* Modal Footer */}
             <div className="p-4 border-t border-gov-line bg-gray-50/50 flex flex-col sm:flex-row justify-between items-center gap-3">
-              <button
-                onClick={() => handleReissueCard(selectedFarmer.id)}
-                className="text-xs text-gov-blue hover:underline font-semibold"
-              >
-                Official Re-issue Card ↻
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  onClick={() => handleReissueCard(selectedFarmer.id)}
+                  disabled={updatingId === selectedFarmer.id}
+                  className="text-xs text-gov-blue hover:underline font-semibold disabled:opacity-50"
+                >
+                  Official Re-issue Card ↻
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleUpdateCardStatus(selectedFarmer.id, 'LOST')}
+                  disabled={updatingId === selectedFarmer.id}
+                  className="text-xs text-amber-700 hover:bg-amber-50 border border-amber-200 bg-white px-2.5 py-1 rounded-md font-semibold disabled:opacity-50"
+                >
+                  Mark Lost
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleUpdateCardStatus(selectedFarmer.id, 'DEACTIVATED')}
+                  disabled={updatingId === selectedFarmer.id}
+                  className="text-xs text-red-700 hover:bg-red-50 border border-red-200 bg-white px-2.5 py-1 rounded-md font-semibold disabled:opacity-50"
+                >
+                  Deactivate
+                </button>
+                <label className="inline-flex items-center gap-1 text-xs text-slate-700 hover:text-gov-blue font-semibold cursor-pointer border border-slate-200 bg-white px-2.5 py-1 rounded-md">
+                  <Camera size={12} />
+                  <span>
+                    {uploadingPhotoForId === selectedFarmer.id
+                      ? 'Uploading...'
+                      : selectedFarmer.photoUrl
+                      ? 'Replace Photo'
+                      : 'Upload Photo'}
+                  </span>
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png"
+                    className="hidden"
+                    disabled={uploadingPhotoForId === selectedFarmer.id}
+                    onChange={(e) => handleUploadFarmerPhoto(selectedFarmer.id, e)}
+                  />
+                </label>
+              </div>
 
               <div className="flex items-center gap-2">
                 <button
@@ -404,13 +686,13 @@ export const FarmerCardsPage: React.FC = () => {
           A4 BATCH SHEET PRINT MODAL
           ========================================================================= */}
       {showBatchModal && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white rounded-2xl max-w-4xl w-full border border-gov-line shadow-2xl overflow-hidden my-6">
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
+          <div className="bg-white rounded-2xl max-w-5xl w-full border border-gov-line shadow-2xl overflow-hidden my-4 sm:my-6">
             <div className="p-4 border-b border-gov-line flex justify-between items-center bg-gray-50/50">
               <div>
                 <h3 className="text-sm font-bold text-gov-ink m-0">A4 Multi-Card Batch Sheet Print Preview</h3>
                 <p className="text-[11px] text-gov-muted m-0">
-                  Layout: 2 Columns × 85.60 mm × 53.98 mm Cards with Corner Cut Guides for Standard A4 Paper
+                  Layout: Front (Left) &amp; Back (Right) per farmer · 85.60 mm × 53.98 mm Cards for Standard A4 Paper
                 </p>
               </div>
               <button
@@ -422,9 +704,18 @@ export const FarmerCardsPage: React.FC = () => {
             </div>
 
             {/* Controls */}
-            <div className="p-3 border-b border-gray-100 flex items-center justify-between bg-slate-50 text-xs">
-              <span className="font-semibold text-gray-700">Sheet Duplex Side:</span>
+            <div className="p-3 border-b border-gray-100 flex flex-wrap items-center justify-between gap-2 bg-slate-50 text-xs">
+              <span className="font-semibold text-gray-700">Sheet Layout:</span>
               <div className="inline-flex rounded-lg border border-gray-300 p-0.5 bg-white">
+                <button
+                  type="button"
+                  onClick={() => setBatchSide('both')}
+                  className={`px-3 py-1 rounded-md font-semibold transition-colors ${
+                    batchSide === 'both' ? 'bg-[#12315B] text-white' : 'text-gray-600 hover:text-gray-900'
+                  }`}
+                >
+                  Front (Left) &amp; Back (Right)
+                </button>
                 <button
                   type="button"
                   onClick={() => setBatchSide('front')}
@@ -432,7 +723,7 @@ export const FarmerCardsPage: React.FC = () => {
                     batchSide === 'front' ? 'bg-[#12315B] text-white' : 'text-gray-600 hover:text-gray-900'
                   }`}
                 >
-                  Front Sides
+                  Front Only
                 </button>
                 <button
                   type="button"
@@ -441,19 +732,19 @@ export const FarmerCardsPage: React.FC = () => {
                     batchSide === 'back' ? 'bg-[#12315B] text-white' : 'text-gray-600 hover:text-gray-900'
                   }`}
                 >
-                  Back Sides (QR Verification)
+                  Back Only (QR)
                 </button>
               </div>
             </div>
 
             {/* A4 Sheet Container */}
-            <div className="p-6 bg-slate-200 overflow-x-auto flex justify-center">
-              <div className="bg-white shadow-xl rounded-md">
+            <div className="p-3 sm:p-6 bg-slate-200 overflow-x-auto flex justify-center max-h-[65vh] overflow-y-auto">
+              <div className="bg-white shadow-xl rounded-md w-full max-w-[210mm]">
                 <A4BatchCardSheet
                   farmers={
                     selectedIds.length > 0
                       ? farmers.filter((f) => selectedIds.includes(f.id))
-                      : farmers.slice(0, 8)
+                      : farmers
                   }
                   qrMap={qrMap}
                   side={batchSide}
@@ -462,9 +753,9 @@ export const FarmerCardsPage: React.FC = () => {
             </div>
 
             {/* Footer */}
-            <div className="p-4 border-t border-gov-line bg-gray-50/50 flex justify-between items-center">
+            <div className="p-4 border-t border-gov-line bg-gray-50/50 flex flex-wrap justify-between items-center gap-2">
               <span className="text-xs text-gov-muted">
-                Total Cards on Sheet: {selectedIds.length > 0 ? selectedIds.length : Math.min(8, farmers.length)}
+                Total Farmers on Sheet: {selectedIds.length > 0 ? selectedIds.length : farmers.length}
               </span>
               <div className="flex items-center gap-2">
                 <button

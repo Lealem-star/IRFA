@@ -123,6 +123,12 @@ router.post(
   requireRole('AGRICULTURE_OFFICE'),
   farmerCtrl.issueOrRegenerateCard
 );
+router.patch(
+  '/farmers/:farmerId/cards/status',
+  authenticateJWT,
+  requireRole('AGRICULTURE_OFFICE'),
+  farmerCtrl.updateFarmerCardStatus
+);
 
 // Allocations
 router.get('/allocations', authenticateJWT, requireRole('AGRICULTURE_OFFICE', 'TRADE_OFFICE'), allocCtrl.listAllocations);

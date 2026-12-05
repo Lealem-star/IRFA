@@ -719,6 +719,92 @@ export const issueOrRegenerateCard = async (req: AuthenticatedRequest, res: Resp
   }
 };
 
+export const updateFarmerCardStatus = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+  try {
+    const { farmerId } = req.params;
+    const { status, reason, cardId } = req.body as {
+      status?: CardStatus;
+      reason?: string;
+      cardId?: string;
+    };
+
+    if (!status || !([CardStatus.ACTIVE, CardStatus.LOST, CardStatus.DEACTIVATED] as CardStatus[]).includes(status)) {
+      res.status(400).json({
+        success: false,
+        message: 'Invalid card status. Allowed values: ACTIVE, LOST, DEACTIVATED.',
+      });
+      return;
+    }
+
+    const farmer = await prisma.farmer.findUnique({
+      where: { id: farmerId },
+      include: { cards: { orderBy: { createdAt: 'desc' } } },
+    });
+
+    if (!farmer) {
+      res.status(404).json({ success: false, message: 'Farmer not found' });
+      return;
+    }
+
+    const targetCard = cardId
+      ? farmer.cards.find((c) => c.id === cardId)
+      : farmer.cards.find((c) => c.status === CardStatus.ACTIVE) || farmer.cards[0];
+
+    if (!targetCard) {
+      res.status(404).json({ success: false, message: 'No card found for this farmer.' });
+      return;
+    }
+
+    if (status === CardStatus.ACTIVE) {
+      if (farmer.eligibilityStatus !== EligibilityStatus.ELIGIBLE || !farmer.isActive) {
+        res.status(400).json({
+          success: false,
+          message: `Cannot activate card while farmer is ${farmer.eligibilityStatus}. Set farmer eligibility to ELIGIBLE first.`,
+        });
+        return;
+      }
+
+      await prisma.farmerCard.updateMany({
+        where: { farmerId, id: { not: targetCard.id }, status: CardStatus.ACTIVE },
+        data: {
+          status: CardStatus.DEACTIVATED,
+          deactivatedAt: new Date(),
+          deactivationReason: 'Superseded by reactivated card',
+        },
+      });
+    }
+
+    const updatedCard = await prisma.farmerCard.update({
+      where: { id: targetCard.id },
+      data: {
+        status,
+        deactivatedAt: status === CardStatus.ACTIVE ? null : new Date(),
+        deactivationReason:
+          status === CardStatus.ACTIVE
+            ? null
+            : reason?.trim() || (status === CardStatus.LOST ? 'Reported lost' : 'Deactivated by Agriculture Office'),
+      },
+    });
+
+    await logAudit({
+      userId: req.user?.userId,
+      action: 'UPDATE_FARMER_CARD_STATUS',
+      entityType: 'FarmerCard',
+      entityId: updatedCard.id,
+      details: { farmerId, status, reason },
+      ipAddress: req.ip,
+    });
+
+    res.json({
+      success: true,
+      message: `Card status updated to ${status}`,
+      card: updatedCard,
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: 'Failed to update card status', error });
+  }
+};
+
 export const bulkImportFarmers = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   try {
     const { farmers: list } = req.body;

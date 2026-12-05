@@ -252,6 +252,13 @@ export const FarmerDigitalIdCard: React.FC<FarmerDigitalIdCardProps> = ({
         </div>
       </div>
 
+      {/* Front Bottom Purpose Notice */}
+      <div className="relative z-10 px-[2.5mm] py-[0.7mm] bg-white/80 border-t border-slate-200/70 text-center shrink-0">
+        <p className="text-[4.8pt] font-bold text-[#12315B] leading-none m-0">
+          የመስኖ ስራ ለተሠማሩ አርሶ አድሮች የነዳጅ መቅጃ ብቻ የተዘጋጀ!
+        </p>
+      </div>
+
       {/* Bottom Branding Accent Line: Bahir Dar Blue · Agriculture Green · Fuel Gold */}
       <div className="h-[1.2mm] w-full bg-gradient-to-r from-[#1686D9] via-[#2E7D32] to-[#F59E0B] shrink-0 relative z-10" />
     </div>

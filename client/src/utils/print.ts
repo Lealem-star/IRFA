@@ -40,9 +40,12 @@ export const printFarmerCardDocument = (
   printWithTitle(title);
 };
 
-export const printBatchCardsDocument = (count: number, side: 'front' | 'back' = 'front'): void => {
+export const printBatchCardsDocument = (
+  count: number,
+  side: 'front' | 'back' | 'both' = 'both',
+): void => {
   const dateStr = new Date().toISOString().slice(0, 10);
-  const sideLabel = side === 'front' ? 'Front' : 'Back';
+  const sideLabel = side === 'both' ? 'Front-Back' : side === 'front' ? 'Front' : 'Back';
   const title = `Farmer Cards Batch (${count} Farmers) - ${sideLabel} - ${dateStr}`;
   printWithTitle(title);
 };
