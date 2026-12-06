@@ -41,15 +41,6 @@ export const ScannerPage: React.FC = () => {
   const [dispenseError, setDispenseError] = useState<string | null>(null);
   const [receiptData, setReceiptData] = useState<FuelTransaction | null>(null);
   const [remainingAfter, setRemainingAfter] = useState<number>(0);
-  const [dispenseIdempotencyKey, setDispenseIdempotencyKey] = useState<string | null>(null);
-
-  // Helper to generate a collision-resistant UUID v4 or random key
-  const generateIdempotencyKey = (): string => {
-    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
-      return crypto.randomUUID();
-    }
-    return `idemp_${Date.now()}_${Math.random().toString(36).substring(2, 11)}`;
-  };
 
   // Modal Dialogs
   const [isManualModalOpen, setIsManualModalOpen] = useState(false);
@@ -74,7 +65,6 @@ export const ScannerPage: React.FC = () => {
       if (res.data.success && res.data.verified) {
         setVerifiedData(res.data.data);
         setRejectionCode(null);
-        setDispenseIdempotencyKey(generateIdempotencyKey());
         setStep('AUTHORIZED');
       } else {
         setRejectionReason(res.data.rejectionReason ? res.data.rejectionReason : t('Record not eligible for fuel access.'));
@@ -102,18 +92,12 @@ export const ScannerPage: React.FC = () => {
     setIsDispenseSubmitting(true);
     setDispenseError(null);
 
-    // Retrieve or establish idempotency key for this dispensing attempt
-    const activeKey = dispenseIdempotencyKey || generateIdempotencyKey();
-    if (!dispenseIdempotencyKey) {
-      setDispenseIdempotencyKey(activeKey);
-    }
-
     try {
       const res = await api.post('/transactions/dispense', {
         authorizationId: verifiedData.authorization.id,
         quantityLiters,
         notes,
-        idempotencyKey: activeKey,
+        verificationToken: verifiedData.authorization.verificationToken,
       });
 
       if (res.data.success) {
@@ -122,7 +106,6 @@ export const ScannerPage: React.FC = () => {
         setStep('RECEIPT');
       }
     } catch (err: any) {
-      // Retain activeKey so network timeout retries preserve the same idempotency key
       const rawMsg = err.response?.data?.message || t('Dispensing transaction failed. Please retry.');
       const code = err.response?.data?.code;
       const g = resolveBlockGuidance(code, rawMsg);
@@ -141,7 +124,6 @@ export const ScannerPage: React.FC = () => {
     setDispenseError(null);
     setReceiptData(null);
     setRemainingAfter(0);
-    setDispenseIdempotencyKey(null);
     setStep('SCANNING');
   };
 
@@ -186,7 +168,6 @@ export const ScannerPage: React.FC = () => {
           data={verifiedData}
           onSelectAuthorization={(selectedAuth) => {
             setVerifiedData((prev) => (prev ? { ...prev, authorization: selectedAuth } : prev));
-            setDispenseIdempotencyKey(generateIdempotencyKey());
           }}
           onContinueToDispense={() => setStep('DISPENSING')}
           onCancelScan={resetToNextFarmer}

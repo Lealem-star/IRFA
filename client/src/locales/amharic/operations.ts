@@ -1,5 +1,4 @@
 export const operationsTranslations: Record<string, string> = {
-  'Fuel Transactions': 'የነዳጅ ግብይቶች',
   'Audited history of verified fuel dispensing records across authorized stations': 'በተፈቀዱ ጣቢያዎች የተረጋገጠ የነዳጅ ስርጭት መዝገቦች የተረጋገጠ ታሪክ',
   'Export Excel': 'ወደ ኤክሴል ላክ',
   'Search by receipt number, Farmer ID, or name...': 'በደረሰኝ ቁጥር፣ በገበሬ መለያ ወይም በስም ፈልግ...',
@@ -110,7 +109,6 @@ export const operationsTranslations: Record<string, string> = {
   'የሚወሰድ እርምጃ / Next Action:': 'የሚወሰድ እርምጃ / ቀጣይ እርምጃ፦',
   'SCAN ANOTHER FARMER': 'ሌላ ገበሬ ስካን አድርግ',
 
-  'Users & Roles Management': 'የተጠቃሚዎች እና ሚናዎች አስተዳደር',
   'Configure system accounts, assign role permissions and scope users to offices or fuel stations': 'የስርዓት መለያዎችን ያዋቅሩ፣ የሚና ፈቃዶችን ይሰጡ እና ተጠቃሚዎችን ለቢሮዎች ወይም ለነዳጅ ጣቢያዎች ይመድቡ',
   'Create User': 'ተጠቃሚ ፍጠር',
   'User': 'ተጠቃሚ',
@@ -132,7 +130,6 @@ export const operationsTranslations: Record<string, string> = {
   'User Role *': 'የተጠቃሚ ሚና *',
   'Agriculture Office': 'የግብርና ቢሮ',
   'Trade Office': 'የንግድ ቢሮ',
-  'Fuel Station Administrator': 'የነዳጅ ጣቢያ አስተዳዳሪ',
   'System Administrator': 'የስርዓት አስተዳዳሪ',
   'Assign to Fuel Station *': 'ለነዳጅ ጣቢያ መድብ *',
   'Select Fuel Station...': 'የነዳጅ ጣቢያ ይምረጡ...',
@@ -146,15 +143,14 @@ export const operationsTranslations: Record<string, string> = {
   'New Password *': 'አዲስ የይለፍ ቃል *',
   'Enter new password (min. 6 chars)': 'አዲስ የይለፍ ቃል ያስገቡ (ቢያንስ 6 ቁምፊ)',
   'Must be at least 6 characters long.': 'ቢያንስ 6 ቁምፊ መሆን አለበት።',
-  'Please select a Fuel Station for this Station Administrator.': 'እባክዎ ለዚህ የጣቢያ አስተዳዳሪ የነዳጅ ጣቢያ ይምረጡ።',
-  'Please assign a Fuel Station for Fuel Station Administrator.': 'እባክዎ ለነዳጅ ጣቢያ አስተዳዳሪ የነዳጅ ጣቢያ ይመድቡ።',
+  'Please select a Fuel Station for this Fuel Station Representative.': 'እባክዎ ለዚህ የነዳጅ ማደያ ተወካይ የነዳጅ ማደያ ይምረጡ።',
+  'Please assign a Fuel Station for Fuel Station Representative.': 'እባክዎ ለነዳጅ ማደያ ተወካይ የነዳጅ ማደያ ይመድቡ።',
   'New password must be at least 6 characters long.': 'አዲስ የይለፍ ቃል ቢያንስ 6 ቁምፊ መሆን አለበት።',
   'Failed to create user': 'ተጠቃሚ መፍጠር አልተሳካም',
   'Failed to update user': 'ተጠቃሚን ማዘመን አልተሳካም',
   'Failed to reset password': 'የይለፍ ቃል ዳግም ማስጀመር አልተሳካም',
   'Failed to update user status': 'የተጠቃሚ ሁኔታን ማዘመን አልተሳካም',
 
-  'System Health & Infrastructure Diagnostics': 'የስርዓት ጤና እና የመሠረተ ልማት ምርመራ',
   'Live technical verification of database connectivity, container uptime and entity counts': 'የውሂብ ጎታ ግንኙነት፣ የመያዣ የስራ ጊዜ እና የአካላት ብዛት ቀጥታ ቴክኒካዊ ማረጋገጫ',
   'Refresh Status': 'ሁኔታን አድስ',
   'Application Server': 'የመተግበሪያ አገልጋይ',
@@ -182,7 +178,6 @@ export const operationsTranslations: Record<string, string> = {
   'Save Settings': 'ቅንብሮችን አስቀምጥ',
   'System configuration successfully updated and committed to central store.': 'የስርዓት ውቅሩ በተሳካ ሁኔታ ተዘምኖ በማዕከላዊ ማከማቻ ተቀምጧል።',
 
-  'Technical Audit Logs': 'ቴክኒካዊ የኦዲት መዝገቦች',
   'Immutable system logs tracking operational authorizations, QR scans, and security events': 'የአሠራር ፈቃዶችን፣ የQR ስካንዎችን እና የደህንነት ክስተቶችን የሚከታተሉ የማይለወጡ የስርዓት መዝገቦች',
   'Refresh': 'አድስ',
   'Search by action keyword (e.g. LOGIN, DISPENSE, ASSIGN, REJECT)...': 'በእርምጃ ቃል ፈልግ (ለምሳሌ LOGIN፣ DISPENSE፣ ASSIGN፣ REJECT)...',

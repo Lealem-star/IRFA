@@ -499,7 +499,7 @@ export const StationRepresentativesPage: React.FC = () => {
           icon={<Building2 size={18} />}
         />
         <StatCard
-          title={t("Unassigned Stations")}
+          title={t('Stations Without a Representative')}
           value={metrics.stationsWithoutRep}
           note="Awaiting representative"
           icon={<AlertCircle size={18} className="text-amber-600" />}
@@ -517,7 +517,7 @@ export const StationRepresentativesPage: React.FC = () => {
                 { key: 'ALL', label: 'All Representatives', count: totalRepCount },
                 { key: 'ACTIVE', label: 'Active', count: activeRepCount },
                 { key: 'INACTIVE', label: 'Inactive', count: inactiveRepCount },
-                { key: 'UNASSIGNED_STATIONS', label: 'Unassigned Stations', count: metrics.stationsWithoutRep },
+                { key: 'UNASSIGNED_STATIONS', label: 'Stations Without a Representative', count: metrics.stationsWithoutRep },
               ] as const
             ).map((tab) => (
               <button
@@ -1145,7 +1145,7 @@ export const StationRepresentativesPage: React.FC = () => {
               <div>
                 <h3 className="font-bold text-base text-gov-ink">{t("Register Station Representative")}</h3>
                 <p className="text-xs text-gov-muted mt-0.5">
-                  Create an operational Station Admin account for fuel authorization verification.
+                  {t('Create an operational Fuel Station Representative account for fuel authorization verification.')}
                 </p>
               </div>
               <button

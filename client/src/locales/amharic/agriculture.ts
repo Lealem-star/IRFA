@@ -37,7 +37,6 @@ export const agricultureTranslations: Record<string, string> = {
   'View details': 'ዝርዝር ይመልከቱ',
 
   'Shared monthly record': 'የተጋራ ወርሃዊ መዝገብ',
-  'Monthly Fuel Requirements': 'ወርሃዊ የነዳጅ ፍላጎቶች',
   'Agriculture prepares and submits one monthly requirement; Trade reviews that same record.': 'ግብርና አንድ ወርሃዊ ፍላጎት ያዘጋጃልና ያስገባል፤ ንግድ ያንኑ መዝገብ ይገመግማል።',
   'Current requirement': 'የአሁኑ ፍላጎት',
   Submitted: 'ተላከ',
@@ -102,7 +101,6 @@ export const agricultureTranslations: Record<string, string> = {
   Both: 'ሁለቱም',
   Excluded: 'አልተካተተም',
   Included: 'ተካትቷል',
-  'Farmer Registry': 'የአርሶ አደሮች መዝገብ',
   'Manage irrigation farmers, farm locations, pump profiles and fuel eligibility': 'የመስኖ አርሶ አደሮችን፣ የእርሻ አካባቢዎችን፣ የፓምፕ መገለጫዎችን እና የነዳጅ ብቁነትን ያስተዳድሩ',
   'Import Excel': 'ኤክሴል አስገባ',
   'Register Farmer': 'አርሶ አደር መዝግብ',

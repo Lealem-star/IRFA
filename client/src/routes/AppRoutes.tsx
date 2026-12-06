@@ -12,9 +12,9 @@ import { RequestsPage } from '../pages/agriculture/RequestsPage';
 import { FarmerCardsPage } from '../pages/agriculture/FarmerCardsPage';
 import { IncomingRequestsPage } from '../pages/trade/IncomingRequestsPage';
 import { AuthorizationsPage } from '../pages/trade/AuthorizationsPage';
-import { StationAssignmentPage } from '../pages/trade/StationAssignmentPage';
-import { StationRepresentativesPage } from '../pages/trade/StationRepresentativesPage';
 import { StationAllocationPage } from '../pages/trade/StationAllocationPage';
+import { SubCityStationManagementPage } from '../pages/trade/SubCityStationManagementPage';
+import { StationRepresentativesPage } from '../pages/trade/StationRepresentativesPage';
 import { ShortagesPage } from '../pages/trade/ShortagesPage';
 import { ScannerPage } from '../pages/station/ScannerPage';
 import { TransactionsPage } from '../pages/station/TransactionsPage';
@@ -129,7 +129,7 @@ export const AppRoutes: React.FC = () => {
           path="/trade/stations"
           element={
             <RoleRoute allowedRoles={['TRADE_OFFICE']}>
-              <StationAssignmentPage />
+              <SubCityStationManagementPage />
             </RoleRoute>
           }
         />

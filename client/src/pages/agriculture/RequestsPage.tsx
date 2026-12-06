@@ -143,6 +143,7 @@ export const RequestsPage: React.FC = () => {
             </div>
           )}
           <MonthlyRequirementList
+            title="Monthly Fuel Requests"
             currentPeriod={period}
             currentRequest={currentRequest}
             currentSummary={currentSummary}

@@ -44,13 +44,13 @@ export const Sidebar: React.FC = () => {
       {
         group: 'MONTHLY OPERATIONS',
         items: [
-          { label: 'Monthly Fuel Requirements', path: '/requests', icon: <ClipboardCheck size={17} /> },
-          { label: 'Farmer Cards / QR', path: '/cards', icon: <QrCode size={17} /> },
+          { label: 'Monthly Fuel Requests', path: '/requests', icon: <ClipboardCheck size={17} /> },
+          { label: 'Farmer Cards and QR', path: '/cards', icon: <QrCode size={17} /> },
         ],
       },
       {
         group: 'MONITORING',
-        items: [{ label: 'Reports & Audit', path: '/reports', icon: <FileText size={17} /> }],
+        items: [{ label: 'Reports', path: '/reports', icon: <FileText size={17} /> }],
       },
     ],
     TRADE_OFFICE: [
@@ -58,8 +58,9 @@ export const Sidebar: React.FC = () => {
         group: 'OPERATIONS',
         items: [
           { label: 'Dashboard', path: '/dashboard', icon: <LayoutDashboard size={17} /> },
-          { label: 'Monthly Fuel Requirements', path: '/trade/requests', icon: <ClipboardCheck size={17} /> },
-          { label: 'Sub-City / Fuel Station Assignment', path: '/trade/stations', icon: <Building2 size={17} /> },
+          { label: 'Monthly Request Review', path: '/trade/requests', icon: <ClipboardCheck size={17} /> },
+          { label: 'Sub-City Station Assignments', path: '/trade/stations', icon: <Building2 size={17} /> },
+          { label: 'Fuel Station Representatives', path: '/trade/representatives', icon: <UserCheck size={17} /> },
           { label: 'Reports', path: '/reports', icon: <FileText size={17} /> },
         ],
       },
@@ -69,10 +70,14 @@ export const Sidebar: React.FC = () => {
         group: 'OPERATIONS',
         items: [
           { label: 'Dashboard', path: '/dashboard', icon: <LayoutDashboard size={17} /> },
-          { label: 'QR Verification', path: '/scanner', icon: <ScanLine size={17} /> },
-          { label: 'Fuel Transactions', path: '/transactions', icon: <Receipt size={17} /> },
-          { label: 'Fuel Shortages', path: '/shortages', icon: <AlertTriangle size={17} /> },
+          { label: 'Card and QR Verification', path: '/scanner', icon: <ScanLine size={17} /> },
+          { label: 'Fuel Dispensing Transactions', path: '/transactions', icon: <Receipt size={17} /> },
+          { label: 'Fuel Shortage Reports', path: '/shortages', icon: <AlertTriangle size={17} /> },
         ],
+      },
+      {
+        group: 'MONITORING',
+        items: [{ label: 'Station Reports', path: '/reports', icon: <FileText size={17} /> }],
       },
     ],
     SYSTEM_ADMIN: [
@@ -80,10 +85,10 @@ export const Sidebar: React.FC = () => {
         group: 'SYSTEM',
         items: [
           { label: 'Dashboard', path: '/dashboard', icon: <LayoutDashboard size={17} /> },
-          { label: 'Users & Roles', path: '/sysadmin/users', icon: <UserCheck size={17} /> },
-          { label: 'System Settings', path: '/sysadmin/settings', icon: <Settings size={17} /> },
-          { label: 'Technical Audit Logs', path: '/sysadmin/audit', icon: <Shield size={17} /> },
-          { label: 'System Health', path: '/sysadmin/health', icon: <Activity size={17} /> },
+          { label: 'User and Role Administration', path: '/sysadmin/users', icon: <UserCheck size={17} /> },
+          { label: 'System Configuration', path: '/sysadmin/settings', icon: <Settings size={17} /> },
+          { label: 'Audit Records', path: '/sysadmin/audit', icon: <Shield size={17} /> },
+          { label: 'System Health and Diagnostics', path: '/sysadmin/health', icon: <Activity size={17} /> },
         ],
       },
     ],

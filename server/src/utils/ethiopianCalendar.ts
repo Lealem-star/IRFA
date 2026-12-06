@@ -3,7 +3,12 @@
  * Month 1 is Meskerem. Month 13 is Pagume (5 days, or 6 in a leap year).
  * A leap year is one where year % 4 === 3.
  * Conversion uses the Ethiopic epoch (JDN 1723856) from calendrical calculations.
+ *
+ * All calendar-date conversions and reporting boundaries explicitly use
+ * Africa/Addis_Ababa, independent of the host/process OS timezone.
  */
+
+export const ADDIS_ABABA_TIMEZONE = 'Africa/Addis_Ababa';
 
 export interface EthiopianDate {
   year: number;
@@ -34,6 +39,76 @@ export const ETHIOPIAN_MONTHS = [
 ] as const;
 
 const ETHIOPIC_EPOCH = 1723856;
+
+const addisDateFormatter = new Intl.DateTimeFormat('en-US', {
+  timeZone: ADDIS_ABABA_TIMEZONE,
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+  hour12: false,
+});
+
+function getZonedDateTimeParts(
+  date: Date,
+  timeZone: string = ADDIS_ABABA_TIMEZONE
+): { year: number; month: number; day: number; hour: number; minute: number; second: number } {
+  const formatter = timeZone === ADDIS_ABABA_TIMEZONE ? addisDateFormatter : new Intl.DateTimeFormat('en-US', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: false,
+  });
+  const parts = formatter.formatToParts(date);
+  const map: Record<string, number> = {};
+  for (const p of parts) {
+    if (p.type !== 'literal') {
+      map[p.type] = Number.parseInt(p.value, 10);
+    }
+  }
+  return {
+    year: map.year,
+    month: map.month,
+    day: map.day,
+    hour: map.hour === 24 ? 0 : map.hour,
+    minute: map.minute,
+    second: map.second,
+  };
+}
+
+/**
+ * Extract the Gregorian calendar date (year, month, day) in Africa/Addis_Ababa.
+ */
+export function getAddisAbabaDateParts(date: Date): GregorianDate {
+  const parts = getZonedDateTimeParts(date, ADDIS_ABABA_TIMEZONE);
+  return { year: parts.year, month: parts.month, day: parts.day };
+}
+
+/**
+ * Convert an Africa/Addis_Ababa local midnight (00:00:00.000) for a Gregorian date
+ * into an exact UTC Date instant, independent of host/process TZ.
+ */
+export function addisAbabaMidnightUtc(year: number, month: number, day: number): Date {
+  const utcGuess = Date.UTC(year, month - 1, day, 0, 0, 0, 0);
+  const zonedAtGuess = getZonedDateTimeParts(new Date(utcGuess), ADDIS_ABABA_TIMEZONE);
+  const zonedAsUtc = Date.UTC(
+    zonedAtGuess.year,
+    zonedAtGuess.month - 1,
+    zonedAtGuess.day,
+    zonedAtGuess.hour,
+    zonedAtGuess.minute,
+    zonedAtGuess.second,
+    0
+  );
+  const offsetMs = zonedAsUtc - utcGuess;
+  return new Date(utcGuess - offsetMs);
+}
 
 export function isEthiopianLeapYear(year: number): boolean {
   return year % 4 === 3;
@@ -70,7 +145,8 @@ function jdnToEthiopian(jdn: number): EthiopianDate {
 }
 
 export function gregorianToEthiopian(date: Date): EthiopianDate {
-  return jdnToEthiopian(gregorianToJdn(date.getFullYear(), date.getMonth() + 1, date.getDate()));
+  const g = getAddisAbabaDateParts(date);
+  return jdnToEthiopian(gregorianToJdn(g.year, g.month, g.day));
 }
 
 /** Days elapsed since Meskerem 1, year 1. Leap years are those with year % 4 === 3. */
@@ -83,22 +159,51 @@ export function ethiopianToGregorian(year: number, month: number, day: number): 
   // Anchor verified by the forward conversion: Meskerem 1, 2017 EC = 11 September 2024 GC.
   const anchorSerial = ethiopianSerial(2017, 1, 1);
   const delta = ethiopianSerial(year, month, day) - anchorSerial;
-  const date = new Date(2024, 8, 11);
-  date.setDate(date.getDate() + delta);
-  return { year: date.getFullYear(), month: date.getMonth() + 1, day: date.getDate() };
+  const utcMs = Date.UTC(2024, 8, 11) + delta * 86400000;
+  const date = new Date(utcMs);
+  return { year: date.getUTCFullYear(), month: date.getUTCMonth() + 1, day: date.getUTCDate() };
 }
 
 export function currentEthiopian(now: Date = new Date()): EthiopianDate {
   return gregorianToEthiopian(now);
 }
 
-export function ethiopianMonthBounds(year: number, month: number): { start: Date; end: Date } {
+/**
+ * Returns exact UTC instants for an Ethiopian month in Africa/Addis_Ababa:
+ * - start: Addis Ababa 00:00:00.000 on day 1 of the month
+ * - nextStart: Addis Ababa 00:00:00.000 on day 1 of the next Ethiopian month (use with `lt`)
+ * - end: nextStart - 1ms (legacy inclusive convenience)
+ */
+export function ethiopianMonthBounds(
+  year: number,
+  month: number
+): { start: Date; nextStart: Date; end: Date } {
   const startG = ethiopianToGregorian(year, month, 1);
-  const endG = ethiopianToGregorian(year, month, daysInEthiopianMonth(year, month));
-  return {
-    start: new Date(startG.year, startG.month - 1, startG.day, 0, 0, 0, 0),
-    end: new Date(endG.year, endG.month - 1, endG.day, 23, 59, 59, 999),
-  };
+  const nextMonth = month === 13 ? 1 : month + 1;
+  const nextYear = month === 13 ? year + 1 : year;
+  const nextStartG = ethiopianToGregorian(nextYear, nextMonth, 1);
+
+  const start = addisAbabaMidnightUtc(startG.year, startG.month, startG.day);
+  const nextStart = addisAbabaMidnightUtc(nextStartG.year, nextStartG.month, nextStartG.day);
+  const end = new Date(nextStart.getTime() - 1);
+  return { start, nextStart, end };
+}
+
+/**
+ * Returns exact UTC instants for today in Africa/Addis_Ababa:
+ * - start: Addis Ababa 00:00:00.000 today
+ * - nextStart: Addis Ababa 00:00:00.000 tomorrow (use with `lt`)
+ */
+export function addisAbabaTodayBounds(now: Date = new Date()): { start: Date; nextStart: Date } {
+  const g = getAddisAbabaDateParts(now);
+  const start = addisAbabaMidnightUtc(g.year, g.month, g.day);
+  const nextDayUtc = new Date(Date.UTC(g.year, g.month - 1, g.day + 1));
+  const nextStart = addisAbabaMidnightUtc(
+    nextDayUtc.getUTCFullYear(),
+    nextDayUtc.getUTCMonth() + 1,
+    nextDayUtc.getUTCDate()
+  );
+  return { start, nextStart };
 }
 
 export function formatEthiopianDate(input: Date | string | number, withTime = false): string {
@@ -107,8 +212,9 @@ export function formatEthiopianDate(input: Date | string | number, withTime = fa
   const eth = gregorianToEthiopian(date);
   const datePart = `${eth.day} ${ethiopianMonthName(eth.month)} ${eth.year}`;
   if (!withTime) return datePart;
-  const hh = String(date.getHours()).padStart(2, '0');
-  const mm = String(date.getMinutes()).padStart(2, '0');
+  const parts = getZonedDateTimeParts(date, ADDIS_ABABA_TIMEZONE);
+  const hh = String(parts.hour).padStart(2, '0');
+  const mm = String(parts.minute).padStart(2, '0');
   return `${datePart}, ${hh}:${mm}`;
 }
 

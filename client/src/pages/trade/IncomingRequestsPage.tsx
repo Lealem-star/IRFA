@@ -86,6 +86,7 @@ export const IncomingRequestsPage: React.FC = () => {
       ) : (
         <>
           <MonthlyRequirementList
+            title="Monthly Request Review"
             currentPeriod={period}
             currentRequest={currentRequest}
             currentSummary={currentSummary}

@@ -5,6 +5,7 @@ import { reviewFuelRequestSchema } from '../validators/request.validator.js';
 import { logAudit } from '../middleware/audit.js';
 import { RequestStatus, ItemStatus, AuthStatus, AssignmentStatus, AllocationStatus } from '@prisma/client';
 import { ethiopianMonthBounds } from '../utils/ethiopianCalendar.js';
+import { reviewItemIdsAreValid } from '../utils/workflowGuards.js';
 
 export class AllocationValidationError extends Error {
   code: string;
@@ -41,6 +42,21 @@ export const reviewRequest = async (req: AuthenticatedRequest, res: Response): P
       return;
     }
 
+    const decisionItemIds = data.itemDecisions?.map((decision) => decision.itemId) ?? [];
+    if (
+      !reviewItemIdsAreValid(
+        decisionItemIds,
+        fuelRequest.items.map((item) => item.id)
+      )
+    ) {
+      res.status(400).json({
+        success: false,
+        code: 'INVALID_REVIEW_ITEM_DECISIONS',
+        message: 'Each item decision must reference a unique item in this fuel request.',
+      });
+      return;
+    }
+
     const reviewed = await prisma.$transaction(async (tx) => {
       let totalApprovedLiters = 0;
 
@@ -48,14 +64,21 @@ export const reviewRequest = async (req: AuthenticatedRequest, res: Response): P
       if (data.itemDecisions && data.itemDecisions.length > 0) {
         for (const dec of data.itemDecisions) {
           totalApprovedLiters += dec.approvedLiters;
-          await tx.fuelRequestItem.update({
-            where: { id: dec.itemId },
+          const updatedItem = await tx.fuelRequestItem.updateMany({
+            where: { id: dec.itemId, fuelRequestId: id },
             data: {
               approvedLiters: dec.approvedLiters,
               itemStatus: dec.itemStatus as ItemStatus,
               remarks: dec.remarks,
             },
           });
+          if (updatedItem.count !== 1) {
+            throw new AllocationValidationError(
+              'A reviewed item no longer belongs to this fuel request.',
+              'INVALID_REVIEW_ITEM_DECISIONS',
+              409
+            );
+          }
         }
       } else if (data.status === 'APPROVED') {
         // Approve all items with requested volume

@@ -8,6 +8,7 @@ import * as reqCtrl from '../controllers/request.controller.js';
 import * as tradeCtrl from '../controllers/trade.controller.js';
 import * as repCtrl from '../controllers/representative.controller.js';
 import * as stationAllocCtrl from '../controllers/stationAllocation.controller.js';
+import * as stationAssignmentCtrl from '../controllers/stationAssignment.controller.js';
 import * as verifyCtrl from '../controllers/verification.controller.js';
 import * as txCtrl from '../controllers/transaction.controller.js';
 import * as reportCtrl from '../controllers/report.controller.js';
@@ -254,6 +255,24 @@ router.get(
   stationAllocCtrl.getStationAssignmentOverview
 );
 router.get(
+  '/trade/station-assignments',
+  authenticateJWT,
+  requireRole('TRADE_OFFICE'),
+  stationAssignmentCtrl.getSubCityStationAssignments
+);
+router.put(
+  '/trade/sub-cities/:subCityId/stations',
+  authenticateJWT,
+  requireRole('TRADE_OFFICE'),
+  stationAssignmentCtrl.replaceSubCityStationList
+);
+router.post(
+  '/trade/assign-subcity-station',
+  authenticateJWT,
+  requireRole('TRADE_OFFICE'),
+  stationAssignmentCtrl.addSubCityStation
+);
+router.get(
   '/trade/station-allocations',
   authenticateJWT,
   requireRole('TRADE_OFFICE'),
@@ -264,12 +283,6 @@ router.post(
   authenticateJWT,
   requireRole('TRADE_OFFICE'),
   stationAllocCtrl.createAllocation
-);
-router.post(
-  '/trade/assign-subcity-station',
-  authenticateJWT,
-  requireRole('TRADE_OFFICE'),
-  stationAllocCtrl.assignSubCityStation
 );
 router.put(
   '/trade/station-allocations/station/:stationId',

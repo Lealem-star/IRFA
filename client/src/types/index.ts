@@ -402,10 +402,12 @@ export interface VerificationAuthorizationSummary {
   authorizedLiters: number | string;
   consumedLiters: number | string;
   remainingLiters: number | string;
+  monthlyRemainingLiters: number | string;
   validFrom: string;
   validTo: string;
   stationName: string;
   stationCode?: string;
+  verificationToken: string;
 }
 
 export interface VerificationResultData {

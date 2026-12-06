@@ -1,629 +1,819 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import {
+  Area,
+  AreaChart,
+  Bar,
+  BarChart,
+  CartesianGrid,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
+import {
+  AlertTriangle,
+  ArrowRight,
+  Building2,
+  CheckCircle2,
+  Droplets,
+  Fuel,
+  Gauge,
+  Layers,
+  RefreshCw,
+  ShieldAlert,
+  ShieldCheck,
+  Users,
+} from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
 import api from '../services/api';
 import { StatCard } from '../components/common/StatCard';
 import { StatusBadge } from '../components/common/StatusBadge';
-import { formatPeriod, currentEthiopian } from '../utils/ethiopianCalendar';
 import {
-  Users,
-  CheckCircle2,
-  Layers,
-  Send,
-  ScanLine,
-  Receipt,
-  AlertTriangle,
-  Building2,
-  ShieldCheck,
-  RefreshCw,
-  ArrowRight,
-  UserCheck,
-  FileText,
-} from 'lucide-react';
-import { useLanguage } from '../context/LanguageContext';
+  currentEthiopian,
+  ETHIOPIAN_MONTHS,
+  ethiopianYearChoices,
+  formatEthiopianDate,
+  formatPeriod,
+} from '../utils/ethiopianCalendar';
+import {
+  AgricultureDashboardData,
+  DashboardData,
+  StationDashboardData,
+  SystemAdminDashboardData,
+  TradeDashboardData,
+} from '../types/dashboard';
+
+const formatLiters = (val: number) => `${val.toLocaleString(undefined, { maximumFractionDigits: 1 })} L`;
 
 export const DashboardPage: React.FC = () => {
   const { t, language } = useLanguage();
   const { user } = useAuth();
   const navigate = useNavigate();
-  const currentPeriod = currentEthiopian();
 
-  const [data, setData] = useState<any>(null);
+  const currentPeriod = currentEthiopian();
+  const [selectedMonth, setSelectedMonth] = useState<number>(currentPeriod.month);
+  const [selectedYear, setSelectedYear] = useState<number>(currentPeriod.year);
+  const yearChoices = ethiopianYearChoices(2, 0);
+
+  const [data, setData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchStats = async () => {
+  const fetchStats = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const res = await api.get('/dashboard/stats');
+      const params =
+        user?.role === 'SYSTEM_ADMIN'
+          ? undefined
+          : { month: selectedMonth, year: selectedYear };
+      const res = await api.get<DashboardData>('/dashboard/stats', { params });
       if (res.data.success) {
         setData(res.data);
       }
     } catch (err: any) {
-      console.error('Failed to load dashboard metrics', err);
       setError(
         err.response?.data?.message ||
-        t('Unable to connect to Central Ledger. Please verify network and tap Refresh.')
+          t('Unable to load dashboard metrics. Please verify network and tap Refresh.')
       );
     } finally {
       setLoading(false);
     }
-  };
+  }, [selectedMonth, selectedYear, user?.role, t]);
 
   useEffect(() => {
     fetchStats();
-  }, [user]);
+  }, [fetchStats]);
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center py-24">
-        <div className="w-7 h-7 border-2 border-gov-blue border-t-transparent rounded-full animate-spin"></div>
-      </div>
-    );
-  }
-
-  const getStatIcon = (type: string) => {
-    switch (type) {
-      case 'farmer':
-        return <Users size={18} />;
-      case 'check':
-        return <CheckCircle2 size={18} />;
-      case 'quota':
-        return <Layers size={18} />;
-      case 'arrow':
-        return <Send size={18} />;
-      case 'station':
-        return <Building2 size={18} />;
-      case 'hash':
-        return <ScanLine size={18} />;
-      case 'alert':
-        return <AlertTriangle size={18} />;
-      default:
-        return <ShieldCheck size={18} />;
-    }
-  };
+  const showPeriodSelector = user?.role !== 'SYSTEM_ADMIN';
 
   return (
-    <div className="space-y-4 sm:space-y-6">
-      {/* Page Heading */}
-      <div className="flex justify-between items-center gap-3">
+    <div className="space-y-5">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-gov-ink">
-            {t(user?.role === 'STATION_ADMIN' ? 'Station Overview' : 'Dashboard')}
+            {t('Operational Dashboard')}
           </h1>
-          {user?.role === 'STATION_ADMIN' ? (
-            <p className="text-[11px] sm:text-xs text-gov-muted mt-0.5 hidden sm:block">
-              {user.fuelStation?.name || t('Assigned Fuel Station')}
-            </p>
-          ) : (
-            <p className="text-xs text-gov-muted mt-0.5">
-              {user?.role === 'AGRICULTURE_OFFICE'
-                ? t('Manage irrigation farmers, monthly fuel allocations and office requests')
-                : user?.role === 'TRADE_OFFICE'
-                  ? t('Authorize fuel quotas, assign stations and monitor regional distribution')
-                  : t('System health, user access control and technical audit trail')}
-            </p>
-          )}
+          <p className="text-xs text-gov-muted mt-0.5">
+            {user?.role === 'STATION_ADMIN'
+              ? `${user.fuelStation?.name || t('Assigned Fuel Station')} · ${formatPeriod(selectedMonth, selectedYear, language)}`
+              : formatPeriod(selectedMonth, selectedYear, language)}
+          </p>
         </div>
 
-        <button
-          onClick={fetchStats}
-          disabled={loading}
-          className="border border-gov-line bg-white hover:bg-gray-50 text-gov-ink text-xs font-semibold px-2.5 py-1.5 sm:px-3 sm:py-2 rounded-lg transition-colors flex items-center gap-1.5 shadow-xs cursor-pointer shrink-0"
-        >
-          <RefreshCw size={13} className={`text-gov-muted ${loading ? 'animate-spin' : ''}`} />
-          <span className="text-[11px] sm:text-xs">{t('Refresh')}</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          {showPeriodSelector && (
+            <>
+              <select
+                aria-title={t('Month')}
+                value={selectedMonth}
+                onChange={(e) => setSelectedMonth(Number(e.target.value))}
+                className="px-2.5 py-1.5 text-xs bg-white border border-gov-line rounded-md text-gov-ink"
+              >
+                {ETHIOPIAN_MONTHS.map((m) => (
+                  <option key={m.index} value={m.index}>
+                    {language === 'am' ? m.am : m.en}
+                  </option>
+                ))}
+              </select>
+              <select
+                aria-title={t('Year')}
+                value={selectedYear}
+                onChange={(e) => setSelectedYear(Number(e.target.value))}
+                className="px-2.5 py-1.5 text-xs bg-white border border-gov-line rounded-md text-gov-ink"
+              >
+                {yearChoices.map((y) => (
+                  <option key={y} value={y}>
+                    {y} EC
+                  </option>
+                ))}
+              </select>
+            </>
+          )}
+          <button
+            onClick={fetchStats}
+            disabled={loading}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-white border border-gov-line rounded-md text-gov-ink hover:bg-slate-50 disabled:opacity-50"
+          >
+            <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
+            {t('Refresh')}
+          </button>
+        </div>
       </div>
 
-      {/* Honest Error State on Connection or Server Failure */}
-      {error && !data && (
-        <div className="p-3.5 bg-red-50 border border-red-200 rounded-xl text-red-700 text-xs flex items-center justify-between gap-2 shadow-xs">
+      {/* Loading State */}
+      {loading && (
+        <div className="flex items-center justify-center py-20 bg-white border border-gov-line rounded-lg">
+          <div className="w-7 h-7 border-2 border-gov-blue border-t-transparent rounded-full animate-spin" />
+        </div>
+      )}
+
+      {/* Error State */}
+      {!loading && error && (
+        <div className="p-4 bg-red-50 border border-red-200 rounded-lg text-sm text-red-700 flex items-center justify-between gap-3">
           <span>{error}</span>
           <button
             onClick={fetchStats}
-            className="font-bold underline hover:text-red-900 shrink-0 cursor-pointer"
+            className="px-3 py-1 text-xs font-medium bg-white border border-red-300 rounded hover:bg-red-50"
           >
-            {t('Retry Connection')}
+            {t('Retry')}
           </button>
         </div>
       )}
 
-      {/* 4 Stat Cards Grid */}
-      {user?.role === 'STATION_ADMIN' ? (
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 sm:gap-3.5">
-          {data?.stats?.map((stat: any, index: number) => {
-            let cleanLabel = stat.label;
-            if (/transaction/i.test(stat.label)) cleanLabel = t('Transactions');
-            else if (/dispensed/i.test(stat.label)) cleanLabel = t('Fuel Dispensed');
-            else if (/valid/i.test(stat.label)) cleanLabel = t('Valid Farmers');
-            else if (/blocked/i.test(stat.label)) cleanLabel = t('Blocked Scans');
-
-            return (
-              <div
-                key={index}
-                className="bg-white border border-gov-line rounded-xl p-3 sm:p-4 shadow-xs flex flex-col justify-between"
-              >
-                <div className="flex items-center justify-between gap-1 text-gov-muted">
-                  <span className="text-[11px] sm:text-xs font-semibold text-slate-600 truncate">
-                    {cleanLabel}
-                  </span>
-                  <span className="text-gov-blue p-1 sm:p-1.5 rounded-lg bg-blue-50/80 flex items-center justify-center shrink-0">
-                    {getStatIcon(stat.icon)}
-                  </span>
-                </div>
-                <div className="text-xl sm:text-2xl font-black text-gov-ink tracking-tight mt-1.5 sm:mt-2">
-                  {stat.value}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-          {data?.stats?.map((stat: any, index: number) => (
-            <StatCard
-              key={index}
-              title={stat.label}
-              value={stat.value}
-              note={stat.note}
-              icon={getStatIcon(stat.icon)}
-            />
-          ))}
-        </div>
+      {/* Role Dashboards */}
+      {!loading && !error && data?.role === 'agriculture' && (
+        <AgricultureDashboardView data={data} t={t} />
       )}
+      {!loading && !error && data?.role === 'trade' && (
+        <TradeDashboardView data={data} t={t} navigate={navigate} />
+      )}
+      {!loading && !error && data?.role === 'station' && (
+        <StationDashboardView
+          data={data}
+          t={t}
+          isHistoricalPeriod={
+            selectedMonth !== currentPeriod.month || selectedYear !== currentPeriod.year
+          }
+        />
+      )}
+      {!loading && !error && data?.role === 'sysadmin' && (
+        <SystemAdminDashboardView data={data} t={t} />
+      )}
+    </div>
+  );
+};
 
-      {/* ROLE 1: AGRICULTURE OFFICE DASHBOARD */}
-      {user?.role === 'AGRICULTURE_OFFICE' && (
-        <div className="grid grid-cols-1 lg:grid-cols-[1.5fr_1fr] gap-4">
-          {/* Recent Requests Panel */}
-          <div className="bg-white border border-gov-line rounded-[13px] overflow-hidden shadow-sm">
-            <div className="p-[16px_18px] border-b border-gov-line flex justify-between items-center">
-              <h3 className="text-sm font-bold text-gov-ink m-0">{t('Recent Fuel Requests')}</h3>
-              <button
-                onClick={() => navigate('/requests')}
-                className="text-xs text-gov-blue hover:underline font-semibold"
-              >
-                {t('View all requests')} →
-              </button>
-            </div>
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead>
-                  <tr className="border-b border-gov-line bg-gray-50/50">
-                    <th className="p-3 text-[10px] font-bold text-gov-muted uppercase tracking-wider">
-                      {t('Request')}
-                    </th>
-                    <th className="p-3 text-[10px] font-bold text-gov-muted uppercase tracking-wider">
-                      {t('Period')}
-                    </th>
-                    <th className="p-3 text-[10px] font-bold text-gov-muted uppercase tracking-wider">
-                      {t('Farmers')}
-                    </th>
-                    <th className="p-3 text-[10px] font-bold text-gov-muted uppercase tracking-wider">
-                      {t('Fuel Volume')}
-                    </th>
-                    <th className="p-3 text-[10px] font-bold text-gov-muted uppercase tracking-wider">
-                      {t('Status')}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-100">
-                  {data?.recentRequests?.map((req: any) => (
-                    <tr key={req.id} className="hover:bg-gray-50/60 transition-colors">
-                      <td className="p-3 font-semibold text-gov-ink">{req.requestNumber}</td>
-                      <td className="p-3 text-gov-muted">
-                        {formatPeriod(req.periodMonth, req.periodYear, language)}
-                      </td>
-                      <td className="p-3 font-medium">{req.totalFarmersCount}</td>
-                      <td className="p-3 font-bold text-gov-ink">
-                        {Number(req.totalLitersRequested).toLocaleString()} L
-                      </td>
-                      <td className="p-3">
-                        <StatusBadge status={req.status} />
-                      </td>
-                    </tr>
-                  ))}
-                  {(!data?.recentRequests || data.recentRequests.length === 0) && (
-                    <tr>
-                      <td colSpan={5} className="p-6 text-center text-gov-muted text-xs">
-                        {t('No recent fuel requests found.')}
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
+/* ==================== AGRICULTURE OFFICE ==================== */
+const AgricultureDashboardView: React.FC<{
+  data: AgricultureDashboardData;
+  t: (k: string) => string;
+}> = ({ data, t }) => {
+  const { kpis } = data;
+  return (
+    <div className="space-y-5">
+      {/* Primary KPIs */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <StatCard
+          title={t('Total Eligible Farmers')}
+          value={kpis.totalEligibleFarmers.toLocaleString()}
+          note={`${kpis.notUsedFarmers} ${t('not used')} · ${kpis.partiallyUsedFarmers} ${t('partial')} · ${kpis.fullyUsedFarmers} ${t('full')}`}
+          icon={<Users size={18} />}
+        />
+        <StatCard
+          title={t('Total Allocated')}
+          value={formatLiters(kpis.totalAllocatedLiters)}
+          note={t('Current Ethiopian month')}
+          icon={<Layers size={18} />}
+        />
+        <StatCard
+          title={t('Successfully Dispensed')}
+          value={formatLiters(kpis.totalDispensedLiters)}
+          note={`${kpis.utilizationPercentage}% ${t('utilization')}`}
+          icon={<Droplets size={18} />}
+        />
+        <StatCard
+          title={t('Remaining Litres')}
+          value={formatLiters(kpis.remainingLiters)}
+          note={`${kpis.utilizationPercentage}% ${t('used')}`}
+          icon={<Gauge size={18} />}
+        />
+      </div>
 
-          {/* Allocation Overview Progress Bars */}
-          <div className="bg-white border border-gov-line rounded-[13px] overflow-hidden shadow-sm flex flex-col justify-between">
-            <div className="p-[16px_18px] border-b border-gov-line flex justify-between items-center">
-              <h3 className="text-sm font-bold text-gov-ink m-0">{t('Monthly Allocation Overview')}</h3>
-              <button
-                onClick={() => navigate('/requests')}
-                className="text-xs text-gov-blue hover:underline font-semibold"
-              >
-                {t('Manage')} →
-              </button>
+      {/* Farmer Usage Classification */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <StatCard
+          title={t('Farmers Not Used Fuel')}
+          value={kpis.notUsedFarmers.toLocaleString()}
+          note={t('Zero completed dispensing')}
+          icon={<Users size={18} />}
+        />
+        <StatCard
+          title={t('Partially Used Allocation')}
+          value={kpis.partiallyUsedFarmers.toLocaleString()}
+          note={t('Dispensed > 0 and < allocated')}
+          icon={<Users size={18} />}
+        />
+        <StatCard
+          title={t('Fully Used Allocation')}
+          value={kpis.fullyUsedFarmers.toLocaleString()}
+          note={t('Remaining allocation is zero')}
+          icon={<CheckCircle2 size={18} />}
+        />
+      </div>
+
+      {/* Trends */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div className="bg-white border border-gov-line rounded-lg p-4">
+          <h2 className="text-sm font-semibold text-gov-ink mb-3">{t('Daily Consumption Trend (L)')}</h2>
+          {data.dailyTrend.every((d) => d.liters === 0) ? (
+            <EmptyChart message={t('No completed dispensing recorded this month.')} />
+          ) : (
+            <div className="h-60">
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={data.dailyTrend}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                  <XAxis dataKey="label" tick={{ fontSize: 11 }} />
+                  <YAxis tick={{ fontSize: 11 }} />
+                  <Tooltip />
+                  <Area type="monotone" dataKey="liters" stroke="#1d4ed8" fill="#dbeafe" name={t('Litres')} />
+                </AreaChart>
+              </ResponsiveContainer>
             </div>
-            <div className="p-[16px_18px] space-y-4 flex-1">
-              {data?.fuelBreakdowns?.map((fuel: any, idx: number) => (
-                <div key={idx} className="space-y-1.5">
-                  <div className="flex justify-between items-center text-xs">
-                    <span className="font-semibold text-gov-ink">{fuel.name}</span>
-                    <span className="font-mono text-gov-muted">
-                      <b className="text-gov-ink">{fuel.used.toLocaleString()}</b> / {fuel.allocated.toLocaleString()} L
-                    </span>
-                  </div>
-                  <div className="h-2 rounded-full bg-[#edf1f7] overflow-hidden">
-                    <div
-                      className="h-full bg-gov-blue rounded-full transition-all duration-500"
-                      style={{ width: `${Math.min(100, fuel.percentage || 0)}%` }}
-                    />
-                  </div>
+          )}
+        </div>
+
+        <div className="bg-white border border-gov-line rounded-lg p-4">
+          <h2 className="text-sm font-semibold text-gov-ink mb-3">{t('Monthly Consumption Trend (L)')}</h2>
+          {data.monthlyTrend.every((m) => m.liters === 0) ? (
+            <EmptyChart message={t('No completed dispensing recorded this year.')} />
+          ) : (
+            <div className="h-60">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={data.monthlyTrend}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                  <XAxis dataKey="label" tick={{ fontSize: 10 }} />
+                  <YAxis tick={{ fontSize: 11 }} />
+                  <Tooltip />
+                  <Bar dataKey="liters" fill="#0f766e" radius={[4, 4, 0, 0]} name={t('Litres')} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Fuel Type & Sub-City */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div className="bg-white border border-gov-line rounded-lg p-4">
+          <h2 className="text-sm font-semibold text-gov-ink mb-3">{t('Fuel Consumption by Type')}</h2>
+          <div className="space-y-3">
+            {data.fuelConsumptionByType.map((ft) => (
+              <div key={ft.id} className="p-3 bg-slate-50 rounded-md border border-slate-200">
+                <div className="flex justify-between text-xs font-medium text-gov-ink">
+                  <span>{ft.name} ({ft.code})</span>
+                  <span>{ft.utilizationPercentage}%</span>
                 </div>
-              ))}
-
-              <div className="p-3 rounded-[9px] bg-gov-iceBlue text-[#405a88] text-xs leading-relaxed mt-4 border border-[#e0e9fa]">
-                {t('Allocations are planned monthly by Agriculture based on verified farm size and pump type, then submitted to Trade for authorization.')}
+                <div className="mt-1.5 h-2 bg-slate-200 rounded-full overflow-hidden">
+                  <div
+                    className="h-full bg-gov-blue rounded-full"
+                    style={{ width: `${Math.min(100, ft.utilizationPercentage)}%` }}
+                  />
+                </div>
+                <div className="mt-1.5 flex justify-between text-[11px] text-gov-muted">
+                  <span>{t('Dispensed')}: {formatLiters(ft.dispensedLiters)}</span>
+                  <span>{t('Allocated')}: {formatLiters(ft.allocatedLiters)}</span>
+                </div>
               </div>
-
-              <div className="pt-2 grid grid-cols-2 gap-2">
-                <button
-                  onClick={() => navigate('/farmers')}
-                  className="p-3 border border-gov-line rounded-lg bg-gray-50 hover:bg-gray-100 text-left text-xs font-semibold text-gov-ink transition-colors flex items-center justify-between"
-                >
-                  <span>{t('+ Register Farmer')}</span>
-                  <ArrowRight size={13} className="text-gov-muted" />
-                </button>
-                <button
-                  onClick={() => navigate('/requests')}
-                  className="p-3 border border-gov-line rounded-lg bg-gray-50 hover:bg-gray-100 text-left text-xs font-semibold text-gov-ink transition-colors flex items-center justify-between"
-                >
-                  <span>{t('+ Prepare Request')}</span>
-                  <ArrowRight size={13} className="text-gov-muted" />
-                </button>
-              </div>
-            </div>
+            ))}
           </div>
         </div>
-      )}
 
-      {/* ROLE 2: TRADE OFFICE DASHBOARD */}
-      {user?.role === 'TRADE_OFFICE' && (
-        <div className="space-y-4">
-          {/* Current Month Operational Banner */}
-          <div className="p-4 rounded-xl bg-[#fafbfe] border border-gov-line flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-2xs">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-blue-50 text-gov-blue grid place-items-center shrink-0">
-                <Building2 size={20} />
-              </div>
-              <div>
-                <div className="flex items-center gap-2">
-                  <h3 className="font-bold text-sm text-gov-ink">
-                    {formatPeriod(currentPeriod.month, currentPeriod.year, language)} {t('Monthly Fuel Distribution')}
-                  </h3>
-                  <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
-                    {t('Municipal Trade Authority')}
-                  </span>
-                </div>
-                <p className="text-xs text-gov-muted mt-0.5">
-                  {data?.requestMetrics?.pending ?? data?.recentRequests?.length ?? 0} {t('incoming requirement(s) pending review')} · {t('Established station distribution active.')}
-                  {data?.shortages?.activeCount > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => navigate('/shortages')}
-                      className="ml-2 inline-flex items-center gap-1 font-semibold text-amber-700 hover:underline"
-                    >
-                      · {data.shortages.activeCount} {t('active shortage alert(s)')} →
-                    </button>
-                  )}
-                </p>
-              </div>
-            </div>
-
-            <button
-              onClick={() => navigate('/trade/requests')}
-              className="bg-gov-blue hover:bg-[#124b9e] text-white text-xs font-semibold px-3.5 py-2 rounded-lg transition-colors flex items-center gap-1.5 shadow-xs shrink-0"
-            >
-              <span>{t('Review Monthly Requirements')}</span>
-              <ArrowRight size={13} />
-            </button>
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-[1.5fr_1fr] gap-4">
-            {/* Incoming Monthly Requirements Queue */}
-            <div className="bg-white border border-gov-line rounded-[13px] overflow-hidden shadow-sm">
-              <div className="p-[16px_18px] border-b border-gov-line flex justify-between items-center bg-[#fafbfe]">
-                <div>
-                  <h3 className="text-sm font-bold text-gov-ink m-0">{t('Incoming Monthly Requirements')}</h3>
-                  <p className="text-[11px] text-gov-muted m-0 mt-0.5">{t('Submitted by Agriculture Office for review & authorization')}</p>
-                </div>
-                <button
-                  onClick={() => navigate('/trade/requests')}
-                  className="text-xs text-gov-blue hover:underline font-semibold"
-                >
-                  {t('View All')} ({data?.recentRequests?.length || 0}) →
-                </button>
-              </div>
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
-                  <thead>
-                    <tr className="border-b border-gov-line bg-gray-50/50">
-                      <th className="p-3 text-[10px] font-bold text-gov-muted uppercase tracking-wider">
-                        {t('Allocation Ref')}
-                      </th>
-                      <th className="p-3 text-[10px] font-bold text-gov-muted uppercase tracking-wider">
-                        {t('Period')}
-                      </th>
-                      <th className="p-3 text-[10px] font-bold text-gov-muted uppercase tracking-wider text-right">
-                        {t('Farmers')}
-                      </th>
-                      <th className="p-3 text-[10px] font-bold text-gov-muted uppercase tracking-wider text-right">
-                        {t('Volume')}
-                      </th>
-                      <th className="p-3 text-[10px] font-bold text-gov-muted uppercase tracking-wider">
-                        {t('Status')}
-                      </th>
-                      <th className="p-3 text-[10px] font-bold text-gov-muted uppercase tracking-wider text-right">
-                        {t('Action')}
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-gray-100">
-                    {data?.recentRequests?.map((req: any) => (
-                      <tr key={req.id} className="hover:bg-gray-50/60 transition-colors">
-                        <td className="p-3 font-semibold text-gov-ink">
-                          <div>{req.title || req.requestNumber}</div>
-                          <div className="font-mono text-[10px] text-slate-400">{req.requestNumber}</div>
-                        </td>
-                        <td className="p-3 text-gov-muted">
-                          {formatPeriod(req.periodMonth, req.periodYear, language)}
-                        </td>
-                        <td className="p-3 text-right font-medium">{req.totalFarmersCount}</td>
-                        <td className="p-3 text-right font-bold text-gov-ink">
-                          {Number(req.totalLitersRequested).toLocaleString()} L
-                        </td>
-                        <td className="p-3">
-                          <StatusBadge status={req.status} />
-                        </td>
-                        <td className="p-3 text-right">
-                          <button
-                            onClick={() => navigate('/trade/requests')}
-                            className="bg-gov-softBlue text-gov-blue hover:bg-[#d6e4ff] px-2.5 py-1 rounded-[6px] font-semibold text-xs transition-colors"
-                          >
-                            {t('Review')}
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                    {(!data?.recentRequests || data.recentRequests.length === 0) && (
-                      <tr>
-                        <td colSpan={6} className="p-6 text-center text-gov-muted text-xs">
-                          {t('Review queue is clear. No pending monthly requirements.')}
-                        </td>
-                      </tr>
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-
-            {/* Station Distribution & Quick Actions */}
-            <div className="bg-white border border-gov-line rounded-[13px] overflow-hidden shadow-sm p-[16px_18px] flex flex-col justify-between">
-              <div>
-                <div className="flex items-center justify-between mb-3">
-                  <h3 className="text-sm font-bold text-gov-ink m-0">{t('Station Distribution & Monitoring')}</h3>
-                  <span className="text-[10px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full">
-                    {data?.stationMetrics?.activeStations || 21} {t('Stations Active')}
-                  </span>
-                </div>
-
-                <div className="space-y-3.5">
-                  <div className="space-y-1.5">
-                    <div className="flex justify-between items-center text-xs">
-                      <span className="text-gov-muted">{t('Authorized Quota Dispensed')}</span>
-                      <b className="text-gov-ink">{data?.monitoring?.percentageDispensed || 0}%</b>
-                    </div>
-                    <div className="h-2 rounded-full bg-[#edf1f7] overflow-hidden">
-                      <div
-                        className="h-full bg-gov-blue rounded-full transition-all duration-500"
-                        style={{ width: `${data?.monitoring?.percentageDispensed || 0}%` }}
-                      />
-                    </div>
-                  </div>
-
-                  <div className="p-3 rounded-lg bg-blue-50/60 border border-blue-100 text-blue-900 text-xs leading-relaxed">
-                    <strong>{t('Zero Rollover Enforcement:')}</strong> {t('Unconsumed monthly fuel quotas expire automatically at month end. Stations verify farmer QR coupons linked to designated stations before dispensing.')}
-                  </div>
-                </div>
-              </div>
-
-              {/* Direct links to the 3 other Core Modules */}
-              <div className="pt-4 space-y-2 border-t border-gov-line mt-4">
-                <button
-                  onClick={() => navigate('/trade/stations')}
-                  className="w-full p-2.5 border border-gov-line rounded-lg bg-gray-50 hover:bg-gray-100 text-left text-xs font-semibold text-gov-ink transition-colors flex items-center justify-between"
-                >
-                  <div className="flex items-center gap-2">
-                    <Building2 size={14} className="text-gov-blue" />
-                    <span>{t('Station Assignment (One-Time Setup)')}</span>
-                  </div>
-                  <ArrowRight size={13} className="text-gov-muted" />
-                </button>
-                <button
-                  onClick={() => navigate('/trade/representatives')}
-                  className="w-full p-2.5 border border-gov-line rounded-lg bg-gray-50 hover:bg-gray-100 text-left text-xs font-semibold text-gov-ink transition-colors flex items-center justify-between"
-                >
-                  <div className="flex items-center gap-2">
-                    <UserCheck size={14} className="text-gov-blue" />
-                    <span>{t('Station Representatives Directory')}</span>
-                  </div>
-                  <ArrowRight size={13} className="text-gov-muted" />
-                </button>
-                <button
-                  onClick={() => navigate('/reports')}
-                  className="w-full p-2.5 border border-gov-line rounded-lg bg-gray-50 hover:bg-gray-100 text-left text-xs font-semibold text-gov-ink transition-colors flex items-center justify-between"
-                >
-                  <div className="flex items-center gap-2">
-                    <FileText size={14} className="text-gov-blue" />
-                    <span>{t('Monthly Distribution Reports')}</span>
-                  </div>
-                  <ArrowRight size={13} className="text-gov-muted" />
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ROLE 3: FUEL STATION OPERATOR DASHBOARD */}
-      {user?.role === 'STATION_ADMIN' && (
-        <div className="bg-white border border-gov-line rounded-xl overflow-hidden shadow-xs">
-          <div className="p-3.5 sm:p-[16px_18px] border-b border-gov-line flex justify-between items-center">
-            <div>
-              <h3 className="text-sm font-bold text-gov-ink m-0">{t('Recent Fuel Transactions')}</h3>
-              <p className="text-[11px] text-gov-muted hidden sm:block mt-0.5">
-                {t('Live ledger of completed fuel dispensing events')}
-              </p>
-            </div>
-            <button
-              onClick={() => navigate('/transactions')}
-              className="text-xs text-gov-blue hover:underline font-semibold flex items-center gap-1 cursor-pointer"
-            >
-              <span>{t('View all')}</span>
-              <span className="hidden sm:inline">{t('transactions')}</span>
-              <span>→</span>
-            </button>
-          </div>
+        <div className="bg-white border border-gov-line rounded-lg p-4">
+          <h2 className="text-sm font-semibold text-gov-ink mb-3">{t('Consumption by Sub-City')}</h2>
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs min-w-[320px]">
+            <table className="w-full text-xs">
               <thead>
-                <tr className="border-b border-gov-line bg-gray-50/60">
-                  <th className="p-2.5 sm:p-3 text-[10px] font-bold text-gov-muted uppercase tracking-wider">
-                    {t('Farmer')}
-                  </th>
-                  <th className="p-2.5 sm:p-3 text-[10px] font-bold text-gov-muted uppercase tracking-wider">
-                    {t('Fuel')}
-                  </th>
-                  <th className="p-2.5 sm:p-3 text-[10px] font-bold text-gov-muted uppercase tracking-wider">
-                    {t('Volume')}
-                  </th>
-                  <th className="p-2.5 sm:p-3 text-[10px] font-bold text-gov-muted uppercase tracking-wider text-right">
-                    {t('Status')}
-                  </th>
+                <tr className="border-b border-gov-line text-left text-gov-muted">
+                  <th className="py-2">{t('Sub-City')}</th>
+                  <th className="py-2 text-right">{t('Farmers')}</th>
+                  <th className="py-2 text-right">{t('Allocated')}</th>
+                  <th className="py-2 text-right">{t('Dispensed')}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100">
-                {data?.recentTransactions?.map((tx: any) => (
-                  <tr key={tx.id} className="hover:bg-gray-50/60 transition-colors">
-                    <td className="p-2.5 sm:p-3 font-semibold text-gov-ink">
-                      <div>{tx.farmer?.fullName || t('Farmer')}</div>
-                      <div className="text-[10px] font-mono text-gov-muted sm:hidden">
-                        {tx.farmer?.farmerCode}
-                      </div>
-                    </td>
-                    <td className="p-2.5 sm:p-3 text-gov-muted">{tx.fuelType?.name || t('Diesel')}</td>
-                    <td className="p-2.5 sm:p-3 font-bold text-gov-ink whitespace-nowrap">
-                      {tx.quantityLiters} L
-                    </td>
-                    <td className="p-2.5 sm:p-3 text-right">
-                      <StatusBadge status="RECORDED" />
-                    </td>
+              <tbody>
+                {data.consumptionBySubCity.map((sc) => (
+                  <tr key={sc.id} className="border-b border-slate-100 last:border-0">
+                    <td className="py-2 font-medium text-gov-ink">{sc.name}</td>
+                    <td className="py-2 text-right">{sc.farmersCount}</td>
+                    <td className="py-2 text-right">{formatLiters(sc.allocatedLiters)}</td>
+                    <td className="py-2 text-right font-medium">{formatLiters(sc.dispensedLiters)}</td>
                   </tr>
                 ))}
-                {(!data?.recentTransactions || data.recentTransactions.length === 0) && (
-                  <tr>
-                    <td colSpan={4} className="p-6 text-center text-gov-muted text-xs">
-                      {t('No transactions recorded yet today.')}
-                    </td>
-                  </tr>
-                )}
               </tbody>
             </table>
           </div>
         </div>
-      )}
+      </div>
 
-      {/* ROLE 4: SYSTEM ADMINISTRATOR DASHBOARD */}
-      {user?.role === 'SYSTEM_ADMIN' && (
-        <div className="grid grid-cols-1 lg:grid-cols-[1.5fr_1fr] gap-4">
-          <div className="bg-white border border-gov-line rounded-[13px] overflow-hidden shadow-sm p-[16px_18px]">
-            <h3 className="text-sm font-bold text-gov-ink mb-4">{t('Technical System Administration')}</h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <button
-                onClick={() => navigate('/sysadmin/users')}
-                className="p-4 border border-gov-line rounded-xl bg-gray-50 hover:bg-gray-100 text-left transition-colors flex items-center justify-between"
-              >
-                <div>
-                  <div className="font-bold text-gov-ink text-xs">{t('Users & Role Access')}</div>
-                  <div className="text-[11px] text-gov-muted">{t('Create, edit and assign offices/stations')}</div>
-                </div>
-                <ArrowRight size={14} className="text-gov-muted" />
-              </button>
-
-              <button
-                onClick={() => navigate('/sysadmin/settings')}
-                className="p-4 border border-gov-line rounded-xl bg-gray-50 hover:bg-gray-100 text-left transition-colors flex items-center justify-between"
-              >
-                <div>
-                  <div className="font-bold text-gov-ink text-xs">{t('System Settings')}</div>
-                  <div className="text-[11px] text-gov-muted">{t('Fuel parameters and quota caps')}</div>
-                </div>
-                <ArrowRight size={14} className="text-gov-muted" />
-              </button>
-
-              <button
-                onClick={() => navigate('/sysadmin/audit')}
-                className="p-4 border border-gov-line rounded-xl bg-gray-50 hover:bg-gray-100 text-left transition-colors flex items-center justify-between"
-              >
-                <div>
-                  <div className="font-bold text-gov-ink text-xs">{t('Technical Audit Logs')}</div>
-                  <div className="text-[11px] text-gov-muted">{t('Review security and operational events')}</div>
-                </div>
-                <ArrowRight size={14} className="text-gov-muted" />
-              </button>
-
-              <button
-                onClick={() => navigate('/sysadmin/health')}
-                className="p-4 border border-gov-line rounded-xl bg-gray-50 hover:bg-gray-100 text-left transition-colors flex items-center justify-between"
-              >
-                <div>
-                  <div className="font-bold text-gov-ink text-xs">{t('System Health Diagnostics')}</div>
-                  <div className="text-[11px] text-gov-muted">{t('Database status, uptime & metrics')}</div>
-                </div>
-                <ArrowRight size={14} className="text-gov-muted" />
-              </button>
-            </div>
-          </div>
-
-          <div className="bg-white border border-gov-line rounded-[13px] overflow-hidden shadow-sm p-[16px_18px] flex flex-col justify-between">
-            <div>
-              <h3 className="text-sm font-bold text-gov-ink mb-4">{t('Infrastructure Status')}</h3>
-              <div className="space-y-3 text-xs">
-                <div className="flex justify-between items-center py-2 border-b border-gray-100">
-                  <span className="text-gov-muted">{t('Application Layer')}</span>
-                  <StatusBadge status="ACTIVE" label={t('Operational')} />
-                </div>
-                <div className="flex justify-between items-center py-2 border-b border-gray-100">
-                  <span className="text-gov-muted">{t('MySQL / MariaDB')}</span>
-                  <StatusBadge status="ACTIVE" label={t('Connected (3306)')} />
-                </div>
-                <div className="flex justify-between items-center py-2 border-b border-gray-100">
-                  <span className="text-gov-muted">{t('Security Scope')}</span>
-                  <span className="font-semibold text-gov-blue">{t('RBAC Enforced')}</span>
-                </div>
-              </div>
-            </div>
-
-            <div className="p-3 rounded-[9px] bg-gov-iceBlue text-[#405a88] text-[11px] leading-relaxed border border-[#e0e9fa] mt-4">
-              {t('Administrator privileges are strictly technical. Operational approvals, farmer registrations and fuel dispensing are restricted to department officers.')}
-            </div>
+      {/* Kebele Breakdown */}
+      {data.consumptionByKebele.length > 0 && (
+        <div className="bg-white border border-gov-line rounded-lg p-4">
+          <h2 className="text-sm font-semibold text-gov-ink mb-3">{t('Top Kebeles by Consumption')}</h2>
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs">
+              <thead>
+                <tr className="border-b border-gov-line text-left text-gov-muted">
+                  <th className="py-2">{t('Kebele')}</th>
+                  <th className="py-2">{t('Sub-City')}</th>
+                  <th className="py-2 text-right">{t('Farmers')}</th>
+                  <th className="py-2 text-right">{t('Allocated')}</th>
+                  <th className="py-2 text-right">{t('Dispensed')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.consumptionByKebele.map((kb) => (
+                  <tr key={kb.id} className="border-b border-slate-100 last:border-0">
+                    <td className="py-2 font-medium text-gov-ink">{kb.name}</td>
+                    <td className="py-2 text-gov-muted">{kb.subCityName}</td>
+                    <td className="py-2 text-right">{kb.farmersCount}</td>
+                    <td className="py-2 text-right">{formatLiters(kb.allocatedLiters)}</td>
+                    <td className="py-2 text-right font-medium">{formatLiters(kb.dispensedLiters)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </div>
       )}
     </div>
   );
 };
+
+/* ==================== TRADE OFFICE ==================== */
+const TradeDashboardView: React.FC<{
+  data: TradeDashboardData;
+  t: (k: string) => string;
+  navigate: (path: string) => void;
+}> = ({ data, t, navigate }) => {
+  const { kpis } = data;
+  return (
+    <div className="space-y-5">
+      {/* Primary Operational KPIs */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <StatCard
+          title={t('Monthly Allocated')}
+          value={formatLiters(kpis.totalMonthlyAllocatedLiters)}
+          note={t('Global farmer quota')}
+          icon={<Layers size={18} />}
+        />
+        <StatCard
+          title={t('Monthly Authorized')}
+          value={formatLiters(kpis.totalMonthlyAuthorizedLiters)}
+          note={t('Station authorizations')}
+          icon={<Fuel size={18} />}
+        />
+        <StatCard
+          title={t('Successfully Dispensed')}
+          value={formatLiters(kpis.totalDispensedLiters)}
+          note={`${kpis.overallUtilizationPercentage}% ${t('utilization')}`}
+          icon={<Droplets size={18} />}
+        />
+        <StatCard
+          title={t('Remaining Global Allocation')}
+          value={formatLiters(kpis.remainingGlobalAllocation)}
+          note={`${kpis.distinctFarmersServed} ${t('served')} · ${kpis.distinctFarmersNotServed} ${t('not served')}`}
+          icon={<Gauge size={18} />}
+        />
+      </div>
+
+      {/* Trends */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div className="bg-white border border-gov-line rounded-lg p-4">
+          <h2 className="text-sm font-semibold text-gov-ink mb-3">{t('Daily Dispensing Trend (L)')}</h2>
+          {data.dailyTrend.every((d) => d.liters === 0) ? (
+            <EmptyChart message={t('No completed dispensing recorded this month.')} />
+          ) : (
+            <div className="h-60">
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={data.dailyTrend}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                  <XAxis dataKey="label" tick={{ fontSize: 11 }} />
+                  <YAxis tick={{ fontSize: 11 }} />
+                  <Tooltip />
+                  <Area type="monotone" dataKey="liters" stroke="#1d4ed8" fill="#dbeafe" name={t('Litres')} />
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
+          )}
+        </div>
+
+        <div className="bg-white border border-gov-line rounded-lg p-4">
+          <h2 className="text-sm font-semibold text-gov-ink mb-3">{t('Monthly Dispensing Trend (L)')}</h2>
+          {data.monthlyTrend.every((m) => m.liters === 0) ? (
+            <EmptyChart message={t('No completed dispensing recorded this year.')} />
+          ) : (
+            <div className="h-60">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={data.monthlyTrend}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                  <XAxis dataKey="label" tick={{ fontSize: 10 }} />
+                  <YAxis tick={{ fontSize: 11 }} />
+                  <Tooltip />
+                  <Bar dataKey="liters" fill="#0f766e" radius={[4, 4, 0, 0]} name={t('Litres')} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Fuel Type & Station Distribution */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div className="bg-white border border-gov-line rounded-lg p-4">
+          <h2 className="text-sm font-semibold text-gov-ink mb-3">{t('Diesel & Benzene Breakdown')}</h2>
+          <div className="space-y-3">
+            {data.fuelTypeBreakdown.map((ft) => (
+              <div key={ft.id} className="p-3 bg-slate-50 rounded-md border border-slate-200">
+                <div className="flex justify-between text-xs font-medium text-gov-ink">
+                  <span>{ft.name} ({ft.code})</span>
+                  <span>{ft.utilizationPercentage}%</span>
+                </div>
+                <div className="mt-1.5 grid grid-cols-3 gap-2 text-[11px] text-gov-muted">
+                  <span>{t('Allocated')}: {formatLiters(ft.allocatedLiters)}</span>
+                  <span>{t('Authorized')}: {formatLiters(ft.authorizedLiters || 0)}</span>
+                  <span>{t('Dispensed')}: {formatLiters(ft.dispensedLiters)}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="bg-white border border-gov-line rounded-lg p-4">
+          <h2 className="text-sm font-semibold text-gov-ink mb-3">{t('Distribution by Station')}</h2>
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs">
+              <thead>
+                <tr className="border-b border-gov-line text-left text-gov-muted">
+                  <th className="py-2">{t('Station')}</th>
+                  <th className="py-2 text-right">{t('Farmers')}</th>
+                  <th className="py-2 text-right">{t('Txns')}</th>
+                  <th className="py-2 text-right">{t('Dispensed')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.distributionByStation.map((st) => (
+                  <tr key={st.id} className="border-b border-slate-100 last:border-0">
+                    <td className="py-2 font-medium text-gov-ink">
+                      {st.name}
+                      {!st.isActive && (
+                        <span className="ml-1.5 text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-gov-muted">
+                          {t('Inactive')}
+                        </span>
+                      )}
+                    </td>
+                    <td className="py-2 text-right">{st.farmersServed}</td>
+                    <td className="py-2 text-right">{st.transactionsCount}</td>
+                    <td className="py-2 text-right font-medium">{formatLiters(st.dispensedLiters)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      {/* Sub-City & Shortage Reports */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div className="bg-white border border-gov-line rounded-lg p-4">
+          <h2 className="text-sm font-semibold text-gov-ink mb-3">{t('Distribution by Sub-City')}</h2>
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs">
+              <thead>
+                <tr className="border-b border-gov-line text-left text-gov-muted">
+                  <th className="py-2">{t('Sub-City')}</th>
+                  <th className="py-2 text-right">{t('Farmers Served')}</th>
+                  <th className="py-2 text-right">{t('Dispensed')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.distributionBySubCity.map((sc) => (
+                  <tr key={sc.id} className="border-b border-slate-100 last:border-0">
+                    <td className="py-2 font-medium text-gov-ink">{sc.name}</td>
+                    <td className="py-2 text-right">{sc.farmersCount}</td>
+                    <td className="py-2 text-right font-medium">{formatLiters(sc.dispensedLiters)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div className="bg-white border border-gov-line rounded-lg p-4">
+          <div className="flex items-center justify-between mb-3">
+            <h2 className="text-sm font-semibold text-gov-ink">{t('Fuel Shortage Reports')}</h2>
+            <span className="text-[11px] text-gov-muted">
+              {data.shortageSummary.open} {t('open')} · {data.shortageSummary.resolved} {t('resolved')}
+            </span>
+          </div>
+          {data.shortageSummary.recent.length === 0 ? (
+            <p className="text-xs text-gov-muted py-6 text-center">{t('No shortage reports.')}</p>
+          ) : (
+            <div className="space-y-2">
+              {data.shortageSummary.recent.map((s) => (
+                <div key={s.id} className="flex items-center justify-between p-2.5 bg-slate-50 rounded border border-slate-200 text-xs">
+                  <div>
+                    <p className="font-medium text-gov-ink">{s.stationName} · {s.fuelTypeName}</p>
+                    <p className="text-[11px] text-gov-muted">{formatEthiopianDate(s.reportedAt, true)}</p>
+                  </div>
+                  <StatusBadge status={s.status} />
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Secondary Workflow Section */}
+      <div className="bg-white border border-gov-line rounded-lg p-4">
+        <div className="flex items-center justify-between mb-3">
+          <div>
+            <h2 className="text-sm font-semibold text-gov-ink">{t('Request Review (Secondary Workflow)')}</h2>
+            <p className="text-[11px] text-gov-muted">
+              {data.secondaryWorkflow.pendingRequestsCount} {t('pending')} · {data.secondaryWorkflow.approvedRequestsCount} {t('approved')}
+            </p>
+          </div>
+          <button
+            onClick={() => navigate('/trade/requests')}
+            className="inline-flex items-center gap-1 text-xs font-medium text-gov-blue hover:underline"
+          >
+            {t('Open Requests')} <ArrowRight size={14} />
+          </button>
+        </div>
+        {data.secondaryWorkflow.recentRequests.length === 0 ? (
+          <p className="text-xs text-gov-muted py-4 text-center">{t('No recent requests.')}</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs">
+              <thead>
+                <tr className="border-b border-gov-line text-left text-gov-muted">
+                  <th className="py-2">{t('Request #')}</th>
+                  <th className="py-2">{t('Status')}</th>
+                  <th className="py-2 text-right">{t('Requested')}</th>
+                  <th className="py-2 text-right">{t('Approved')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.secondaryWorkflow.recentRequests.map((r) => (
+                  <tr key={r.id} className="border-b border-slate-100 last:border-0">
+                    <td className="py-2 font-mono">{r.requestNumber}</td>
+                    <td className="py-2"><StatusBadge status={r.status} /></td>
+                    <td className="py-2 text-right">{formatLiters(r.totalLitersRequested)}</td>
+                    <td className="py-2 text-right">{formatLiters(r.totalLitersApproved)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+/* ==================== STATION REPRESENTATIVE ==================== */
+const StationDashboardView: React.FC<{
+  data: StationDashboardData;
+  t: (k: string) => string;
+  isHistoricalPeriod: boolean;
+}> = ({ data, t, isHistoricalPeriod }) => {
+  const { kpis } = data;
+  return (
+    <div className="space-y-5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <StatCard
+          title={t("Today's Dispensed")}
+          value={formatLiters(kpis.todayDispensedLiters)}
+          note={`${kpis.farmersServedToday} ${t('farmers served today')}`}
+          icon={<Droplets size={18} />}
+        />
+        <StatCard
+          title={isHistoricalPeriod ? t('Selected Month Dispensed') : t('Month-to-Date Dispensed')}
+          value={formatLiters(kpis.monthToDateDispensedLiters)}
+          note={`${kpis.farmersServedThisMonth} ${t('farmers served this month')}`}
+          icon={<Fuel size={18} />}
+        />
+        <StatCard
+          title={t('Rejected QR Attempts')}
+          value={kpis.rejectedVerificationCount.toLocaleString()}
+          note={t('Station verification log')}
+          icon={<ShieldAlert size={18} />}
+        />
+        <StatCard
+          title={t('Open Shortage Reports')}
+          value={kpis.openShortageCount.toLocaleString()}
+          note={data.station.name}
+          icon={<AlertTriangle size={18} />}
+        />
+      </div>
+
+      {/* Diesel & Benzene Breakdown */}
+      <div className="bg-white border border-gov-line rounded-lg p-4">
+        <h2 className="text-sm font-semibold text-gov-ink mb-3">{t('Diesel & Benzene Breakdown (This Month)')}</h2>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          {data.fuelTypeBreakdown.map((ft) => (
+            <div key={ft.id} className="p-3 bg-slate-50 rounded-md border border-slate-200 flex justify-between items-center">
+              <span className="text-xs font-medium text-gov-ink">{ft.name} ({ft.code})</span>
+              <span className="text-sm font-bold text-gov-ink">{formatLiters(ft.dispensedLiters)}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        {/* Recent Successful Transactions */}
+        <div className="bg-white border border-gov-line rounded-lg p-4">
+          <h2 className="text-sm font-semibold text-gov-ink mb-3">{t('Recent Successful Transactions')}</h2>
+          {data.recentTransactions.length === 0 ? (
+            <p className="text-xs text-gov-muted py-6 text-center">{t('No completed transactions yet.')}</p>
+          ) : (
+            <div className="space-y-2">
+              {data.recentTransactions.map((tx) => (
+                <div key={tx.id} className="flex items-center justify-between p-2.5 bg-slate-50 rounded border border-slate-200 text-xs">
+                  <div>
+                    <p className="font-medium text-gov-ink">{tx.farmerCode} · {tx.fuelTypeName}</p>
+                    <p className="text-[11px] text-gov-muted">{formatEthiopianDate(tx.dispensedAt, true)}</p>
+                  </div>
+                  <span className="font-semibold text-gov-ink">{formatLiters(tx.litersDispensed)}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Rejected QR Attempts & Shortages */}
+        <div className="space-y-4">
+          <div className="bg-white border border-gov-line rounded-lg p-4">
+            <h2 className="text-sm font-semibold text-gov-ink mb-3">{t('Rejected QR Verification Attempts')}</h2>
+            {data.rejectedVerifications.length === 0 ? (
+              <p className="text-xs text-gov-muted py-4 text-center">{t('No rejected QR attempts.')}</p>
+            ) : (
+              <div className="space-y-2">
+                {data.rejectedVerifications.map((v) => (
+                  <div key={v.id} className="flex items-center justify-between p-2.5 bg-red-50/50 rounded border border-red-200 text-xs">
+                    <div>
+                      <p className="font-medium text-red-800">{v.result}</p>
+                      <p className="text-[11px] text-red-700">{v.reason || formatEthiopianDate(v.verifiedAt, true)}</p>
+                    </div>
+                    <span className="text-[11px] text-gov-muted">{formatEthiopianDate(v.verifiedAt, true)}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="bg-white border border-gov-line rounded-lg p-4">
+            <h2 className="text-sm font-semibold text-gov-ink mb-3">{t('Fuel Shortage Reports')}</h2>
+            {data.shortageReports.length === 0 ? (
+              <p className="text-xs text-gov-muted py-4 text-center">{t('No shortage reports.')}</p>
+            ) : (
+              <div className="space-y-2">
+                {data.shortageReports.map((s) => (
+                  <div key={s.id} className="flex items-center justify-between p-2.5 bg-slate-50 rounded border border-slate-200 text-xs">
+                    <div>
+                      <p className="font-medium text-gov-ink">{s.fuelTypeName}</p>
+                      <p className="text-[11px] text-gov-muted">{formatEthiopianDate(s.reportedAt, true)}</p>
+                    </div>
+                    <StatusBadge status={s.status} />
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+/* ==================== SYSTEM ADMIN ==================== */
+const SystemAdminDashboardView: React.FC<{
+  data: SystemAdminDashboardData;
+  t: (k: string) => string;
+}> = ({ data, t }) => {
+  const { kpis, systemHealth } = data;
+  return (
+    <div className="space-y-5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <StatCard
+          title={t('Total Users')}
+          value={kpis.totalUsers.toLocaleString()}
+          note={`${kpis.activeUsers} ${t('active')} · ${kpis.inactiveUsers} ${t('inactive')}`}
+          icon={<Users size={18} />}
+        />
+        <StatCard
+          title={t('Active Fuel Stations')}
+          value={kpis.activeFuelStations.toLocaleString()}
+          note={`${kpis.totalFuelStations} ${t('total stations')}`}
+          icon={<Building2 size={18} />}
+        />
+        <StatCard
+          title={t('System Health')}
+          value={systemHealth.status}
+          note={`${t('DB')}: ${systemHealth.database} · ${systemHealth.memoryUsageMb} MB`}
+          icon={<ShieldCheck size={18} />}
+        />
+        <StatCard
+          title={t('Server Uptime')}
+          value={`${Math.floor(systemHealth.uptimeSeconds / 60)}m`}
+          note={formatEthiopianDate(systemHealth.timestamp, true)}
+          icon={<Gauge size={18} />}
+        />
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        {/* Users by Role */}
+        <div className="bg-white border border-gov-line rounded-lg p-4">
+          <h2 className="text-sm font-semibold text-gov-ink mb-3">{t('User Distribution by Role')}</h2>
+          <div className="space-y-2">
+            {data.usersByRole.map((r) => (
+              <div key={r.role} className="flex items-center justify-between p-2.5 bg-slate-50 rounded border border-slate-200 text-xs">
+                <span className="font-medium text-gov-ink">{r.role}</span>
+                <span className="font-bold text-gov-ink">{r.count}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Recent Successful Logins */}
+        <div className="bg-white border border-gov-line rounded-lg p-4">
+          <h2 className="text-sm font-semibold text-gov-ink mb-3">{t('Recent Successful Logins')}</h2>
+          {data.recentSuccessfulLogins.length === 0 ? (
+            <p className="text-xs text-gov-muted py-4 text-center">{t('No recent login activity.')}</p>
+          ) : (
+            <div className="space-y-2">
+              {data.recentSuccessfulLogins.map((l) => (
+                <div key={l.id} className="flex items-center justify-between p-2 bg-slate-50 rounded border border-slate-200 text-xs">
+                  <div>
+                    <p className="font-medium text-gov-ink">{l.actorName}</p>
+                    <p className="text-[11px] text-gov-muted">{l.actorRole || '—'}</p>
+                  </div>
+                  <span className="text-[11px] text-gov-muted">{formatEthiopianDate(l.createdAt, true)}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Audit / Security Activity */}
+        <div className="bg-white border border-gov-line rounded-lg p-4">
+          <h2 className="text-sm font-semibold text-gov-ink mb-3">{t('Audit & Security Activity')}</h2>
+          {data.auditSecurityActivity.length === 0 ? (
+            <p className="text-xs text-gov-muted py-4 text-center">{t('No recent audit events.')}</p>
+          ) : (
+            <div className="space-y-2">
+              {data.auditSecurityActivity.map((a) => (
+                <div key={a.id} className="flex items-center justify-between p-2 bg-slate-50 rounded border border-slate-200 text-xs">
+                  <div>
+                    <p className="font-medium text-gov-ink">{a.action}</p>
+                    <p className="text-[11px] text-gov-muted">{a.actorName} · {a.entityType}</p>
+                  </div>
+                  <span className="text-[11px] text-gov-muted">{formatEthiopianDate(a.createdAt, true)}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const EmptyChart: React.FC<{ message: string }> = ({ message }) => (
+  <div className="h-60 flex items-center justify-center text-xs text-gov-muted bg-slate-50 rounded border border-dashed border-slate-200">
+    {message}
+  </div>
+);

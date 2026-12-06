@@ -205,7 +205,7 @@ export const ShortagesPage: React.FC = () => {
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-gov-ink mb-1 flex items-center gap-2">
             <AlertTriangle className="text-amber-500" size={24} />
-            <span>{t("Fuel Shortage Incidents Management")}</span>
+            <span>{t('Fuel Shortage Reports')}</span>
           </h1>
           <p className="text-xs text-gov-muted">
             Track, review and coordinate station fuel shortages across Bahir Dar City. Shortages are operational alerts and do not alter approved quotas or station allocations.

@@ -8,6 +8,7 @@ import { StatusBadge } from '../common/StatusBadge';
 import { useLanguage } from '../../context/LanguageContext';
 
 export interface MonthlyRequirementListProps {
+  title: string;
   currentPeriod: { month: number; year: number };
   currentRequest?: FuelRequest;
   currentSummary: {
@@ -39,6 +40,7 @@ const DetailLink = ({ to, label }: { to: string; label: string }) => {
 };
 
 export const MonthlyRequirementList: React.FC<MonthlyRequirementListProps> = ({
+  title,
   currentPeriod,
   currentRequest,
   currentSummary,
@@ -64,7 +66,7 @@ export const MonthlyRequirementList: React.FC<MonthlyRequirementListProps> = ({
             <CalendarDays size={14} />
             {t('Shared monthly record')}
           </p>
-          <h1 className="text-2xl font-bold tracking-tight text-gov-ink">{t('Monthly Fuel Requirements')}</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-gov-ink">{t(title)}</h1>
           <p className="mt-1 text-xs text-gov-muted">
             {t('Agriculture prepares and submits one monthly requirement; Trade reviews that same record.')}
           </p>

@@ -48,19 +48,19 @@ export const MobileMenuDrawer: React.FC<MobileMenuDrawerProps> = ({
       {
         group: 'FARMER MANAGEMENT',
         items: [
-          { label: 'Farmer Registry', path: '/farmers', icon: <Users size={18} /> },
+          { label: 'Farmers', path: '/farmers', icon: <Users size={18} /> },
         ],
       },
       {
         group: 'MONTHLY OPERATIONS',
         items: [
-          { label: 'Monthly Fuel Requirements', path: '/requests', icon: <Send size={18} /> },
-          { label: 'Farmer Cards / QR', path: '/cards', icon: <QrCode size={18} /> },
+          { label: 'Requests', path: '/requests', icon: <Send size={18} /> },
+          { label: 'Cards', path: '/cards', icon: <QrCode size={18} /> },
         ],
       },
       {
         group: 'MONITORING',
-        items: [{ label: 'Reports & Audit', path: '/reports', icon: <FileText size={18} /> }],
+        items: [{ label: 'Reports', path: '/reports', icon: <FileText size={18} /> }],
       },
     ],
     TRADE_OFFICE: [
@@ -71,8 +71,9 @@ export const MobileMenuDrawer: React.FC<MobileMenuDrawerProps> = ({
       {
         group: 'OPERATIONS',
         items: [
-          { label: 'Monthly Fuel Requirements', path: '/trade/requests', icon: <Send size={18} /> },
-          { label: 'Sub-City / Fuel Station Assignment', path: '/trade/stations', icon: <Building2 size={18} /> },
+          { label: 'Review', path: '/trade/requests', icon: <Send size={18} /> },
+          { label: 'Assignments', path: '/trade/stations', icon: <Building2 size={18} /> },
+          { label: 'Fuel Station Representatives', path: '/trade/representatives', icon: <UserCheck size={18} /> },
           { label: 'Reports', path: '/reports', icon: <FileText size={18} /> },
         ],
       },
@@ -82,14 +83,14 @@ export const MobileMenuDrawer: React.FC<MobileMenuDrawerProps> = ({
         group: 'OPERATIONS',
         items: [
           { label: 'Dashboard', path: '/dashboard', icon: <LayoutDashboard size={18} /> },
-          { label: 'QR Verification', path: '/scanner', icon: <ScanLine size={18} /> },
-          { label: 'Fuel Transactions', path: '/transactions', icon: <Receipt size={18} /> },
-          { label: 'Fuel Shortages', path: '/shortages', icon: <AlertTriangle size={18} /> },
+          { label: 'Scan QR', path: '/scanner', icon: <ScanLine size={18} /> },
+          { label: 'Transactions', path: '/transactions', icon: <Receipt size={18} /> },
+          { label: 'Shortages', path: '/shortages', icon: <AlertTriangle size={18} /> },
         ],
       },
       {
         group: 'MONITORING',
-        items: [{ label: 'Station Reports', path: '/reports', icon: <FileText size={18} /> }],
+        items: [{ label: 'Reports', path: '/reports', icon: <FileText size={18} /> }],
       },
     ],
     SYSTEM_ADMIN: [
@@ -97,9 +98,9 @@ export const MobileMenuDrawer: React.FC<MobileMenuDrawerProps> = ({
         group: 'SYSTEM',
         items: [
           { label: 'Dashboard', path: '/dashboard', icon: <LayoutDashboard size={18} /> },
-          { label: 'Users & Roles', path: '/sysadmin/users', icon: <UserCheck size={18} /> },
-          { label: 'System Settings', path: '/sysadmin/settings', icon: <Settings size={18} /> },
-          { label: 'Technical Audit Logs', path: '/sysadmin/audit', icon: <Shield size={18} /> },
+          { label: 'Users', path: '/sysadmin/users', icon: <UserCheck size={18} /> },
+          { label: 'Settings', path: '/sysadmin/settings', icon: <Settings size={18} /> },
+          { label: 'Audit', path: '/sysadmin/audit', icon: <Shield size={18} /> },
           { label: 'System Health', path: '/sysadmin/health', icon: <Activity size={18} /> },
         ],
       },
@@ -110,7 +111,7 @@ export const MobileMenuDrawer: React.FC<MobileMenuDrawerProps> = ({
     ...(roleNavConfig[user.role] || []),
     {
       group: 'ACCOUNT',
-      items: [{ label: 'Account Settings', path: '/account', icon: <Settings size={18} /> }],
+      items: [{ label: 'Account', path: '/account', icon: <Settings size={18} /> }],
     },
   ];
   const roleInfo = getRoleTitle(user.role, t);

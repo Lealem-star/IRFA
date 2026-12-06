@@ -1,9 +1,11 @@
+import { randomUUID } from 'node:crypto';
 import { Response } from 'express';
 import prisma from '../config/db.js';
 import { AuthenticatedRequest } from '../types/auth.js';
 import { verifyQrSchema } from '../validators/dispense.validator.js';
 import { VerificationResult, AuthStatus, CardStatus, EligibilityStatus, AssignmentStatus, AllocationStatus, RequestStatus } from '@prisma/client';
 import { currentEthiopian, formatPeriod, gregorianToEthiopian } from '../utils/ethiopianCalendar.js';
+import { signDispenseVerificationToken } from '../config/jwt.js';
 
 export const verifyFarmerForDispensing = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   try {
@@ -137,9 +139,22 @@ export const verifyFarmerForDispensing = async (req: AuthenticatedRequest, res: 
     }
 
     // -------------------------------------------------------------
-    // 4. FARMER CARD STATUS (if resolved via card)
+    // 4. REQUIRE A PRESENTED, ACTIVE, UNEXPIRED FARMER CARD
     // -------------------------------------------------------------
-    if (card && card.status !== CardStatus.ACTIVE) {
+    if (
+      !card ||
+      (card.qrToken !== qrTokenOrCode && card.cardSerialNumber !== qrTokenOrCode)
+    ) {
+      await logRejection(
+        farmer.id,
+        'Present the farmer fuel card QR code or card serial number before dispensing.',
+        'CARD_PRESENTATION_REQUIRED',
+        403
+      );
+      return;
+    }
+
+    if (card.status !== CardStatus.ACTIVE) {
       await logRejection(
         farmer.id,
         `Farmer Card is not active (Status: ${card.status}). Reason: ${card.deactivationReason || 'Flagged/Inactive'}`,
@@ -149,10 +164,20 @@ export const verifyFarmerForDispensing = async (req: AuthenticatedRequest, res: 
       return;
     }
 
+    const now = new Date();
+    if (card.expiresAt && card.expiresAt <= now) {
+      await logRejection(
+        farmer.id,
+        'Farmer Card has expired. Present a current active card.',
+        'CARD_EXPIRED',
+        403
+      );
+      return;
+    }
+
     // -------------------------------------------------------------
     // 5. MONTHLY FUEL AUTHORIZATION & VALIDITY PERIOD
     // -------------------------------------------------------------
-    const now = new Date();
     const activeAuthorizations = await prisma.fuelAuthorization.findMany({
       where: {
         farmerId: farmer.id,
@@ -389,10 +414,23 @@ export const verifyFarmerForDispensing = async (req: AuthenticatedRequest, res: 
       return;
     }
 
+    const selectedAuthorization = usableAuthorizations.find(
+      ({ authorization: authItem }) => authItem.id === authorization.id
+    )?.authorization;
+    if (!selectedAuthorization) {
+      await logRejection(
+        farmer.id,
+        'No active authorization is available for dispensing.',
+        'NO_ACTIVE_AUTHORIZATION',
+        400
+      );
+      return;
+    }
+
     // -------------------------------------------------------------
     // 9. VERIFICATION SUCCESS — LOG ATTEMPT WITHOUT DECREMENTING QUOTA
     // -------------------------------------------------------------
-    await prisma.verificationLog.create({
+    const verificationLog = await prisma.verificationLog.create({
       data: {
         fuelStationId: station.id,
         operatorId: req.user!.userId,
@@ -402,6 +440,48 @@ export const verifyFarmerForDispensing = async (req: AuthenticatedRequest, res: 
         ipAddress: req.ip,
       },
     });
+
+    const createAuthorizationChallenge = (
+      authItem: NonNullable<typeof selectedAuthorization>,
+      monthlyAlloc: (typeof usableAuthorizations)[number]['monthlyAlloc']
+    ) => ({
+      id: authItem.id,
+      authCode: authItem.authCode,
+      fuelType: authItem.fuelType.name,
+      fuelTypeCode: authItem.fuelType.code,
+      pricePerLiter: authItem.fuelType.currentPricePerLiter,
+      authorizedLiters: authItem.authorizedLiters,
+      consumedLiters: authItem.consumedLiters,
+      remainingLiters: authItem.remainingLiters,
+      monthlyRemainingLiters: monthlyAlloc.remainingLiters,
+      validFrom: authItem.validFrom,
+      validTo: authItem.validTo,
+      stationName: station.name,
+      stationCode: station.code,
+      verificationToken: signDispenseVerificationToken({
+        purpose: 'fuel-dispense',
+        jti: randomUUID(),
+        verificationLogId: verificationLog.id,
+        cardId: card.id,
+        farmerId: farmer.id,
+        authorizationId: authItem.id,
+        fuelTypeId: authItem.fuelTypeId,
+        stationId: station.id,
+        operatorId: req.user!.userId,
+        validFrom: authItem.validFrom.toISOString(),
+        validTo: authItem.validTo.toISOString(),
+      }),
+    });
+
+    const availableAuthorizationChallenges = usableAuthorizations.map(
+      ({ authorization: authItem, monthlyAlloc }) => createAuthorizationChallenge(authItem, monthlyAlloc)
+    );
+    const selectedAuthorizationChallenge = availableAuthorizationChallenges.find(
+      (authItem) => authItem.id === authorization.id
+    );
+    if (!selectedAuthorizationChallenge) {
+      throw new Error('Verified authorization challenge could not be created.');
+    }
 
     res.json({
       success: true,
@@ -423,33 +503,9 @@ export const verifyFarmerForDispensing = async (req: AuthenticatedRequest, res: 
           pumpHorsepower: farmer.irrigationProfile?.pumpHorsepower,
         },
         authorization: {
-          id: authorization.id,
-          authCode: authorization.authCode,
-          fuelType: authorization.fuelType.name,
-          fuelTypeCode: authorization.fuelType.code,
-          pricePerLiter: authorization.fuelType.currentPricePerLiter,
-          authorizedLiters: authorization.authorizedLiters,
-          consumedLiters: authorization.consumedLiters,
-          remainingLiters: authorization.remainingLiters,
-          validFrom: authorization.validFrom,
-          validTo: authorization.validTo,
-          stationName: station.name,
-          stationCode: station.code,
+          ...selectedAuthorizationChallenge,
         },
-        availableAuthorizations: usableAuthorizations.map(({ authorization: authItem }) => ({
-          id: authItem.id,
-          authCode: authItem.authCode,
-          fuelType: authItem.fuelType.name,
-          fuelTypeCode: authItem.fuelType.code,
-          pricePerLiter: authItem.fuelType.currentPricePerLiter,
-          authorizedLiters: authItem.authorizedLiters,
-          consumedLiters: authItem.consumedLiters,
-          remainingLiters: authItem.remainingLiters,
-          validFrom: authItem.validFrom,
-          validTo: authItem.validTo,
-          stationName: station.name,
-          stationCode: station.code,
-        })),
+        availableAuthorizations: availableAuthorizationChallenges,
         allocation: {
           id: activeAllocation.id,
           subCityName: activeAllocation.subCity.name,

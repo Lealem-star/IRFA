@@ -63,7 +63,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ onOpenMore }) => {
                 >
                   <LayoutDashboard size={20} />
                 </div>
-                <span className="text-[10px] mt-0.5 tracking-tight">{t('Overview')}</span>
+                <span className="text-[10px] mt-0.5 tracking-tight">{t('Dashboard')}</span>
               </>
             )}
           </NavLink>
@@ -117,7 +117,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ onOpenMore }) => {
                 >
                   <Receipt size={20} />
                 </div>
-                <span className="text-[10px] mt-0.5 tracking-tight">{t('History')}</span>
+                <span className="text-[10px] mt-0.5 tracking-tight">{t('Transactions')}</span>
               </>
             )}
           </NavLink>
@@ -158,7 +158,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ onOpenMore }) => {
             }
           >
             <LayoutDashboard size={19} />
-            <span className="text-[9.5px] mt-0.5">{t('Home')}</span>
+            <span className="text-[9.5px] mt-0.5">{t('Dashboard')}</span>
           </NavLink>
 
           <NavLink
@@ -227,7 +227,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ onOpenMore }) => {
             }
           >
             <LayoutDashboard size={19} />
-            <span className="text-[9.5px] mt-0.5">{t('Home')}</span>
+            <span className="text-[9.5px] mt-0.5">{t('Dashboard')}</span>
           </NavLink>
 
           <NavLink
@@ -295,7 +295,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ onOpenMore }) => {
           }
         >
           <LayoutDashboard size={19} />
-          <span className="text-[9.5px] mt-0.5">{t('Home')}</span>
+          <span className="text-[9.5px] mt-0.5">{t('Dashboard')}</span>
         </NavLink>
 
         <NavLink
@@ -331,7 +331,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ onOpenMore }) => {
           }
         >
           <Activity size={19} />
-          <span className="text-[9.5px] mt-0.5">{t('Health')}</span>
+          <span className="text-[9.5px] mt-0.5">{t('System Health')}</span>
         </NavLink>
 
         <button

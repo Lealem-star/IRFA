@@ -382,6 +382,14 @@ export const createRepresentative = async (req: AuthenticatedRequest, res: Respo
       representative: result,
     });
   } catch (error: any) {
+    if (error?.code === 'P2002') {
+      res.status(409).json({
+        success: false,
+        code: 'REPRESENTATIVE_ACCOUNT_EXISTS',
+        message: 'A representative account with this username or email already exists.',
+      });
+      return;
+    }
     if (error.message === 'ACTIVE_CONFLICT' && error.conflict) {
       res.status(409).json({
         success: false,
@@ -1033,54 +1041,66 @@ export const updateRepresentative = async (req: AuthenticatedRequest, res: Respo
       if (data.email !== undefined) updatePayload.email = data.email ? data.email.trim() : null;
       if (data.isActive !== undefined) updatePayload.isActive = data.isActive;
 
-      // If activating and station has another active rep, check conflict
-      if (data.isActive === true && !rep.isActive && rep.fuelStationId) {
-        const activeAtStation = await prisma.user.findFirst({
-          where: {
-            fuelStationId: rep.fuelStationId,
-            role: UserRole.STATION_ADMIN,
-            isActive: true,
-            id: { not: rep.id },
-          },
-        });
+      await prisma.$transaction(
+        async (tx) => {
+          if (rep.fuelStationId) {
+            await tx.$queryRaw`SELECT id FROM fuel_stations WHERE id = ${rep.fuelStationId} FOR UPDATE`;
+          }
 
-        if (activeAtStation && !data.forceReplace) {
-          res.status(409).json({
-            success: false,
-            conflict: true,
-            message: `Station ${rep.fuelStation?.code || ''} already has an active representative: ${activeAtStation.fullName} (@${activeAtStation.username}).`,
-            currentRepresentative: {
-              id: activeAtStation.id,
-              fullName: activeAtStation.fullName,
-              username: activeAtStation.username,
-            },
+          if (data.isActive === true && !rep.isActive && rep.fuelStationId) {
+            const activeAtStation = await tx.user.findFirst({
+              where: {
+                fuelStationId: rep.fuelStationId,
+                role: UserRole.STATION_ADMIN,
+                isActive: true,
+                id: { not: rep.id },
+              },
+            });
+
+            if (activeAtStation && !data.forceReplace) {
+              const error: any = new Error('ACTIVE_CONFLICT');
+              error.conflict = true;
+              error.currentRepresentative = {
+                id: activeAtStation.id,
+                fullName: activeAtStation.fullName,
+                username: activeAtStation.username,
+              };
+              throw error;
+            }
+
+            if (activeAtStation && data.forceReplace) {
+              await tx.user.update({
+                where: { id: activeAtStation.id },
+                data: { isActive: false },
+              });
+              await logAudit({
+                userId: req.user!.userId,
+                action: 'DEACTIVATE_REPRESENTATIVE',
+                entityType: 'User',
+                entityId: activeAtStation.id,
+                details: {
+                  reason: `Replaced by representative ${rep.username}`,
+                  stationId: rep.fuelStationId,
+                },
+                ipAddress: req.ip,
+                tx,
+              });
+            }
+          }
+
+          await tx.user.update({ where: { id: rep.id }, data: updatePayload });
+          await logAudit({
+            userId: req.user!.userId,
+            action: 'UPDATE_REPRESENTATIVE',
+            entityType: 'User',
+            entityId: rep.id,
+            details: { changes: updatePayload },
+            ipAddress: req.ip,
+            tx,
           });
-          return;
-        }
-
-        if (activeAtStation && data.forceReplace) {
-          await prisma.user.update({
-            where: { id: activeAtStation.id },
-            data: { isActive: false },
-          });
-        }
-      }
-
-      await prisma.user.update({
-        where: { id: rep.id },
-        data: updatePayload,
-      });
-
-      await logAudit({
-        userId: req.user!.userId,
-        action: 'UPDATE_REPRESENTATIVE',
-        entityType: 'User',
-        entityId: rep.id,
-        details: {
-          changes: updatePayload,
         },
-        ipAddress: req.ip,
-      });
+        TX_OPTIONS
+      );
     }
 
     res.json({

@@ -182,7 +182,7 @@ export const ReportsPage: React.FC = () => {
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-gov-ink mb-1 flex items-center gap-2">
             <FileText size={24} className="text-gov-blue" />
-            <span>{t('Departmental Reports & Distribution Monitoring')}</span>
+            <span>{t(user?.role === 'STATION_ADMIN' ? 'Station Reports' : 'Reports')}</span>
           </h1>
           <p className="text-xs text-gov-muted">
             {t('Audited statistics for Bahir Dar City Administration Agriculture & Trade fuel authorization program')}
@@ -211,7 +211,7 @@ export const ReportsPage: React.FC = () => {
                 : 'border-transparent text-gov-muted hover:text-gov-ink'
             }`}
           >
-            {t('Overview & Quotas')}
+            {t('Overview and Quotas')}
           </button>
         )}
 
@@ -226,7 +226,7 @@ export const ReportsPage: React.FC = () => {
           }`}
         >
           <Fuel size={14} />
-          <span>{t('Monthly Distribution Report (ወርሃዊ የነዳጅ ስርጭት)')}</span>
+          <span>{t('Monthly Distribution Report')}</span>
         </button>
         )}
 
@@ -240,7 +240,7 @@ export const ReportsPage: React.FC = () => {
                 : 'border-transparent text-gov-muted hover:text-gov-ink'
             }`}
           >
-            {t('Agriculture & Farmer Registry')}
+            {t('Agriculture and Farmer Registry')}
           </button>
         )}
 
@@ -254,7 +254,7 @@ export const ReportsPage: React.FC = () => {
                 : 'border-transparent text-gov-muted hover:text-gov-ink'
             }`}
           >
-            {t('Trade Quotas & Stations')}
+            {t('Trade Quotas and Stations')}
           </button>
         )}
 
@@ -268,7 +268,7 @@ export const ReportsPage: React.FC = () => {
                 : 'border-transparent text-gov-muted hover:text-gov-ink'
             }`}
           >
-            {t('Station Dispensing & Logs')}
+            {t('Station Dispensing and Logs')}
           </button>
         )}
       </div>

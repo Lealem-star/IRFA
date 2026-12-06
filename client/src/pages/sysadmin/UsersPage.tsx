@@ -69,7 +69,7 @@ export const UsersPage: React.FC = () => {
   const handleCreateUser = async (e: React.FormEvent) => {
     e.preventDefault();
     if (createData.role === 'STATION_ADMIN' && !createData.fuelStationId) {
-      setModalError(t('Please select a Fuel Station for this Station Administrator.'));
+      setModalError(t('Please select a Fuel Station for this Fuel Station Representative.'));
       return;
     }
     setFormLoading(true);
@@ -116,7 +116,7 @@ export const UsersPage: React.FC = () => {
     e.preventDefault();
     if (!selectedUser) return;
     if (editData.role === 'STATION_ADMIN' && !editData.fuelStationId) {
-      setModalError(t('Please assign a Fuel Station for Fuel Station Administrator.'));
+      setModalError(t('Please assign a Fuel Station for Fuel Station Representative.'));
       return;
     }
     setFormLoading(true);
@@ -193,7 +193,7 @@ export const UsersPage: React.FC = () => {
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-gov-ink mb-1">
-            {t('Users & Roles Management')}
+            {t('User and Role Administration')}
           </h1>
           <p className="text-xs text-gov-muted">
             {t('Configure system accounts, assign role permissions and scope users to offices or fuel stations')}
@@ -408,7 +408,7 @@ export const UsersPage: React.FC = () => {
                 >
                   <option value="AGRICULTURE_OFFICE">{t('Agriculture Office')}</option>
                   <option value="TRADE_OFFICE">{t('Trade Office')}</option>
-                  <option value="STATION_ADMIN">{t('Fuel Station Administrator')}</option>
+                  <option value="STATION_ADMIN">{t('Fuel Station Representative')}</option>
                   <option value="SYSTEM_ADMIN">{t('System Administrator')}</option>
                 </select>
               </div>
@@ -506,7 +506,7 @@ export const UsersPage: React.FC = () => {
                 >
                   <option value="AGRICULTURE_OFFICE">{t('Agriculture Office')}</option>
                   <option value="TRADE_OFFICE">{t('Trade Office')}</option>
-                  <option value="STATION_ADMIN">{t('Fuel Station Administrator')}</option>
+                  <option value="STATION_ADMIN">{t('Fuel Station Representative')}</option>
                   <option value="SYSTEM_ADMIN">{t('System Administrator')}</option>
                 </select>
               </div>

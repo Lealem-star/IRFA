@@ -52,25 +52,35 @@ export const Topbar: React.FC<TopbarProps> = ({ onOpenMobileMenu }) => {
       : user.role === 'TRADE_OFFICE'
       ? '/trade/requests'
       : null;
+  const requirementsLabel =
+    user.role === 'AGRICULTURE_OFFICE'
+      ? t('Monthly Fuel Requests')
+      : user.role === 'TRADE_OFFICE'
+      ? t('Monthly Request Review')
+      : t('Monthly Fuel Requirements');
 
   // Breadcrumb generation based on route
   const getBreadcrumb = (path: string) => {
     if (path === '/account') return `${t('Account')} / ${t('Account Settings')}`;
-    if (path.includes('/monthly-requirements/')) return `${t('Monthly Fuel Requirements')} / ${t('Requirement Details')}`;
+    if (path.includes('/monthly-requirements/')) return `${requirementsLabel} / ${t('Requirement Details')}`;
     if (path.includes('/farmers')) return `${t('Farmer Management')} / ${t('Farmer Registry')}`;
+    if (path.includes('/trade/allocations')) return `${t('Trade Office')} / ${t('Station–Sub-City Allocations')}`;
     if (path.includes('/allocations')) return `${t('Farmer Management')} / ${t('Monthly Allocation')}`;
-    if (path.includes('/trade/requests')) return `${t('Monthly Fuel Requirements')} / ${t('Trade Review')}`;
-    if (path.includes('/requests')) return `${t('Fuel Requests')} / ${t('Submitted to Trade')}`;
-    if (path.includes('/cards')) return `${t('Fuel Requests')} / ${t('Farmer Cards & QR')}`;
+    if (path.includes('/trade/requests')) return `${t('Monthly Request Review')} / ${t('Trade Review')}`;
+    if (path.includes('/requests')) return `${t('Monthly Fuel Requests')} / ${t('Submitted to Trade')}`;
+    if (path.includes('/cards')) return `${t('Monthly Fuel Requests')} / ${t('Farmer Cards and QR')}`;
     if (path.includes('/trade/authorizations')) return `${t('Trade Authorization')} / ${t('Active Authorizations')}`;
-    if (path.includes('/trade/stations')) return `${t('Trade Authorization')} / ${t('Station Assignment')}`;
-    if (path.includes('/scanner')) return `${t('Operations')} / ${t('QR Legality Scanner')}`;
-    if (path.includes('/transactions')) return `${t('Operations')} / ${t('Fuel Transactions')}`;
-    if (path.includes('/sysadmin/users')) return `${t('System Administration')} / ${t('Users & Roles')}`;
-    if (path.includes('/sysadmin/settings')) return `${t('System Administration')} / ${t('System Settings')}`;
-    if (path.includes('/sysadmin/audit')) return `${t('System Administration')} / ${t('Technical Audit Logs')}`;
-    if (path.includes('/sysadmin/health')) return `${t('System Administration')} / ${t('System Health')}`;
-    if (path.includes('/reports')) return `${t('Monitoring & Reports')} / ${t('Department Analytics')}`;
+    if (path.includes('/trade/stations')) return `${t('Trade Office')} / ${t('Sub-City Station Assignments')}`;
+    if (path.includes('/scanner')) return `${t('Operations')} / ${t('Card and QR Verification')}`;
+    if (path.includes('/transactions')) return `${t('Operations')} / ${t('Fuel Dispensing Transactions')}`;
+    if (path.includes('/shortages')) return `${t('Operations')} / ${t('Fuel Shortage Reports')}`;
+    if (path.includes('/sysadmin/users')) return `${t('System Administration')} / ${t('User and Role Administration')}`;
+    if (path.includes('/sysadmin/settings')) return `${t('System Administration')} / ${t('System Configuration')}`;
+    if (path.includes('/sysadmin/audit')) return `${t('System Administration')} / ${t('Audit Records')}`;
+    if (path.includes('/sysadmin/health')) return `${t('System Administration')} / ${t('System Health and Diagnostics')}`;
+    if (path.includes('/reports')) {
+      return `${t('Monitoring & Reports')} / ${t(user.role === 'STATION_ADMIN' ? 'Station Reports' : 'Reports')}`;
+    }
     return `${t('Dashboard')} / ${roleInfo.badge}`;
   };
 
@@ -133,7 +143,7 @@ export const Topbar: React.FC<TopbarProps> = ({ onOpenMobileMenu }) => {
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block text-sm font-semibold text-slate-800">
-                        {t('Monthly Fuel Requirements')}
+                        {requirementsLabel}
                       </span>
                       <span className="mt-1 block text-xs leading-relaxed text-slate-500">
                         {t('Check the latest submission and review status.')}

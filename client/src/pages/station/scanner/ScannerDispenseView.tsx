@@ -10,6 +10,7 @@ import {
   Loader2,
 } from 'lucide-react';
 import { useLanguage } from '../../../context/LanguageContext';
+import { validateDispenseQuantity } from '../../../utils/dispenseQuantity';
 
 interface ScannerDispenseViewProps {
   data: VerificationResultData;
@@ -29,24 +30,48 @@ export const ScannerDispenseView: React.FC<ScannerDispenseViewProps> = ({
   const { t } = useLanguage();
   const { farmer, authorization } = data;
   const remainingLiters = Number(authorization.remainingLiters);
+  const monthlyRemainingLiters = Number(authorization.monthlyRemainingLiters);
+  const maxAvailableLiters = Math.min(remainingLiters, monthlyRemainingLiters);
   const unitPrice = Number(authorization.pricePerLiter);
 
   // Initial preset: 50L or max remaining
   const [liters, setLiters] = useState<number>(() => {
-    return remainingLiters >= 50 ? 50 : remainingLiters > 0 ? remainingLiters : 0;
+    return maxAvailableLiters >= 50 ? 50 : maxAvailableLiters > 0 ? maxAvailableLiters : 0;
   });
   const [notes, setNotes] = useState('');
 
   const totalAmount = (liters * unitPrice).toFixed(2);
-  const isValid = liters > 0 && liters <= remainingLiters && !isNaN(liters);
+  const quantityError = validateDispenseQuantity(
+    liters,
+    remainingLiters,
+    monthlyRemainingLiters
+  );
+  const isValid = quantityError === null;
+
+  const quantityErrorMessage = (() => {
+    switch (quantityError) {
+      case 'POSITIVE_QUANTITY_REQUIRED':
+        return t('Quantity must be greater than 0 liters.');
+      case 'MAX_TWO_DECIMAL_PLACES':
+        return t('Quantity must have no more than two decimal places.');
+      case 'AUTHORIZATION_BALANCE_EXCEEDED':
+        return `${t("Exceeds farmer's remaining authorization balance")} (${remainingLiters} L)`;
+      case 'MONTHLY_ALLOCATION_EXCEEDED':
+        return `${t('Exceeds remaining monthly allocation')} (${monthlyRemainingLiters} L)`;
+      case 'INVALID_AVAILABLE_BALANCE':
+        return t('Available fuel balance is invalid. Please verify the authorization again.');
+      default:
+        return null;
+    }
+  })();
 
   const handleQuickSelect = (qty: number) => {
-    const safeQty = Math.min(qty, remainingLiters);
+    const safeQty = Math.min(qty, maxAvailableLiters);
     setLiters(safeQty);
   };
 
   const handleStep = (delta: number) => {
-    const next = Math.max(1, Math.min(remainingLiters, liters + delta));
+    const next = Math.max(0.01, Math.min(maxAvailableLiters, liters + delta));
     setLiters(next);
   };
 
@@ -97,7 +122,7 @@ export const ScannerDispenseView: React.FC<ScannerDispenseViewProps> = ({
           </label>
           <div className="grid grid-cols-5 gap-1.5 sm:gap-2">
             {[10, 20, 30, 50].map((qty) => {
-              const disabled = qty > remainingLiters;
+              const disabled = qty > maxAvailableLiters;
               const isSelected = liters === qty;
               return (
                 <button
@@ -121,14 +146,15 @@ export const ScannerDispenseView: React.FC<ScannerDispenseViewProps> = ({
             {/* Max / Full Quota Chip */}
             <button
               type="button"
-              onClick={() => handleQuickSelect(remainingLiters)}
+              onClick={() => handleQuickSelect(maxAvailableLiters)}
+              disabled={maxAvailableLiters < 0.01}
               className={`py-2 px-1 rounded-xl text-xs sm:text-sm font-extrabold transition-all border cursor-pointer ${
-                liters === remainingLiters
+                liters === maxAvailableLiters
                   ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm'
                   : 'bg-emerald-50 text-emerald-800 hover:bg-emerald-100 border-emerald-200'
               }`}
             >
-              {t('Max')} ({remainingLiters}L)
+              {t('Max')} ({maxAvailableLiters}L)
             </button>
           </div>
         </div>
@@ -142,7 +168,7 @@ export const ScannerDispenseView: React.FC<ScannerDispenseViewProps> = ({
             <button
               type="button"
               onClick={() => handleStep(-5)}
-              disabled={liters <= 1 || isSubmitting}
+              disabled={liters <= 0.01 || isSubmitting}
               className="w-12 h-12 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 flex items-center justify-center font-bold disabled:opacity-30 cursor-pointer shrink-0"
             >
               <Minus size={20} />
@@ -152,9 +178,9 @@ export const ScannerDispenseView: React.FC<ScannerDispenseViewProps> = ({
               <input
                 type="number"
                 inputMode="decimal"
-                min="1"
-                max={remainingLiters}
-                step="any"
+                min="0.01"
+                max={maxAvailableLiters}
+                step="0.01"
                 required
                 value={liters || ''}
                 onChange={(e) => setLiters(parseFloat(e.target.value) || 0)}
@@ -168,15 +194,15 @@ export const ScannerDispenseView: React.FC<ScannerDispenseViewProps> = ({
             <button
               type="button"
               onClick={() => handleStep(5)}
-              disabled={liters >= remainingLiters || isSubmitting}
+              disabled={liters >= maxAvailableLiters || isSubmitting}
               className="w-12 h-12 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 flex items-center justify-center font-bold disabled:opacity-30 cursor-pointer shrink-0"
             >
               <Plus size={20} />
             </button>
           </div>
-          {liters > remainingLiters && (
+          {quantityErrorMessage && (
             <p className="text-[11px] text-red-600 font-semibold mt-1">
-              {t("Exceeds farmer's remaining authorization balance")} ({remainingLiters} L)
+              {quantityErrorMessage}
             </p>
           )}
         </div>

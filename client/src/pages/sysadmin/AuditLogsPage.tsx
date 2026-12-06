@@ -37,7 +37,7 @@ export const AuditLogsPage: React.FC = () => {
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-gov-ink mb-1">
-            {t('Technical Audit Logs')}
+            {t('Audit Records')}
           </h1>
           <p className="text-xs text-gov-muted">
             {t('Immutable system logs tracking operational authorizations, QR scans, and security events')}

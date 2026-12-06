@@ -7,7 +7,18 @@ import { createFarmerSchema, updateFarmerSchema, normalizeEthiopianPhone } from 
 import { logAudit } from '../middleware/audit.js';
 import { EligibilityStatus, CardStatus, WaterSource } from '@prisma/client';
 import { currentEthiopian } from '../utils/ethiopianCalendar.js';
+import { kebeleBelongsToSubCity } from '../utils/workflowGuards.js';
 import crypto from 'crypto';
+
+class FarmerLocationValidationError extends Error {
+  constructor(
+    readonly code: 'INVALID_KEBELE' | 'SUB_CITY_MISMATCH',
+    message: string
+  ) {
+    super(message);
+    this.name = 'FarmerLocationValidationError';
+  }
+}
 
 // Helper to generate next Farmer ID e.g. FR-00130, ensuring no collision
 const generateFarmerCode = async (): Promise<string> => {
@@ -175,7 +186,7 @@ export const createFarmer = async (req: AuthenticatedRequest, res: Response): Pr
       return;
     }
 
-    if (kebele.subCityId && data.subCityId && kebele.subCityId !== data.subCityId) {
+    if (!kebeleBelongsToSubCity(kebele.subCityId, data.subCityId)) {
       res.status(400).json({
         success: false,
         code: 'SUB_CITY_MISMATCH',
@@ -472,14 +483,20 @@ export const updateFarmer = async (req: AuthenticatedRequest, res: Response): Pr
         });
       }
 
-      // If kebeleId is provided, check if it belongs to subCity
+      // Validate changed location fields against the Kebele's assigned Sub-City.
       const effectiveKebeleId = data.kebeleId || existing.kebeleId;
       const effectiveSubCityId = data.subCityId || existing.subCityId;
 
-      if (data.kebeleId) {
-        const kb = await tx.kebele.findUnique({ where: { id: data.kebeleId } });
-        if (kb?.subCityId && effectiveSubCityId && kb.subCityId !== effectiveSubCityId) {
-          throw new Error('Selected Kebele does not belong to the selected Sub-City');
+      if (data.kebeleId || data.subCityId) {
+        const kb = await tx.kebele.findUnique({ where: { id: effectiveKebeleId } });
+        if (!kb) {
+          throw new FarmerLocationValidationError('INVALID_KEBELE', 'Selected Kebele was not found.');
+        }
+        if (!kebeleBelongsToSubCity(kb.subCityId, effectiveSubCityId)) {
+          throw new FarmerLocationValidationError(
+            'SUB_CITY_MISMATCH',
+            'Selected Kebele does not belong to the selected Sub-City.'
+          );
         }
       }
 
@@ -602,6 +619,16 @@ export const updateFarmer = async (req: AuthenticatedRequest, res: Response): Pr
     });
   } catch (error: any) {
     console.error('Farmer update error:', error);
+
+    if (error instanceof FarmerLocationValidationError) {
+      res.status(400).json({
+        success: false,
+        code: error.code,
+        field: 'kebeleId',
+        message: error.message,
+      });
+      return;
+    }
 
     // 1. Zod Validation Errors
     if (error.errors && Array.isArray(error.errors)) {

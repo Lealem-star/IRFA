@@ -52,8 +52,8 @@ export const getRoleTitle = (
       };
     case 'STATION_ADMIN':
       return {
-        title: t('Fuel Station Dispatcher'),
-        badge: t('Station Admin'),
+        title: t('Fuel Station Representative'),
+        badge: t('Fuel Station Representative'),
         color: 'amber',
         bg: 'bg-amber-50 text-amber-700 border-amber-200',
         text: 'text-amber-700',

@@ -68,7 +68,7 @@ export const TransactionsPage: React.FC = () => {
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-gov-ink mb-1">
-            {t('Fuel Transactions')}
+            {t('Fuel Dispensing Transactions')}
           </h1>
           <p className="text-xs text-gov-muted">
             {t('Audited history of verified fuel dispensing records across authorized stations')}

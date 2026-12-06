@@ -33,7 +33,7 @@ export const SystemHealthPage: React.FC = () => {
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-gov-ink mb-1 break-words">
-            {t('System Health & Infrastructure Diagnostics')}
+            {t('System Health and Diagnostics')}
           </h1>
           <p className="text-xs text-gov-muted break-words">
             {t('Live technical verification of database connectivity, container uptime and entity counts')}

@@ -8,6 +8,11 @@ import {
 } from '../validators/stationAllocation.validator.js';
 import { logAudit } from '../middleware/audit.js';
 import { AssignmentStatus, UserRole } from '@prisma/client';
+import {
+  addSubCityStationAssignment,
+  removeSubCityStationAssignment,
+  StationAssignmentError,
+} from '../services/stationAssignment.service.js';
 
 const TX_OPTIONS = {
   maxWait: 10000,
@@ -170,131 +175,37 @@ export const listStationAllocations = async (req: AuthenticatedRequest, res: Res
 export const createAllocation = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   try {
     const data = createStationAllocationSchema.parse(req.body);
-
-    const station = await prisma.fuelStation.findUnique({
-      where: { id: data.fuelStationId },
-    });
-
-    if (!station) {
-      res.status(404).json({ success: false, message: 'Fuel station not found' });
-      return;
-    }
-
-    if (!station.isActive) {
-      res.status(400).json({
-        success: false,
-        code: 'STATION_INACTIVE',
-        message: `Cannot allocate inactive fuel station '${station.name}'. Activate the station first.`,
-      });
-      return;
-    }
-
-    const subCity = await prisma.subCity.findUnique({
-      where: { id: data.subCityId },
-    });
-
-    if (!subCity) {
-      res.status(404).json({ success: false, message: 'Sub-City not found' });
-      return;
-    }
-
-    // Check existing allocation
-    const existing = await prisma.stationSubCityAssignment.findUnique({
-      where: {
-        subCityId_fuelStationId: {
-          subCityId: data.subCityId,
-          fuelStationId: data.fuelStationId,
-        },
-      },
-    });
-
-    if (existing && existing.status === AssignmentStatus.ACTIVE) {
-      res.status(409).json({
-        success: false,
-        code: 'ALLOCATION_EXISTS',
-        message: `Station '${station.name}' is already actively allocated to Sub-City '${subCity.name}'.`,
-      });
-      return;
-    }
-
     const result = await prisma.$transaction(
-      async (tx) => {
-        // Lock station row
-        await tx.$queryRaw`SELECT id FROM fuel_stations WHERE id = ${station.id} FOR UPDATE`;
-
-        let assignment;
-        if (existing) {
-          // Reactivate previously revoked assignment
-          assignment = await tx.stationSubCityAssignment.update({
-            where: { id: existing.id },
-            data: {
-              status: AssignmentStatus.ACTIVE,
-              assignedById: req.user!.userId,
-              assignedAt: new Date(),
-              notes: data.notes || existing.notes,
-            },
-            include: { fuelStation: true, subCity: true },
-          });
-
-          await logAudit({
-            userId: req.user!.userId,
-            action: 'REACTIVATE_STATION_ALLOCATION',
-            entityType: 'StationSubCityAssignment',
-            entityId: assignment.id,
-            details: {
-              stationId: station.id,
-              stationCode: station.code,
-              stationName: station.name,
-              subCityId: subCity.id,
-              subCityName: subCity.name,
-              notes: data.notes || null,
-            },
-            ipAddress: req.ip,
-            tx,
-          });
-        } else {
-          // Create new allocation
-          assignment = await tx.stationSubCityAssignment.create({
-            data: {
-              fuelStationId: station.id,
-              subCityId: subCity.id,
-              assignedById: req.user!.userId,
-              status: AssignmentStatus.ACTIVE,
-              notes: data.notes || null,
-            },
-            include: { fuelStation: true, subCity: true },
-          });
-
-          await logAudit({
-            userId: req.user!.userId,
-            action: 'CREATE_STATION_ALLOCATION',
-            entityType: 'StationSubCityAssignment',
-            entityId: assignment.id,
-            details: {
-              stationId: station.id,
-              stationCode: station.code,
-              stationName: station.name,
-              subCityId: subCity.id,
-              subCityName: subCity.name,
-              notes: data.notes || null,
-            },
-            ipAddress: req.ip,
-            tx,
-          });
-        }
-
-        return assignment;
-      },
+      (tx) =>
+        addSubCityStationAssignment(tx, {
+          subCityId: data.subCityId,
+          addFuelStationId: data.fuelStationId,
+          actorId: req.user!.userId,
+          ipAddress: req.ip,
+          notes: data.notes,
+        }),
       TX_OPTIONS
     );
 
+    if (!result.changed) {
+      res.status(409).json({
+        success: false,
+        code: 'ALLOCATION_EXISTS',
+        message: `Station is already actively allocated to Sub-City '${result.subCity.name}'.`,
+      });
+      return;
+    }
+
     res.status(201).json({
       success: true,
-      message: `Station '${station.name}' successfully allocated to Sub-City '${subCity.name}'.`,
-      allocation: result,
+      message: `Station assignment for Sub-City '${result.subCity.name}' was saved.`,
       data: result,
     });
   } catch (error: any) {
+    if (error instanceof StationAssignmentError) {
+      res.status(error.statusCode).json({ success: false, code: error.code, message: error.message });
+      return;
+    }
     if (error.name === 'ZodError') {
       res.status(400).json({ success: false, message: error.errors[0]?.message || 'Invalid input' });
       return;
@@ -352,20 +263,27 @@ export const setStationAllocations = async (req: AuthenticatedRequest, res: Resp
 
         const targetSubCitySet = new Set(data.subCityIds);
 
-        // 1. Remove assignments for sub-cities no longer in the target set
-        const assignmentsToRemove = currentAssignments.filter((a) => !targetSubCitySet.has(a.subCityId));
-        if (assignmentsToRemove.length > 0) {
-          await tx.stationSubCityAssignment.deleteMany({
-            where: {
-              id: { in: assignmentsToRemove.map((a) => a.id) },
-            },
+        const activeAssignments = currentAssignments.filter(
+          (assignment) => assignment.status === AssignmentStatus.ACTIVE
+        );
+        const assignmentsToRemove = activeAssignments.filter(
+          (assignment) => !targetSubCitySet.has(assignment.subCityId)
+        );
+        const activeSubCityIds = new Set(activeAssignments.map((assignment) => assignment.subCityId));
+        const addedSubCityIds = data.subCityIds.filter((subCityId) => !activeSubCityIds.has(subCityId));
+        for (const assignment of assignmentsToRemove) {
+          await tx.stationSubCityAssignment.update({
+            where: { id: assignment.id },
+            data: { status: AssignmentStatus.REVOKED },
           });
         }
 
-        // 2. Add or activate assignments for sub-cities in target set
-        const existingSubCityIds = new Set(currentAssignments.map((a) => a.subCityId));
+        const currentBySubCityId = new Map(
+          currentAssignments.map((assignment) => [assignment.subCityId, assignment])
+        );
         for (const scId of data.subCityIds) {
-          if (!existingSubCityIds.has(scId)) {
+          const existing = currentBySubCityId.get(scId);
+          if (!existing) {
             await tx.stationSubCityAssignment.create({
               data: {
                 fuelStationId: station.id,
@@ -375,14 +293,9 @@ export const setStationAllocations = async (req: AuthenticatedRequest, res: Resp
                 notes: data.notes || null,
               },
             });
-          } else {
-            // If was revoked, reactivate
-            await tx.stationSubCityAssignment.updateMany({
-              where: {
-                fuelStationId: station.id,
-                subCityId: scId,
-                status: AssignmentStatus.REVOKED,
-              },
+          } else if (existing.status !== AssignmentStatus.ACTIVE) {
+            await tx.stationSubCityAssignment.update({
+              where: { id: existing.id },
               data: {
                 status: AssignmentStatus.ACTIVE,
                 assignedById: req.user!.userId,
@@ -398,11 +311,17 @@ export const setStationAllocations = async (req: AuthenticatedRequest, res: Resp
           entityType: 'FuelStation',
           entityId: station.id,
           details: {
+            actorId: req.user!.userId,
+            changedAt: new Date().toISOString(),
             stationId: station.id,
             stationCode: station.code,
             allocatedSubCityCount: data.subCityIds.length,
             allocatedSubCityIds: data.subCityIds,
             removedAllocationCount: assignmentsToRemove.length,
+            previousSubCityIds: activeAssignments.map((assignment) => assignment.subCityId),
+            newSubCityIds: data.subCityIds,
+            addedSubCityIds,
+            removedSubCityIds: assignmentsToRemove.map((assignment) => assignment.subCityId),
             notes: data.notes || null,
           },
           ipAddress: req.ip,
@@ -457,34 +376,20 @@ export const updateAllocationStatus = async (req: AuthenticatedRequest, res: Res
     }
 
     const updated = await prisma.$transaction(
-      async (tx) => {
-        const res = await tx.stationSubCityAssignment.update({
-          where: { id },
-          data: {
-            status: data.status as AssignmentStatus,
-            notes: data.notes || assignment.notes,
-          },
-        });
-
-        await logAudit({
-          userId: req.user!.userId,
-          action: data.status === AssignmentStatus.ACTIVE ? 'ACTIVATE_STATION_ALLOCATION' : 'REVOKE_STATION_ALLOCATION',
-          entityType: 'StationSubCityAssignment',
-          entityId: assignment.id,
-          details: {
-            stationId: assignment.fuelStationId,
-            stationCode: assignment.fuelStation.code,
+      (tx) => data.status === AssignmentStatus.ACTIVE
+        ? addSubCityStationAssignment(tx, {
             subCityId: assignment.subCityId,
-            subCityName: assignment.subCity.name,
-            newStatus: data.status,
-            notes: data.notes || null,
-          },
-          ipAddress: req.ip,
-          tx,
-        });
-
-        return res;
-      },
+            addFuelStationId: assignment.fuelStationId,
+            actorId: req.user!.userId,
+            ipAddress: req.ip,
+            notes: data.notes,
+          })
+        : removeSubCityStationAssignment(tx, {
+            subCityId: assignment.subCityId,
+            removeFuelStationId: assignment.fuelStationId,
+            actorId: req.user!.userId,
+            ipAddress: req.ip,
+          }),
       TX_OPTIONS
     );
 
@@ -495,6 +400,10 @@ export const updateAllocationStatus = async (req: AuthenticatedRequest, res: Res
       data: updated,
     });
   } catch (error: any) {
+    if (error instanceof StationAssignmentError) {
+      res.status(error.statusCode).json({ success: false, code: error.code, message: error.message });
+      return;
+    }
     if (error.name === 'ZodError') {
       res.status(400).json({ success: false, message: error.errors[0]?.message || 'Invalid input' });
       return;
@@ -505,7 +414,7 @@ export const updateAllocationStatus = async (req: AuthenticatedRequest, res: Res
 };
 
 /**
- * Remove an allocation completely.
+ * Revoke an allocation while preserving its historical record.
  */
 export const deleteAllocation = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   try {
@@ -521,44 +430,34 @@ export const deleteAllocation = async (req: AuthenticatedRequest, res: Response)
       return;
     }
 
-    await prisma.$transaction(
-      async (tx) => {
-        await tx.stationSubCityAssignment.delete({
-          where: { id },
-        });
-
-        await logAudit({
-          userId: req.user!.userId,
-          action: 'REMOVE_STATION_ALLOCATION',
-          entityType: 'StationSubCityAssignment',
-          entityId: assignment.id,
-          details: {
-            stationId: assignment.fuelStationId,
-            stationCode: assignment.fuelStation.code,
-            subCityId: assignment.subCityId,
-            subCityName: assignment.subCity.name,
-          },
+    const result = await prisma.$transaction(
+      (tx) =>
+        removeSubCityStationAssignment(tx, {
+          subCityId: assignment.subCityId,
+          removeFuelStationId: assignment.fuelStationId,
+          actorId: req.user!.userId,
           ipAddress: req.ip,
-          tx,
-        });
-      },
+        }),
       TX_OPTIONS
     );
 
     res.json({
       success: true,
       message: `Allocation for station '${assignment.fuelStation.name}' to Sub-City '${assignment.subCity.name}' removed.`,
-      data: { id: assignment.id },
+      data: result,
     });
   } catch (error) {
+    if (error instanceof StationAssignmentError) {
+      res.status(error.statusCode).json({ success: false, code: error.code, message: error.message });
+      return;
+    }
     console.error('Failed to remove allocation:', error);
     res.status(500).json({ success: false, message: 'Failed to remove allocation', error });
   }
 };
 
 /**
- * Assign or reassign a designated fuel station to a Sub-City.
- * Enforces one active designated station per Sub-City by revoking previous active assignments.
+ * Legacy alias for adding one station to a Sub-City without replacing other assignments.
  */
 export const assignSubCityStation = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   try {
@@ -593,20 +492,8 @@ export const assignSubCityStation = async (req: AuthenticatedRequest, res: Respo
 
     const result = await prisma.$transaction(
       async (tx) => {
-        // 1. Deactivate / revoke any existing active assignments for this subCity
-        await tx.stationSubCityAssignment.updateMany({
-          where: {
-            subCityId: subCity.id,
-            status: AssignmentStatus.ACTIVE,
-            fuelStationId: { not: station.id },
-          },
-          data: {
-            status: AssignmentStatus.REVOKED,
-            notes: `Revoked due to reassignment to ${station.name}`,
-          },
-        });
+        await tx.$queryRaw`SELECT id FROM sub_cities WHERE id = ${subCity.id} FOR UPDATE`;
 
-        // 2. Check if assignment for this station & subcity already exists
         const existing = await tx.stationSubCityAssignment.findUnique({
           where: {
             subCityId_fuelStationId: {
