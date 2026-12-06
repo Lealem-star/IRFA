@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { Response } from 'express';
 import prisma from '../config/db.js';
 import { AuthenticatedRequest } from '../types/auth.js';
@@ -62,36 +63,37 @@ export const reviewRequest = async (req: AuthenticatedRequest, res: Response): P
 
       // Handle item decisions
       if (data.itemDecisions && data.itemDecisions.length > 0) {
-        for (const dec of data.itemDecisions) {
-          totalApprovedLiters += dec.approvedLiters;
-          const updatedItem = await tx.fuelRequestItem.updateMany({
-            where: { id: dec.itemId, fuelRequestId: id },
-            data: {
-              approvedLiters: dec.approvedLiters,
-              itemStatus: dec.itemStatus as ItemStatus,
-              remarks: dec.remarks,
-            },
-          });
-          if (updatedItem.count !== 1) {
-            throw new AllocationValidationError(
-              'A reviewed item no longer belongs to this fuel request.',
-              'INVALID_REVIEW_ITEM_DECISIONS',
-              409
-            );
-          }
+        const decisionResults = await Promise.all(
+          data.itemDecisions.map((dec) => {
+            totalApprovedLiters += dec.approvedLiters;
+            return tx.fuelRequestItem.updateMany({
+              where: { id: dec.itemId, fuelRequestId: id },
+              data: {
+                approvedLiters: dec.approvedLiters,
+                itemStatus: dec.itemStatus as ItemStatus,
+                remarks: dec.remarks,
+              },
+            });
+          })
+        );
+        if (decisionResults.some((r) => r.count !== 1)) {
+          throw new AllocationValidationError(
+            'A reviewed item no longer belongs to this fuel request.',
+            'INVALID_REVIEW_ITEM_DECISIONS',
+            409
+          );
         }
       } else if (data.status === 'APPROVED') {
-        // Approve all items with requested volume
-        for (const item of fuelRequest.items) {
-          totalApprovedLiters += Number(item.requestedLiters);
-          await tx.fuelRequestItem.update({
-            where: { id: item.id },
-            data: {
-              approvedLiters: item.requestedLiters,
-              itemStatus: ItemStatus.APPROVED,
-            },
-          });
-        }
+        // Approve all items with requested volume in a single query
+        totalApprovedLiters = fuelRequest.items.reduce(
+          (sum, item) => sum + Number(item.requestedLiters),
+          0
+        );
+        await tx.$executeRaw`
+          UPDATE fuel_request_items
+          SET approvedLiters = requestedLiters, itemStatus = 'APPROVED'
+          WHERE fuelRequestId = ${id}
+        `;
       }
 
       // Update FuelRequest status
@@ -133,33 +135,136 @@ export const reviewRequest = async (req: AuthenticatedRequest, res: Response): P
           },
         });
 
-        // Current month bounds
-        const year = fuelRequest.periodYear;
-        const month = fuelRequest.periodMonth;
-        const bounds = ethiopianMonthBounds(year, month);
-        const validFrom = bounds.start;
-        const validTo = bounds.end;
+        if (approvedItems.length > 0) {
+          const year = fuelRequest.periodYear;
+          const month = fuelRequest.periodMonth;
+          const bounds = ethiopianMonthBounds(year, month);
+          const validFrom = bounds.start;
+          const validTo = bounds.end;
 
-        // Track quota approved within this transaction across multiple items
-        const accumulatedApprovedInTx: Record<string, number> = {};
+          const farmerIds = Array.from(new Set(approvedItems.map((i) => i.farmerId)));
+          const fuelTypeIds = Array.from(new Set(approvedItems.map((i) => i.fuelTypeId)));
+          const approvedItemIds = approvedItems.map((i) => i.id);
 
-        for (const item of approvedItems) {
-          const approvedLiters = Number(item.approvedLiters);
-          if (approvedLiters <= 0) continue;
+          // Batch-load all required records in parallel instead of N+1 queries inside a loop
+          const [
+            existingAllocations,
+            activeOverlappingAuths,
+            existingAuthsForItems,
+            farmersWithGeo,
+            subCityAssignments,
+          ] = await Promise.all([
+            tx.monthlyAllocation.findMany({
+              where: {
+                month,
+                year,
+                farmerId: { in: farmerIds },
+                fuelTypeId: { in: fuelTypeIds },
+              },
+            }),
+            tx.fuelAuthorization.findMany({
+              where: {
+                farmerId: { in: farmerIds },
+                fuelTypeId: { in: fuelTypeIds },
+                status: AuthStatus.ACTIVE,
+                validFrom: { lte: validTo },
+                validTo: { gte: validFrom },
+              },
+              select: {
+                farmerId: true,
+                fuelTypeId: true,
+                fuelRequestItemId: true,
+                remainingLiters: true,
+              },
+            }),
+            tx.fuelAuthorization.findMany({
+              where: { fuelRequestItemId: { in: approvedItemIds } },
+              select: { fuelRequestItemId: true },
+            }),
+            tx.farmer.findMany({
+              where: { id: { in: farmerIds } },
+              select: {
+                id: true,
+                subCityId: true,
+                kebele: { select: { subCityId: true } },
+              },
+            }),
+            tx.stationSubCityAssignment.findMany({
+              where: { status: AssignmentStatus.ACTIVE },
+              select: { subCityId: true, fuelStationId: true },
+            }),
+          ]);
 
-          // 1. Verify or initialize MonthlyAllocation for this farmer, fuel type, and period
-          let allocation = await tx.monthlyAllocation.findFirst({
-            where: {
-              farmerId: item.farmerId,
-              fuelTypeId: item.fuelTypeId,
-              month,
-              year,
-            },
-          });
+          const allocationMap = new Map(
+            existingAllocations.map((a) => [`${a.farmerId}_${a.fuelTypeId}`, a])
+          );
+          const existingAuthItemSet = new Set(existingAuthsForItems.map((a) => a.fuelRequestItemId));
+          const farmerSubCityMap = new Map(
+            farmersWithGeo.map((f) => [f.id, f.subCityId || f.kebele?.subCityId || null])
+          );
+          const subCityStationMap = new Map(
+            subCityAssignments.map((s) => [s.subCityId, s.fuelStationId])
+          );
 
-          if (!allocation) {
-            allocation = await tx.monthlyAllocation.create({
-              data: {
+          // Precompute reserved liters per (farmer, fuelType) excluding items in this batch
+          const approvedItemIdSet = new Set(approvedItemIds);
+          const reservedMap = new Map<string, number>();
+          for (const auth of activeOverlappingAuths) {
+            if (approvedItemIdSet.has(auth.fuelRequestItemId)) continue;
+            const key = `${auth.farmerId}_${auth.fuelTypeId}`;
+            reservedMap.set(key, (reservedMap.get(key) || 0) + Number(auth.remainingLiters));
+          }
+
+          const allocationsToCreate: Array<{
+            id: string;
+            farmerId: string;
+            fuelTypeId: string;
+            month: number;
+            year: number;
+            allocatedLiters: any;
+            usedLiters: number;
+            remainingLiters: any;
+            status: AllocationStatus;
+            notes: string;
+          }> = [];
+          const allocationsToUpdate: Array<{ id: string; approvedLiters: any }> = [];
+          const authsToCreate: Array<{
+            id: string;
+            authCode: string;
+            fuelRequestId: string;
+            fuelRequestItemId: string;
+            farmerId: string;
+            fuelTypeId: string;
+            authorizedLiters: any;
+            consumedLiters: number;
+            remainingLiters: any;
+            validFrom: Date;
+            validTo: Date;
+            status: AuthStatus;
+            remarks: string;
+          }> = [];
+          const stationAssignmentsToCreate: Array<{
+            fuelAuthorizationId: string;
+            fuelStationId: string;
+            assignedById: string;
+            status: AssignmentStatus;
+            notes: string;
+          }> = [];
+
+          const accumulatedApprovedInTx: Record<string, number> = {};
+
+          for (const item of approvedItems) {
+            const approvedLiters = Number(item.approvedLiters);
+            if (approvedLiters <= 0) continue;
+
+            const farmerFuelKey = `${item.farmerId}_${item.fuelTypeId}`;
+            let allocation = allocationMap.get(farmerFuelKey);
+            let allocRemaining = 0;
+
+            if (!allocation) {
+              const newAllocId = randomUUID();
+              const newAlloc = {
+                id: newAllocId,
                 farmerId: item.farmerId,
                 fuelTypeId: item.fuelTypeId,
                 month,
@@ -169,78 +274,46 @@ export const reviewRequest = async (req: AuthenticatedRequest, res: Response): P
                 remainingLiters: item.approvedLiters,
                 status: AllocationStatus.ACTIVE,
                 notes: `Set from approved fuel request ${fuelRequest.requestNumber}`,
-              },
-            });
-          } else if (Number(allocation.usedLiters) === 0) {
-            allocation = await tx.monthlyAllocation.update({
-              where: { id: allocation.id },
-              data: {
-                allocatedLiters: item.approvedLiters,
-                remainingLiters: item.approvedLiters,
-                status: AllocationStatus.ACTIVE,
-                notes: `Set from approved fuel request ${fuelRequest.requestNumber}`,
-              },
-            });
-          }
+              };
+              allocationsToCreate.push(newAlloc);
+              allocationMap.set(farmerFuelKey, newAlloc as any);
+              allocRemaining = approvedLiters;
+            } else {
+              if (allocation.status !== AllocationStatus.ACTIVE) {
+                throw new AllocationValidationError(
+                  `Monthly fuel allocation for farmer ${item.farmerId} for period ${month}/${year} is not ACTIVE (current status: ${allocation.status}). Cannot authorize fuel.`,
+                  'ALLOCATION_INACTIVE',
+                  400
+                );
+              }
+              if (Number(allocation.usedLiters) === 0) {
+                allocationsToUpdate.push({ id: allocation.id, approvedLiters: item.approvedLiters });
+                allocRemaining = approvedLiters;
+              } else {
+                allocRemaining = Number(allocation.remainingLiters);
+              }
+            }
 
-          if (allocation.status !== AllocationStatus.ACTIVE) {
-            throw new AllocationValidationError(
-              `Monthly fuel allocation for farmer ${item.farmerId} for period ${month}/${year} is not ACTIVE (current status: ${allocation.status}). Cannot authorize fuel.`,
-              'ALLOCATION_INACTIVE',
-              400
-            );
-          }
+            const outstandingReserved = reservedMap.get(farmerFuelKey) || 0;
+            const inTxReserved = accumulatedApprovedInTx[farmerFuelKey] || 0;
+            const totalReserved = outstandingReserved + inTxReserved;
+            const availableQuota = allocRemaining - totalReserved;
 
-          // 2. Acquire exclusive write lock on monthly allocation row to serialize concurrent reviews
-          await tx.$executeRaw`
-            UPDATE monthly_allocations
-            SET updatedAt = NOW()
-            WHERE id = ${allocation.id}
-          `;
+            if (approvedLiters > availableQuota) {
+              throw new AllocationValidationError(
+                `Approved liters (${approvedLiters} L) exceeds available monthly allocation quota (${Math.max(0, availableQuota)} L available: allocated ${allocation?.allocatedLiters ?? item.approvedLiters} L, remaining ${allocRemaining} L, active reservations ${totalReserved} L).`,
+                'ALLOCATION_LIMIT_EXCEEDED',
+                400
+              );
+            }
 
-          // 3. Query existing ACTIVE authorizations using locking read (FOR UPDATE) to prevent MVCC snapshot stale reads
-          const [reservedRow] = await tx.$queryRaw<Array<{ reserved: string | number }>>`
-            SELECT COALESCE(SUM(remainingLiters), 0) AS reserved
-            FROM fuel_authorizations
-            WHERE farmerId = ${item.farmerId}
-              AND fuelTypeId = ${item.fuelTypeId}
-              AND status = 'ACTIVE'
-              AND fuelRequestItemId != ${item.id}
-              AND (
-                validFrom <= ${validTo} AND validTo >= ${validFrom}
-              )
-            FOR UPDATE
-          `;
+            accumulatedApprovedInTx[farmerFuelKey] = inTxReserved + approvedLiters;
 
-          const outstandingReserved = Number(reservedRow?.reserved || 0);
-
-          const farmerFuelKey = `${item.farmerId}_${item.fuelTypeId}`;
-          const inTxReserved = accumulatedApprovedInTx[farmerFuelKey] || 0;
-          const totalReserved = outstandingReserved + inTxReserved;
-          const allocRemaining = Number(allocation.remainingLiters);
-          const availableQuota = allocRemaining - totalReserved;
-
-          if (approvedLiters > availableQuota) {
-            throw new AllocationValidationError(
-              `Approved liters (${approvedLiters} L) exceeds available monthly allocation quota (${Math.max(0, availableQuota)} L available: allocated ${allocation.allocatedLiters} L, remaining ${allocRemaining} L, active reservations ${totalReserved} L).`,
-              'ALLOCATION_LIMIT_EXCEEDED',
-              400
-            );
-          }
-
-          accumulatedApprovedInTx[farmerFuelKey] = inTxReserved + approvedLiters;
-
-          // 4. Create or update FuelAuthorization record
-          const authCode = `AUTH-${year}${month.toString().padStart(2, '0')}-${item.id.slice(-5).toUpperCase()}`;
-
-          // Check if auth already exists for item
-          const existingAuth = await tx.fuelAuthorization.findUnique({
-            where: { fuelRequestItemId: item.id },
-          });
-
-          if (!existingAuth) {
-            const newAuth = await tx.fuelAuthorization.create({
-              data: {
+            if (!existingAuthItemSet.has(item.id)) {
+              const newAuthId = randomUUID();
+              const authCode = `AUTH-${year}${month.toString().padStart(2, '0')}-${item.id.slice(-5).toUpperCase()}`;
+              authsToCreate.push({
+                id: newAuthId,
                 authCode,
                 fuelRequestId: id,
                 fuelRequestItemId: item.id,
@@ -253,31 +326,45 @@ export const reviewRequest = async (req: AuthenticatedRequest, res: Response): P
                 validTo,
                 status: AuthStatus.ACTIVE,
                 remarks: `Authorized via ${fuelRequest.requestNumber}`,
-              },
-            });
-
-            // Automatically link fixed FuelStation assignment from SubCity assignment
-            const farmer = await tx.farmer.findUnique({
-              where: { id: item.farmerId },
-              include: { kebele: true },
-            });
-            const subCityId = farmer?.subCityId || farmer?.kebele?.subCityId;
-            if (subCityId) {
-              const subCityStation = await tx.stationSubCityAssignment.findFirst({
-                where: { subCityId, status: AssignmentStatus.ACTIVE },
               });
-              if (subCityStation) {
-                await tx.stationAssignment.create({
-                  data: {
-                    fuelAuthorizationId: newAuth.id,
-                    fuelStationId: subCityStation.fuelStationId,
-                    assignedById: req.user!.userId,
-                    status: AssignmentStatus.ACTIVE,
-                    notes: `Designated fixed station from sub-city assignment`,
-                  },
+
+              const subCityId = farmerSubCityMap.get(item.farmerId);
+              const stationId = subCityId ? subCityStationMap.get(subCityId) : undefined;
+              if (stationId) {
+                stationAssignmentsToCreate.push({
+                  fuelAuthorizationId: newAuthId,
+                  fuelStationId: stationId,
+                  assignedById: req.user!.userId,
+                  status: AssignmentStatus.ACTIVE,
+                  notes: 'Designated fixed station from sub-city assignment',
                 });
               }
             }
+          }
+
+          if (allocationsToCreate.length > 0) {
+            await tx.monthlyAllocation.createMany({ data: allocationsToCreate });
+          }
+          if (allocationsToUpdate.length > 0) {
+            await Promise.all(
+              allocationsToUpdate.map((u) =>
+                tx.monthlyAllocation.update({
+                  where: { id: u.id },
+                  data: {
+                    allocatedLiters: u.approvedLiters,
+                    remainingLiters: u.approvedLiters,
+                    status: AllocationStatus.ACTIVE,
+                    notes: `Set from approved fuel request ${fuelRequest.requestNumber}`,
+                  },
+                })
+              )
+            );
+          }
+          if (authsToCreate.length > 0) {
+            await tx.fuelAuthorization.createMany({ data: authsToCreate });
+          }
+          if (stationAssignmentsToCreate.length > 0) {
+            await tx.stationAssignment.createMany({ data: stationAssignmentsToCreate });
           }
         }
       }

@@ -143,6 +143,7 @@ router.post(
 
 // Fuel Requests Management, Review & Resubmission (Agriculture Office)
 router.get('/fuel-requests/builder-data', authenticateJWT, requireRole('AGRICULTURE_OFFICE', 'TRADE_OFFICE'), reqCtrl.getMonthlyAllocationBuilderData);
+router.get('/fuel-requests/notifications', authenticateJWT, requireRole('AGRICULTURE_OFFICE', 'TRADE_OFFICE'), reqCtrl.getRequestNotifications);
 router.get('/fuel-requests', authenticateJWT, requireRole('AGRICULTURE_OFFICE', 'TRADE_OFFICE'), reqCtrl.listRequests);
 router.get('/fuel-requests/:id', authenticateJWT, requireRole('AGRICULTURE_OFFICE', 'TRADE_OFFICE'), reqCtrl.getRequestById);
 router.post(

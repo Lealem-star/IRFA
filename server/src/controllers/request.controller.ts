@@ -12,6 +12,56 @@ import { currentEthiopian, ethiopianMonthName } from '../utils/ethiopianCalendar
 import { RequestStatus, ItemStatus } from '@prisma/client';
 
 /**
+ * Lightweight notification summary for Topbar badge count.
+ */
+export const getRequestNotifications = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+  try {
+    const role = req.user?.role;
+    if (role === 'TRADE_OFFICE') {
+      const where = { status: { in: [RequestStatus.SUBMITTED, RequestStatus.UNDER_REVIEW] } };
+      const [count, latest] = await Promise.all([
+        prisma.fuelRequest.count({ where }),
+        prisma.fuelRequest.findFirst({
+          where,
+          orderBy: { submittedAt: 'desc' },
+          select: { id: true, requestNumber: true, title: true, status: true, submittedAt: true },
+        }),
+      ]);
+      res.json({ success: true, count, latest });
+      return;
+    }
+
+    if (role === 'AGRICULTURE_OFFICE') {
+      const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+      const where = {
+        OR: [
+          { status: RequestStatus.RETURNED },
+          {
+            status: { in: [RequestStatus.APPROVED, RequestStatus.PARTIALLY_APPROVED, RequestStatus.REJECTED] },
+            reviewedAt: { gte: sevenDaysAgo },
+          },
+        ],
+      };
+      const [count, latest] = await Promise.all([
+        prisma.fuelRequest.count({ where }),
+        prisma.fuelRequest.findFirst({
+          where,
+          orderBy: [{ reviewedAt: 'desc' }, { submittedAt: 'desc' }],
+          select: { id: true, requestNumber: true, title: true, status: true, reviewedAt: true, submittedAt: true },
+        }),
+      ]);
+      res.json({ success: true, count, latest });
+      return;
+    }
+
+    res.json({ success: true, count: 0, latest: null });
+  } catch (error) {
+    console.error('Failed to retrieve request notifications:', error);
+    res.status(500).json({ success: false, message: 'Failed to retrieve request notifications' });
+  }
+};
+
+/**
  * List fuel requests with filtering, pagination, and history.
  */
 export const listRequests = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
@@ -72,7 +122,13 @@ export const listRequests = async (req: AuthenticatedRequest, res: Response): Pr
             select: { id: true, fullName: true, username: true, role: true },
           },
           history: {
-            include: {
+            select: {
+              id: true,
+              action: true,
+              fromStatus: true,
+              toStatus: true,
+              feedback: true,
+              createdAt: true,
               actor: {
                 select: { id: true, fullName: true, username: true, role: true },
               },
@@ -80,14 +136,14 @@ export const listRequests = async (req: AuthenticatedRequest, res: Response): Pr
             orderBy: { createdAt: 'desc' },
           },
           items: {
-            include: {
-              farmer: {
-                include: {
-                  kebele: { include: { subCity: true } },
-                  subCity: true,
-                },
+            select: {
+              id: true,
+              requestedLiters: true,
+              approvedLiters: true,
+              itemStatus: true,
+              fuelType: {
+                select: { id: true, name: true, code: true },
               },
-              fuelType: true,
             },
           },
         },
@@ -1143,7 +1199,7 @@ export const createFuelRequest = async (req: AuthenticatedRequest, res: Response
       });
 
       return reqRecord;
-    });
+    }, { maxWait: 10000, timeout: 30000 });
 
     await logAudit({
       userId: req.user?.userId,

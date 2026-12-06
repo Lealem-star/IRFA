@@ -5,6 +5,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { UserAvatar, getRoleTitle } from './UserAvatar';
 import { handleLogoError } from '../../utils/branding';
 import { useLanguage } from '../../context/LanguageContext';
+import api from '../../services/api';
 
 interface TopbarProps {
   onOpenMobileMenu?: () => void;
@@ -17,8 +18,43 @@ export const Topbar: React.FC<TopbarProps> = ({ onOpenMobileMenu }) => {
   const { t } = useLanguage();
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const [isAccountMenuOpen, setIsAccountMenuOpen] = useState(false);
+  const [notificationCount, setNotificationCount] = useState(0);
+  const [latestNotification, setLatestNotification] = useState<{
+    id: string;
+    requestNumber: string;
+    title: string;
+    status: string;
+  } | null>(null);
   const notificationsRef = useRef<HTMLDivElement>(null);
   const accountMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!user || (user.role !== 'AGRICULTURE_OFFICE' && user.role !== 'TRADE_OFFICE')) {
+      setNotificationCount(0);
+      setLatestNotification(null);
+      return;
+    }
+
+    let cancelled = false;
+    const loadNotifications = async () => {
+      try {
+        const res = await api.get('/fuel-requests/notifications');
+        if (!cancelled && res.data?.success) {
+          setNotificationCount(Number(res.data.count || 0));
+          setLatestNotification(res.data.latest || null);
+        }
+      } catch {
+        // Keep silent if notifications fail to load
+      }
+    };
+
+    loadNotifications();
+    const interval = window.setInterval(loadNotifications, 30000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(interval);
+    };
+  }, [user?.role, location.pathname]);
 
   useEffect(() => {
     if (!isNotificationsOpen && !isAccountMenuOpen) return;
@@ -124,6 +160,11 @@ export const Topbar: React.FC<TopbarProps> = ({ onOpenMobileMenu }) => {
               className="relative flex h-9 w-9 items-center justify-center rounded-full text-slate-600 transition-colors hover:bg-slate-100 hover:text-gov-blue"
             >
               <Bell size={19} />
+              {notificationCount > 0 && (
+                <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-600 px-1 text-[10px] font-bold leading-none text-white shadow-sm">
+                  {notificationCount > 99 ? '99+' : notificationCount}
+                </span>
+              )}
             </button>
             {isNotificationsOpen && (
               <div className="absolute right-0 top-full z-50 mt-2 w-[min(22rem,calc(100vw-1.5rem))] overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl">
@@ -141,11 +182,18 @@ export const Topbar: React.FC<TopbarProps> = ({ onOpenMobileMenu }) => {
                       <Bell size={16} />
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block text-sm font-semibold text-slate-800">
-                        {requirementsLabel}
+                      <span className="flex items-center justify-between gap-2 text-sm font-semibold text-slate-800">
+                        <span>{requirementsLabel}</span>
+                        {notificationCount > 0 && (
+                          <span className="rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-bold text-rose-700">
+                            {notificationCount}
+                          </span>
+                        )}
                       </span>
                       <span className="mt-1 block text-xs leading-relaxed text-slate-500">
-                        {t('Check the latest submission and review status.')}
+                        {latestNotification
+                          ? `${latestNotification.requestNumber} · ${latestNotification.status.replace(/_/g, ' ')}`
+                          : t('Check the latest submission and review status.')}
                       </span>
                     </span>
                   </Link>
