@@ -3,7 +3,7 @@ export const generalTranslations: Record<string, string> = {
   'Invalid username or password. Please verify your credentials.': 'የተጠቃሚ ስም ወይም የይለፍ ቃል የተሳሳተ ነው። እባክዎ የመግቢያ መረጃዎን ያረጋግጡ።',
   "Bahir Dar City Farmers Digital Fuel Coupon System emblem": 'የባሕር ዳር አርሶ አደር ዲጂታል የነዳጅ ኩፖን ስርዓት ምልክት',
   "Bahir Dar City Farmers Digital Fuel Coupon System": 'የባሕር ዳር አርሶ አደር ዲጂታል የነዳጅ ኩፖን ስርዓት',
-  'Powered by Bahir Dar City Administration Office of Agriculture': 'የባሕር ዳር ከተማ አስተዳደር ግብርና መምሪያ ድጋፍ',
+  'Bahir Dar City Administration Department of Agriculture': 'የባሕር ዳር ከተማ አስተዳደር ግብርና መምሪያ',
   'Developed by Enqopa Technologies PLC': 'በእንቆጳ ቴክኖሎጂዎች ኃ.የተ.የግ.ማ',
   'Username': 'የተጠቃሚ ስም',
   'Password': 'የይለፍ ቃል',

@@ -5,8 +5,8 @@ import prisma from '../config/db.js';
 import { AuthenticatedRequest } from '../types/auth.js';
 import { createFarmerSchema, updateFarmerSchema, normalizeEthiopianPhone } from '../validators/farmer.validator.js';
 import { logAudit } from '../middleware/audit.js';
-import { EligibilityStatus, CardStatus, WaterSource } from '@prisma/client';
-import { currentEthiopian } from '../utils/ethiopianCalendar.js';
+import { EligibilityStatus, CardStatus, WaterSource, TransactionStatus, AuthStatus } from '@prisma/client';
+import { currentEthiopian, ethiopianMonthBounds } from '../utils/ethiopianCalendar.js';
 import { kebeleBelongsToSubCity } from '../utils/workflowGuards.js';
 import crypto from 'crypto';
 
@@ -31,51 +31,129 @@ const generateFarmerCode = async (): Promise<string> => {
   return code;
 };
 
-export const listFarmers = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
-  try {
-    const { search, kebeleId, subCityId, eligibilityStatus, fuelType, page = '1', limit = '15' } = req.query;
+export type FarmerDistributionStatus = 'ACTIVE_APPROVED' | 'SUSPENDED_REJECTED' | 'OTHERS';
+
+export function classifyFarmerDistributionStatus(params: {
+  isActive: boolean;
+  eligibilityStatus: EligibilityStatus;
+  hasApprovedAuthorization: boolean;
+  hasCompletedTransaction: boolean;
+}): FarmerDistributionStatus {
+  if (
+    !params.isActive ||
+    params.eligibilityStatus === EligibilityStatus.SUSPENDED ||
+    params.eligibilityStatus === EligibilityStatus.INELIGIBLE
+  ) {
+    return 'SUSPENDED_REJECTED';
+  }
+  if (
+    params.eligibilityStatus === EligibilityStatus.ELIGIBLE &&
+    (params.hasApprovedAuthorization || params.hasCompletedTransaction)
+  ) {
+    return 'ACTIVE_APPROVED';
+  }
+  return 'OTHERS';
+}
+
+export async function fetchFarmersList(
+  query: Record<string, any>,
+  db: typeof prisma = prisma
+) {
+  const {
+    search,
+    kebeleId,
+    subCityId,
+    eligibilityStatus,
+    fuelType,
+    distributionStatus,
+    page = '1',
+    limit = '15',
+  } = query;
 
     const skip = (parseInt(page as string) - 1) * parseInt(limit as string);
     const take = parseInt(limit as string);
 
-    const where: any = {};
+    const ethNow = currentEthiopian();
+    const monthBounds = ethiopianMonthBounds(ethNow.year, ethNow.month);
+
+    const andConditions: any[] = [];
 
     if (search) {
-      where.OR = [
-        { fullName: { contains: search as string } },
-        { farmerCode: { contains: search as string } },
-        { phone: { contains: search as string } },
-        { nationalId: { contains: search as string } },
-      ];
+      andConditions.push({
+        OR: [
+          { fullName: { contains: search as string } },
+          { farmerCode: { contains: search as string } },
+          { phone: { contains: search as string } },
+          { nationalId: { contains: search as string } },
+          {
+            cards: {
+              some: {
+                OR: [
+                  { qrToken: { contains: search as string } },
+                  { cardSerialNumber: { contains: search as string } },
+                ],
+              },
+            },
+          },
+        ],
+      });
     }
 
     if (subCityId) {
-      where.subCityId = subCityId as string;
+      andConditions.push({ subCityId: subCityId as string });
     }
 
     if (kebeleId) {
-      where.kebeleId = kebeleId as string;
+      andConditions.push({ kebeleId: kebeleId as string });
     }
 
     if (eligibilityStatus) {
-      where.eligibilityStatus = eligibilityStatus as EligibilityStatus;
+      andConditions.push({ eligibilityStatus: eligibilityStatus as EligibilityStatus });
     }
 
     if (fuelType) {
       if (fuelType === 'Both') {
-        where.irrigationProfile = {
-          pumpFuelType: 'Both',
-        };
+        andConditions.push({ irrigationProfile: { pumpFuelType: 'Both' } });
       } else {
-        where.irrigationProfile = {
-          pumpFuelType: { in: [fuelType as string, 'Both'] },
-        };
+        andConditions.push({
+          irrigationProfile: { pumpFuelType: { in: [fuelType as string, 'Both'] } },
+        });
       }
     }
 
+    const activeApprovedClause = {
+      isActive: true,
+      eligibilityStatus: EligibilityStatus.ELIGIBLE,
+      OR: [
+        { authorizations: { some: { status: { in: [AuthStatus.ACTIVE, AuthStatus.EXHAUSTED] }, fuelRequest: { periodMonth: ethNow.month, periodYear: ethNow.year } } } },
+        { transactions: { some: { status: TransactionStatus.COMPLETED, createdAt: { gte: monthBounds.start, lt: monthBounds.nextStart } } } },
+      ],
+    };
+
+    const suspendedRejectedClause = {
+      OR: [
+        { isActive: false },
+        { eligibilityStatus: { in: [EligibilityStatus.SUSPENDED, EligibilityStatus.INELIGIBLE] } },
+      ],
+    };
+
+    if (distributionStatus === 'ACTIVE_APPROVED') {
+      andConditions.push(activeApprovedClause);
+    } else if (distributionStatus === 'SUSPENDED_REJECTED') {
+      andConditions.push(suspendedRejectedClause);
+    } else if (distributionStatus === 'OTHERS') {
+      andConditions.push({
+        NOT: {
+          OR: [activeApprovedClause, suspendedRejectedClause],
+        },
+      });
+    }
+
+    const where: any = andConditions.length > 0 ? { AND: andConditions } : {};
+
     const [total, farmers] = await Promise.all([
-      prisma.farmer.count({ where }),
-      prisma.farmer.findMany({
+      db.farmer.count({ where }),
+      db.farmer.findMany({
         where,
         skip,
         take,
@@ -88,27 +166,143 @@ export const listFarmers = async (req: AuthenticatedRequest, res: Response): Pro
           cards: {
             where: { status: CardStatus.ACTIVE },
             take: 1,
+            select: {
+              id: true,
+              status: true,
+              cardSerialNumber: true,
+              issuedAt: true,
+              expiresAt: true,
+            },
           },
           allocations: {
-            take: 1,
-            orderBy: [{ year: 'desc' }, { month: 'desc' }],
+            where: { month: ethNow.month, year: ethNow.year },
             include: { fuelType: true },
+          },
+          authorizations: {
+            where: {
+              status: { in: [AuthStatus.ACTIVE, AuthStatus.EXHAUSTED] },
+              fuelRequest: { periodMonth: ethNow.month, periodYear: ethNow.year },
+            },
+            select: { id: true, status: true },
+          },
+          transactions: {
+            where: {
+              status: TransactionStatus.COMPLETED,
+              createdAt: { gte: monthBounds.start, lt: monthBounds.nextStart },
+            },
+            select: {
+              quantityLiters: true,
+              fuelTypeId: true,
+              fuelType: { select: { id: true, code: true, name: true } },
+            },
           },
         },
         orderBy: { createdAt: 'desc' },
       }),
     ]);
 
-    res.json({
-      success: true,
-      data: farmers,
-      pagination: {
-        total,
-        page: parseInt(page as string),
-        limit: take,
-        totalPages: Math.ceil(total / take),
-      },
+    const enrichedFarmers = farmers.map((f) => {
+      const allocatedLiters = f.allocations.reduce((s, a) => s + Number(a.allocatedLiters), 0);
+      const dispensedLiters = f.transactions.reduce((s, t) => s + Number(t.quantityLiters), 0);
+      const remainingLiters = Math.max(0, allocatedLiters - dispensedLiters);
+
+      const distStatus = classifyFarmerDistributionStatus({
+        isActive: f.isActive,
+        eligibilityStatus: f.eligibilityStatus,
+        hasApprovedAuthorization: f.authorizations.length > 0,
+        hasCompletedTransaction: dispensedLiters > 0,
+      });
+
+      const byFuelType = buildFarmerFuelTypeBreakdown({
+        allocations: f.allocations,
+        completedTransactions: f.transactions,
+      });
+
+      return {
+        ...f,
+        distributionStatus: distStatus,
+        distributionSummary: {
+          allocatedLiters,
+          dispensedLiters,
+          remainingLiters,
+          byFuelType,
+        },
+      };
     });
+
+  return {
+    success: true as const,
+    data: enrichedFarmers,
+    pagination: {
+      total,
+      page: parseInt(page as string),
+      limit: take,
+      totalPages: Math.ceil(total / take),
+    },
+  };
+}
+
+export interface FarmerFuelTypeBreakdown {
+  fuelTypeId: string;
+  fuelTypeCode: string;
+  fuelTypeName: string;
+  allocatedLiters: number;
+  dispensedLiters: number;
+  remainingLiters: number;
+}
+
+export function buildFarmerFuelTypeBreakdown(params: {
+  allocations: Array<{
+    fuelTypeId: string;
+    allocatedLiters: any;
+    fuelType?: { id: string; code: string; name: string } | null;
+  }>;
+  completedTransactions: Array<{
+    fuelTypeId: string;
+    quantityLiters: any;
+    fuelType?: { id: string; code: string; name: string } | null;
+  }>;
+}): FarmerFuelTypeBreakdown[] {
+  const map = new Map<string, FarmerFuelTypeBreakdown>();
+
+  for (const alloc of params.allocations) {
+    const id = alloc.fuelTypeId;
+    const cur = map.get(id) || {
+      fuelTypeId: id,
+      fuelTypeCode: alloc.fuelType?.code || '',
+      fuelTypeName: alloc.fuelType?.name || 'Fuel',
+      allocatedLiters: 0,
+      dispensedLiters: 0,
+      remainingLiters: 0,
+    };
+    cur.allocatedLiters += Number(alloc.allocatedLiters || 0);
+    map.set(id, cur);
+  }
+
+  for (const tx of params.completedTransactions) {
+    const id = tx.fuelTypeId;
+    const cur = map.get(id) || {
+      fuelTypeId: id,
+      fuelTypeCode: tx.fuelType?.code || '',
+      fuelTypeName: tx.fuelType?.name || 'Fuel',
+      allocatedLiters: 0,
+      dispensedLiters: 0,
+      remainingLiters: 0,
+    };
+    cur.dispensedLiters += Number(tx.quantityLiters || 0);
+    map.set(id, cur);
+  }
+
+  return Array.from(map.values()).map((entry) => ({
+    ...entry,
+    remainingLiters: Math.max(0, entry.allocatedLiters - entry.dispensedLiters),
+  }));
+}
+
+export const listFarmers = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+  try {
+    const payload = await fetchFarmersList(req.query);
+    res.json(payload);
   } catch (error) {
     res.status(500).json({ success: false, message: 'Failed to retrieve farmers', error });
   }

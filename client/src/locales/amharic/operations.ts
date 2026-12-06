@@ -193,4 +193,8 @@ export const operationsTranslations: Record<string, string> = {
   'e.g. station2.operator': 'ለምሳሌ፦ station2.operator',
   'e.g. Solomon Kassa': 'ለምሳሌ፦ ሰሎሞን ካሳ',
   'Minimum 6 characters': 'ቢያንስ 6 ቁምፊዎች',
+  'Device-recorded local time (not server-confirmed)': 'በመሣሪያው የተመዘገበ የአካባቢ ሰዓት (በሰርቨር ያልተረጋገጠ)',
+  'PROVISIONAL — NOT SERVER-CONFIRMED': 'ጊዜያዊ — በሰርቨር ያልተረጋገጠ',
+  'Preserved Offline Records (Read-Only)': 'የተቀመጡ ከመስመር ውጭ መዝገቦች (ለንባብ ብቻ)',
+  'View Preserved Records': 'የተቀመጡ መዝገቦችን ይመልከቱ',
 };

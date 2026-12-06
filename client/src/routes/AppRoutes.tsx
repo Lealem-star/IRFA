@@ -24,6 +24,7 @@ import { SystemHealthPage } from '../pages/sysadmin/SystemHealthPage';
 import { ReportsPage } from '../pages/ReportsPage';
 import { MonthlyRequirementDetailPage } from '../pages/MonthlyRequirementDetailPage';
 import { AccountSettingsPage } from '../pages/AccountSettingsPage';
+import { ReconciliationPage } from '../pages/ReconciliationPage';
 import { useAuth } from '../context/AuthContext';
 
 interface RoleRouteProps {
@@ -206,6 +207,16 @@ export const AppRoutes: React.FC = () => {
           element={
             <RoleRoute allowedRoles={['AGRICULTURE_OFFICE', 'TRADE_OFFICE']}>
               <ReportsPage />
+            </RoleRoute>
+          }
+        />
+
+        {/* Offline Reconciliation */}
+        <Route
+          path="/reconciliation"
+          element={
+            <RoleRoute allowedRoles={['AGRICULTURE_OFFICE', 'TRADE_OFFICE', 'STATION_ADMIN', 'SYSTEM_ADMIN']}>
+              <ReconciliationPage />
             </RoleRoute>
           }
         />

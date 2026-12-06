@@ -1072,3 +1072,88 @@ export async function getSystemAdminDashboard(
     systemHealth,
   };
 }
+
+export async function getAgricultureFarmersByUsage(
+  category: FarmerUsageCategory | 'ALL',
+  monthParam?: number,
+  yearParam?: number,
+  db: typeof prisma = prisma
+) {
+  const period = resolveReportingPeriod(monthParam, yearParam);
+  const monthBounds = ethiopianMonthBounds(period.year, period.month);
+
+  const [allocationsByFarmer, completedTxByFarmer, farmers] = await Promise.all([
+    db.monthlyAllocation.groupBy({
+      by: ['farmerId'],
+      where: { month: period.month, year: period.year },
+      _sum: { allocatedLiters: true },
+    }),
+    db.fuelTransaction.groupBy({
+      by: ['farmerId'],
+      where: {
+        status: TransactionStatus.COMPLETED,
+        createdAt: { gte: monthBounds.start, lt: monthBounds.nextStart },
+      },
+      _sum: { quantityLiters: true },
+    }),
+    db.farmer.findMany({
+      where: {
+        OR: [
+          { eligibilityStatus: EligibilityStatus.ELIGIBLE },
+          { allocations: { some: { month: period.month, year: period.year } } },
+          {
+            transactions: {
+              some: {
+                status: TransactionStatus.COMPLETED,
+                createdAt: { gte: monthBounds.start, lt: monthBounds.nextStart },
+              },
+            },
+          },
+        ],
+      },
+      select: {
+        id: true,
+        farmerCode: true,
+        fullName: true,
+        subCity: { select: { name: true } },
+        kebele: { select: { name: true, subCity: { select: { name: true } } } },
+      },
+      orderBy: { farmerCode: 'asc' },
+    }),
+  ]);
+
+  const allocMap = new Map(
+    allocationsByFarmer.map((r) => [r.farmerId, Number(r._sum.allocatedLiters || 0)])
+  );
+  const dispMap = new Map(
+    completedTxByFarmer.map((r) => [r.farmerId, Number(r._sum?.quantityLiters || 0)])
+  );
+
+  const items = farmers
+    .map((f) => {
+      const allocatedLiters = allocMap.get(f.id) || 0;
+      const dispensedLiters = dispMap.get(f.id) || 0;
+      const remainingLiters = Math.max(0, allocatedLiters - dispensedLiters);
+      const usageCategory = classifyFarmerUsage(allocatedLiters, dispensedLiters);
+      return {
+        id: f.id,
+        farmerCode: f.farmerCode,
+        fullName: f.fullName,
+        subCityName: f.subCity?.name || f.kebele?.subCity?.name || '—',
+        kebeleName: f.kebele?.name || '—',
+        allocatedLiters,
+        dispensedLiters,
+        remainingLiters,
+        utilizationPercentage: calculateUtilizationPercentage(dispensedLiters, allocatedLiters),
+        usageCategory,
+      };
+    })
+    .filter((f) => category === 'ALL' || f.usageCategory === category);
+
+  return {
+    success: true,
+    period,
+    category,
+    farmers: items,
+  };
+}

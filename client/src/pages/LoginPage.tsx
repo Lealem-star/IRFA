@@ -170,7 +170,7 @@ export const LoginPage: React.FC = () => {
       {/* ================= Bottom End Credits (Left & Right Ends) ================= */}
       <footer className="absolute bottom-0 inset-x-0 w-full px-5 sm:px-8 py-2.5 flex flex-col sm:flex-row items-center justify-between gap-1 text-[11px] font-medium text-gray-800 bg-white/40 backdrop-blur-xs select-text border-t border-white/30 z-20">
         <div className="drop-shadow-2xs">
-          {t('Powered by Bahir Dar City Administration Office of Agriculture')}
+          {t('Bahir Dar City Administration Department of Agriculture')}
         </div>
         <div className="drop-shadow-2xs font-semibold text-gray-900">
           {t('Developed by Enqopa Technologies PLC')}

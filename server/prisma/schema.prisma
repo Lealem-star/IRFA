@@ -133,6 +133,7 @@ model FuelStation {
   transactions        FuelTransaction[]
   verificationLogs    VerificationLog[]
   shortages           FuelShortage[]
+  offlineDiscrepancies OfflineDiscrepancy[]
 
   @@map("fuel_stations")
 }
@@ -164,6 +165,10 @@ model User {
   requestHistories           FuelRequestHistory[]
   reportedShortages          FuelShortage[]             @relation("ReportedShortages")
   reviewedShortages          FuelShortage[]             @relation("ReviewedShortages")
+  reportedDiscrepancies      OfflineDiscrepancy[]       @relation("ReportedDiscrepancies")
+  agReviewedDiscrepancies    OfflineDiscrepancy[]       @relation("AgReviewedDiscrepancies")
+  tradeReviewedDiscrepancies OfflineDiscrepancy[]       @relation("TradeReviewedDiscrepancies")
+  discrepancyHistories       OfflineDiscrepancyHistory[]
 
   @@index([role])
   @@map("users")
@@ -223,6 +228,7 @@ model FuelType {
   authorizations       FuelAuthorization[]
   transactions         FuelTransaction[]
   shortages            FuelShortage[]
+  offlineDiscrepancies OfflineDiscrepancy[]
   createdAt            DateTime           @default(now())
   updatedAt            DateTime           @updatedAt
 
@@ -256,6 +262,7 @@ model Farmer {
   authorizations     FuelAuthorization[]
   transactions       FuelTransaction[]
   verificationLogs   VerificationLog[]
+  offlineDiscrepancies OfflineDiscrepancy[]
 
   @@index([farmerCode])
   @@index([eligibilityStatus])
@@ -410,6 +417,7 @@ model FuelAuthorization {
   remarks           String?
   assignments       StationAssignment[]
   transactions      FuelTransaction[]
+  offlineDiscrepancies OfflineDiscrepancy[]
   createdAt         DateTime            @default(now())
   updatedAt         DateTime            @updatedAt
 
@@ -561,4 +569,75 @@ model FuelShortage {
   @@index([fuelTypeId])
   @@index([status])
   @@map("fuel_shortages")
+}
+
+enum DiscrepancyStatus {
+  REPORTED
+  UNDER_INVESTIGATION
+  VERIFIED_PHYSICAL_DISPENSE
+  DISMISSED_NO_DISPENSE
+  RESOLVED
+}
+
+model OfflineDiscrepancy {
+  id                              String                      @id @default(uuid())
+  clientTxId                      String                      @unique
+  fuelStationId                   String
+  fuelStation                     FuelStation                 @relation(fields: [fuelStationId], references: [id], onDelete: Restrict)
+  reportedById                    String
+  reportedBy                      User                        @relation("ReportedDiscrepancies", fields: [reportedById], references: [id], onDelete: Restrict)
+  farmerId                        String?
+  farmer                          Farmer?                     @relation(fields: [farmerId], references: [id], onDelete: Restrict)
+  farmerCodeSnapshot              String
+  farmerNameSnapshot              String
+  fuelAuthorizationId             String?
+  fuelAuthorization             FuelAuthorization?          @relation(fields: [fuelAuthorizationId], references: [id], onDelete: Restrict)
+  fuelTypeId                      String?
+  fuelType                        FuelType?                   @relation(fields: [fuelTypeId], references: [id], onDelete: Restrict)
+  fuelTypeNameSnapshot            String
+  quantityLiters                  Decimal                     @db.Decimal(10, 2)
+  localNotes                      String?                     @db.Text
+  localCreatedAt                  DateTime?
+  localTimestampValid             Boolean                     @default(false)
+  reportedAt                      DateTime                    @default(now())
+  subCityIdSnapshot               String?
+  subCityNameSnapshot             String?
+  stationAssignmentStatusSnapshot String?
+  failureCode                     String?
+  failureReason                   String?                     @db.Text
+  status                          DiscrepancyStatus           @default(REPORTED)
+  agricultureNotes                String?                     @db.Text
+  agricultureReviewedById         String?
+  agricultureReviewedBy           User?                       @relation("AgReviewedDiscrepancies", fields: [agricultureReviewedById], references: [id], onDelete: Restrict)
+  agricultureReviewedAt           DateTime?
+  reviewedById                    String?
+  reviewedBy                      User?                       @relation("TradeReviewedDiscrepancies", fields: [reviewedById], references: [id], onDelete: Restrict)
+  reviewedAt                      DateTime?
+  reviewNotes                     String?                     @db.Text
+  evidenceRef                     String?
+  history                         OfflineDiscrepancyHistory[]
+  createdAt                       DateTime                    @default(now())
+  updatedAt                       DateTime                    @updatedAt
+
+  @@index([fuelStationId, status])
+  @@index([farmerId])
+  @@index([status, reportedAt])
+  @@map("offline_discrepancies")
+}
+
+model OfflineDiscrepancyHistory {
+  id            String             @id @default(uuid())
+  discrepancyId String
+  discrepancy   OfflineDiscrepancy @relation(fields: [discrepancyId], references: [id], onDelete: Restrict)
+  action        String
+  fromStatus    DiscrepancyStatus?
+  toStatus      DiscrepancyStatus
+  actorId       String
+  actor         User               @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  notes         String?            @db.Text
+  evidenceRef   String?
+  createdAt     DateTime           @default(now())
+
+  @@index([discrepancyId, createdAt])
+  @@map("offline_discrepancy_histories")
 }

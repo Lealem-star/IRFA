@@ -32,6 +32,8 @@ export const ScannerDispenseView: React.FC<ScannerDispenseViewProps> = ({
   const remainingLiters = Number(authorization.remainingLiters);
   const monthlyRemainingLiters = Number(authorization.monthlyRemainingLiters);
   const maxAvailableLiters = Math.min(remainingLiters, monthlyRemainingLiters);
+  const isOfflineReference =
+    authorization.verificationToken === 'OFFLINE_CACHED' || !navigator.onLine;
 
   // Initial preset: 50L or max remaining
   const [liters, setLiters] = useState<number>(() => {
@@ -221,9 +223,14 @@ export const ScannerDispenseView: React.FC<ScannerDispenseViewProps> = ({
 
         {/* Action Buttons */}
         <div className="space-y-2 pt-2 border-t border-slate-100">
+          {isOfflineReference && (
+            <div role="alert" className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-medium">
+              {t('Offline Mode: Physical fuel dispensing is disabled without an active server connection. Reconnect and re-scan to dispense.')}
+            </div>
+          )}
           <button
             type="submit"
-            disabled={!isValid || isSubmitting}
+            disabled={!isValid || isSubmitting || isOfflineReference}
             className="w-full py-4 px-6 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white rounded-2xl font-black text-sm tracking-wide shadow-lg shadow-emerald-600/30 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
           >
             {isSubmitting ? (

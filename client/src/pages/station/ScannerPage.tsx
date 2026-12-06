@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
@@ -8,9 +8,18 @@ import { ScannerAuthorizedView } from './scanner/ScannerAuthorizedView';
 import { ScannerRejectedView } from './scanner/ScannerRejectedView';
 import { ScannerDispenseView } from './scanner/ScannerDispenseView';
 import { ScannerReceiptView } from './scanner/ScannerReceiptView';
-import { Loader2 } from 'lucide-react';
+import { Loader2, Wifi, WifiOff } from 'lucide-react';
 import { resolveBlockGuidance } from '../../utils/blockGuidance';
 import { useLanguage } from '../../context/LanguageContext';
+import {
+  canAttemptPhysicalDispense,
+  loadOfflineRoster,
+  loadPreservedOfflineRecordsSafe,
+  OFFLINE_DISPENSE_DISABLED_MESSAGE,
+  PendingOfflineDispense,
+  refreshStationOfflineRoster,
+} from '../../utils/offlineStationStore';
+import { PreservedOfflineRecordsModal } from '../../components/station/PreservedOfflineRecordsModal';
 
 export type StationWorkflowStep =
   | 'SCANNING'
@@ -41,20 +50,121 @@ export const ScannerPage: React.FC = () => {
   const [receiptData, setReceiptData] = useState<FuelTransaction | null>(null);
   const [remainingAfter, setRemainingAfter] = useState<number>(0);
 
+  const stationId = user?.fuelStationId || user?.fuelStation?.id || '';
   const stationName = user?.fuelStation?.name || 'Tana Energy Fuel Station';
   const stationCode = user?.fuelStation?.code || 'BD-ST-01';
 
-  // Execute verification against existing backend endpoint
+  const [isOnline, setIsOnline] = useState<boolean>(() => navigator.onLine);
+  const [preservedRecords, setPreservedRecords] = useState<PendingOfflineDispense[]>([]);
+  const [preservedStorageError, setPreservedStorageError] = useState<string | null>(null);
+  const [isPreservedModalOpen, setIsPreservedModalOpen] = useState(false);
+
+  const refreshQueueCount = useCallback(async () => {
+    if (!stationId) return;
+    const res = await loadPreservedOfflineRecordsSafe(stationId);
+    setPreservedRecords(res.records);
+    setPreservedStorageError(res.storageError);
+  }, [stationId]);
+
+  useEffect(() => {
+    refreshQueueCount();
+    if (stationId && navigator.onLine) {
+      refreshStationOfflineRoster(stationId).catch(() => {});
+    }
+
+    const onOnline = () => {
+      setIsOnline(true);
+      if (stationId) {
+        refreshStationOfflineRoster(stationId).catch(() => {});
+      }
+    };
+    const onOffline = () => {
+      setIsOnline(false);
+    };
+
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    return () => {
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+    };
+  }, [stationId, refreshQueueCount]);
+
+  const verifyOffline = async (codeToVerify: string): Promise<boolean> => {
+    if (!stationId) return false;
+    const cache = await loadOfflineRoster(stationId);
+    if (!cache) {
+      setRejectionReason(t('Offline mode: no cached station roster available. Connect once online to cache farmers.'));
+      setRejectionCode('OFFLINE_NO_CACHE');
+      setStep('REJECTED');
+      return true;
+    }
+
+    const entry = cache.items.find(
+      (i) => i.qrToken === codeToVerify || i.cardSerialNumber === codeToVerify
+    );
+    if (!entry) {
+      setRejectionReason(t('Farmer card not found in cached station roster.'));
+      setRejectionCode('OFFLINE_NOT_FOUND');
+      setStep('REJECTED');
+      return true;
+    }
+
+    const pending = preservedRecords;
+    const pendingByAuth = new Map<string, number>();
+    for (const p of pending) {
+      pendingByAuth.set(p.authorizationId, (pendingByAuth.get(p.authorizationId) || 0) + p.quantityLiters);
+    }
+
+    const adjustedAuths = entry.availableAuthorizations
+      .map((a) => {
+        const queued = pendingByAuth.get(a.id) || 0;
+        const rem = Math.max(0, a.remainingLiters - queued);
+        const monthlyRem = Math.max(0, a.monthlyRemainingLiters - queued);
+        return {
+          ...a,
+          remainingLiters: rem,
+          monthlyRemainingLiters: monthlyRem,
+          verificationToken: 'OFFLINE_CACHED',
+        };
+      })
+      .filter((a) => a.remainingLiters > 0 && a.monthlyRemainingLiters > 0);
+
+    if (adjustedAuths.length === 0) {
+      setRejectionReason(t('Offline mode: cached quota exhausted for this farmer.'));
+      setRejectionCode('QUOTA_EXHAUSTED');
+      setStep('REJECTED');
+      return true;
+    }
+
+    setVerifiedData({
+      farmer: entry.farmer as any,
+      authorization: adjustedAuths[0] as any,
+      availableAuthorizations: adjustedAuths as any,
+    });
+    setRejectionCode(null);
+    setStep('AUTHORIZED');
+    return true;
+  };
+
+  // Execute verification against existing backend endpoint (with offline fallback)
   const executeVerification = async (codeToVerify: string) => {
     if (!codeToVerify.trim()) return;
+    const trimmed = codeToVerify.trim();
 
-    setAttemptedCode(codeToVerify.trim());
+    setAttemptedCode(trimmed);
     setIsVerifying(true);
     setStep('VERIFYING');
 
+    if (!navigator.onLine) {
+      await verifyOffline(trimmed);
+      setIsVerifying(false);
+      return;
+    }
+
     try {
       const res = await api.post('/verification/verify', {
-        qrTokenOrCode: codeToVerify.trim(),
+        qrTokenOrCode: trimmed,
       });
 
       if (res.data.success && res.data.verified) {
@@ -67,22 +177,36 @@ export const ScannerPage: React.FC = () => {
         setStep('REJECTED');
       }
     } catch (err: any) {
-      const reason =
-        err.response?.data?.rejectionReason ||
-        err.response?.data?.message ||
-        t('Verification failed: Record not recognized or ineligible.');
-      setRejectionReason(reason);
-      setRejectionCode(err.response?.data?.code || null);
-      setStep('REJECTED');
+      if (!err.response) {
+        await verifyOffline(trimmed);
+      } else {
+        const reason =
+          err.response?.data?.rejectionReason ||
+          err.response?.data?.message ||
+          t('Verification failed: Record not recognized or ineligible.');
+        setRejectionReason(reason);
+        setRejectionCode(err.response?.data?.code || null);
+        setStep('REJECTED');
+      }
     } finally {
       setIsVerifying(false);
     }
   };
 
-  // Execute dispensing transaction against existing backend endpoint with SEC-01 idempotency protection
+  // Execute dispensing transaction (server-verified online only)
   const executeDispense = async (quantityLiters: number, notes: string) => {
     if (!verifiedData) return;
     if (isDispenseSubmitting) return; // Guard against concurrent button clicks
+
+    if (
+      !canAttemptPhysicalDispense({
+        isOnline: navigator.onLine,
+        verificationToken: verifiedData.authorization.verificationToken,
+      })
+    ) {
+      setDispenseError(t(OFFLINE_DISPENSE_DISABLED_MESSAGE));
+      return;
+    }
 
     setIsDispenseSubmitting(true);
     setDispenseError(null);
@@ -101,7 +225,10 @@ export const ScannerPage: React.FC = () => {
         setStep('RECEIPT');
       }
     } catch (err: any) {
-      const rawMsg = err.response?.data?.message || t('Dispensing transaction failed. Please retry.');
+      const rawMsg =
+        !err.response
+          ? t(OFFLINE_DISPENSE_DISABLED_MESSAGE)
+          : err.response?.data?.message || t('Dispensing transaction failed. Please retry.');
       const code = err.response?.data?.code;
       const g = resolveBlockGuidance(code, rawMsg);
       setDispenseError(`${g.reasonAm} (${g.responsibleOfficeAm}) — ${rawMsg}`);
@@ -128,6 +255,32 @@ export const ScannerPage: React.FC = () => {
         step === 'SCANNING' ? 'bg-slate-950 h-full' : 'bg-gov-bg min-h-full py-4 sm:py-6 overflow-y-auto'
       }`}
     >
+      {/* Offline Reference / Pending Queue Notice */}
+      {(!isOnline || preservedRecords.length > 0 || preservedStorageError) && (
+        <div
+          className={`px-3 py-1.5 text-[11px] font-medium flex flex-wrap items-center justify-between gap-2 ${
+            isOnline ? 'bg-amber-50 text-amber-900 border-b border-amber-200' : 'bg-rose-900 text-white'
+          }`}
+        >
+          <span className="inline-flex items-center gap-1.5">
+            {isOnline ? <Wifi size={13} /> : <WifiOff size={13} />}
+            {!isOnline
+              ? t('Offline Mode: Cached roster is read-only. Dispensing requires an active server connection.')
+              : preservedStorageError
+              ? t(preservedStorageError)
+              : `${preservedRecords.length} ${t('existing unconfirmed offline record(s) preserved locally')}`}
+          </span>
+          {(preservedRecords.length > 0 || preservedStorageError) && (
+            <button
+              type="button"
+              onClick={() => setIsPreservedModalOpen(true)}
+              className="px-2 py-0.5 rounded bg-white/90 text-amber-900 text-[10px] font-semibold border border-amber-300 hover:bg-white"
+            >
+              {t('View Preserved Records')}
+            </button>
+          )}
+        </div>
+      )}
       {/* 1. STEP: SCANNING (Camera View) */}
       {step === 'SCANNING' && (
         <ScannerCameraView
@@ -201,6 +354,15 @@ export const ScannerPage: React.FC = () => {
           onExit={() => navigate('/dashboard')}
         />
       )}
+
+      <PreservedOfflineRecordsModal
+        isOpen={isPreservedModalOpen}
+        onClose={() => setIsPreservedModalOpen(false)}
+        records={preservedRecords}
+        storageError={preservedStorageError}
+        stationName={stationName}
+        stationId={stationId}
+      />
     </div>
   );
 };

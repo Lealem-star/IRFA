@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import api from '../../services/api';
 import { SystemSetting } from '../../types';
-import { Settings, Save, CheckCircle2 } from 'lucide-react';
+import { Settings, Save, CheckCircle2, Code2, RefreshCw } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 
 export const SettingsPage: React.FC = () => {
@@ -10,6 +10,22 @@ export const SettingsPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [savedSuccess, setSavedSuccess] = useState(false);
+  const [devInfo, setDevInfo] = useState<any>(null);
+  const [devLoading, setDevLoading] = useState(false);
+
+  const fetchDeveloperOptions = async () => {
+    setDevLoading(true);
+    try {
+      const res = await api.get('/system/developer-options');
+      if (res.data?.success) {
+        setDevInfo(res.data.developerOptions);
+      }
+    } catch {
+      // Ignore if unavailable
+    } finally {
+      setDevLoading(false);
+    }
+  };
 
   const fetchSettings = async () => {
     setLoading(true);
@@ -27,6 +43,7 @@ export const SettingsPage: React.FC = () => {
 
   useEffect(() => {
     fetchSettings();
+    fetchDeveloperOptions();
   }, []);
 
   const handleChange = (key: string, value: string) => {
@@ -106,6 +123,60 @@ export const SettingsPage: React.FC = () => {
           ))}
         </div>
       </form>
+
+      {/* Developer Options (SYSTEM_ADMIN Only) */}
+      <section className="bg-white border border-gov-line rounded-[13px] p-4 sm:p-6 shadow-sm space-y-4 min-w-0">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <Code2 size={18} className="text-gov-blue" />
+            <div>
+              <h2 className="text-sm font-bold text-gov-ink">{t('Developer Options')}</h2>
+              <p className="text-[11px] text-gov-muted">
+                {t('Technical diagnostics, calendar timezone verification, and runtime controls (System Admin only)')}
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={fetchDeveloperOptions}
+            disabled={devLoading}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold border border-gov-line rounded-lg hover:bg-slate-50 text-gov-ink disabled:opacity-50"
+          >
+            <RefreshCw size={13} className={devLoading ? 'animate-spin' : ''} />
+            {t('Refresh')}
+          </button>
+        </div>
+
+        {devInfo ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
+            <div className="p-3 bg-slate-50 rounded-lg border border-slate-200">
+              <div className="text-[10px] font-semibold uppercase text-gov-muted">{t('Environment & Runtime')}</div>
+              <div className="font-mono font-bold text-gov-ink mt-1">{devInfo.environment} · {devInfo.nodeVersion}</div>
+              <div className="text-[11px] text-gov-muted mt-0.5">{devInfo.platform} · {devInfo.memoryUsageMb} MB RSS</div>
+            </div>
+            <div className="p-3 bg-slate-50 rounded-lg border border-slate-200">
+              <div className="text-[10px] font-semibold uppercase text-gov-muted">{t('Database Ping & Uptime')}</div>
+              <div className="font-mono font-bold text-emerald-700 mt-1">{devInfo.databaseLatencyMs} ms</div>
+              <div className="text-[11px] text-gov-muted mt-0.5">{t('Uptime')}: {Math.floor(devInfo.uptimeSeconds / 60)}m</div>
+            </div>
+            <div className="p-3 bg-slate-50 rounded-lg border border-slate-200">
+              <div className="text-[10px] font-semibold uppercase text-gov-muted">{t('Reporting Timezone')}</div>
+              <div className="font-mono font-bold text-gov-ink mt-1">{devInfo.reportingTimezone}</div>
+              <div className="text-[11px] text-gov-muted mt-0.5">
+                {devInfo.currentEthiopianPeriod.day} {devInfo.currentEthiopianPeriod.monthName} {devInfo.currentEthiopianPeriod.year} EC
+              </div>
+            </div>
+            <div className="p-3 bg-slate-50 rounded-lg border border-slate-200 sm:col-span-2 lg:col-span-3">
+              <div className="text-[10px] font-semibold uppercase text-gov-muted">{t('Ethiopian Month UTC Bounds')}</div>
+              <div className="font-mono text-[11px] text-gov-ink mt-1 break-all">
+                {devInfo.ethiopianMonthBoundsUtc.start} → {devInfo.ethiopianMonthBoundsUtc.nextStart}
+              </div>
+            </div>
+          </div>
+        ) : (
+          <p className="text-xs text-gov-muted">{t('Loading diagnostics...')}</p>
+        )}
+      </section>
     </div>
   );
 };

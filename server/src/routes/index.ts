@@ -14,6 +14,7 @@ import * as txCtrl from '../controllers/transaction.controller.js';
 import * as reportCtrl from '../controllers/report.controller.js';
 import * as sysCtrl from '../controllers/system.controller.js';
 import * as dashCtrl from '../controllers/dashboard.controller.js';
+import * as reconCtrl from '../controllers/reconciliation.controller.js';
 import { loginRateLimiter } from '../middleware/rateLimiter.js';
 import { ensureReferenceData } from '../utils/ensureReferenceData.js';
 import prisma from '../config/db.js';
@@ -30,6 +31,7 @@ router.post('/auth/change-password', authenticateJWT, authCtrl.changePassword);
 
 // ==================== DASHBOARD ====================
 router.get('/dashboard/stats', authenticateJWT, dashCtrl.getDashboardStats);
+router.get('/dashboard/agriculture-farmers', authenticateJWT, requireRole('AGRICULTURE_OFFICE'), dashCtrl.getAgricultureFarmers);
 
 // ==================== METADATA HELPERS (SubCities, Kebeles, FuelTypes, Stations) ====================
 router.get('/meta/sub-cities', authenticateJWT, async (_req, res) => {
@@ -318,7 +320,54 @@ router.post(
   requireStationScope,
   txCtrl.dispenseFuel
 );
+router.get(
+  '/transactions/offline-roster',
+  authenticateJWT,
+  requireRole('STATION_ADMIN'),
+  requireStationScope,
+  txCtrl.getOfflineStationRoster
+);
+router.post(
+  '/transactions/sync',
+  authenticateJWT,
+  requireRole('STATION_ADMIN'),
+  requireStationScope,
+  txCtrl.syncOfflineTransactions
+);
 router.get('/transactions', authenticateJWT, disallowAdminOperational, txCtrl.listTransactions);
+
+// ==================== HISTORICAL OFFLINE RECONCILIATION ====================
+router.post(
+  '/reconciliation/discrepancies/report-historical',
+  authenticateJWT,
+  requireRole('STATION_ADMIN'),
+  requireStationScope,
+  reconCtrl.reportHistoricalDiscrepancies
+);
+router.get(
+  '/reconciliation/discrepancies',
+  authenticateJWT,
+  requireRole('STATION_ADMIN', 'TRADE_OFFICE', 'AGRICULTURE_OFFICE', 'SYSTEM_ADMIN'),
+  reconCtrl.listDiscrepancyReports
+);
+router.get(
+  '/reconciliation/discrepancies/:id',
+  authenticateJWT,
+  requireRole('STATION_ADMIN', 'TRADE_OFFICE', 'AGRICULTURE_OFFICE', 'SYSTEM_ADMIN'),
+  reconCtrl.getDiscrepancyReportById
+);
+router.patch(
+  '/reconciliation/discrepancies/:id/agriculture-findings',
+  authenticateJWT,
+  requireRole('AGRICULTURE_OFFICE'),
+  reconCtrl.submitAgricultureFindings
+);
+router.patch(
+  '/reconciliation/discrepancies/:id/review',
+  authenticateJWT,
+  requireRole('TRADE_OFFICE'),
+  reconCtrl.reviewDiscrepancyReport
+);
 
 // ==================== REPORTS & MONITORING ====================
 router.get('/reports/overview', authenticateJWT, requireRole('AGRICULTURE_OFFICE', 'TRADE_OFFICE'), reportCtrl.getReportsOverview);
@@ -338,6 +387,7 @@ router.post('/system/users/:id/reset-password', authenticateJWT, requireRole('SY
 router.get('/system/settings', authenticateJWT, requireRole('SYSTEM_ADMIN'), sysCtrl.listSettings);
 router.put('/system/settings', authenticateJWT, requireRole('SYSTEM_ADMIN'), sysCtrl.updateSettings);
 router.get('/system/health', authenticateJWT, requireRole('SYSTEM_ADMIN'), sysCtrl.getSystemHealth);
+router.get('/system/developer-options', authenticateJWT, requireRole('SYSTEM_ADMIN'), sysCtrl.getDeveloperOptions);
 router.get('/system/audit-logs', authenticateJWT, requireRole('SYSTEM_ADMIN'), sysCtrl.listAuditLogs);
 
 export default router;

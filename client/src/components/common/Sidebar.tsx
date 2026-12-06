@@ -50,7 +50,10 @@ export const Sidebar: React.FC = () => {
       },
       {
         group: 'MONITORING',
-        items: [{ label: 'Reports', path: '/reports', icon: <FileText size={17} /> }],
+        items: [
+          { label: 'Reports', path: '/reports', icon: <FileText size={17} /> },
+          { label: 'Offline Reconciliation', path: '/reconciliation', icon: <Shield size={17} /> },
+        ],
       },
     ],
     TRADE_OFFICE: [
@@ -61,6 +64,7 @@ export const Sidebar: React.FC = () => {
           { label: 'Monthly Request Review', path: '/trade/requests', icon: <ClipboardCheck size={17} /> },
           { label: 'Sub-City Station Assignments', path: '/trade/stations', icon: <Building2 size={17} /> },
           { label: 'Fuel Station Representatives', path: '/trade/representatives', icon: <UserCheck size={17} /> },
+          { label: 'Offline Reconciliation', path: '/reconciliation', icon: <Shield size={17} /> },
           { label: 'Reports', path: '/reports', icon: <FileText size={17} /> },
         ],
       },
@@ -72,6 +76,7 @@ export const Sidebar: React.FC = () => {
           { label: 'Dashboard', path: '/dashboard', icon: <LayoutDashboard size={17} /> },
           { label: 'Card and QR Verification', path: '/scanner', icon: <ScanLine size={17} /> },
           { label: 'Fuel Dispensing Transactions', path: '/transactions', icon: <Receipt size={17} /> },
+          { label: 'Offline Reconciliation', path: '/reconciliation', icon: <Shield size={17} /> },
         ],
       },
     ],
@@ -83,6 +88,7 @@ export const Sidebar: React.FC = () => {
           { label: 'User and Role Administration', path: '/sysadmin/users', icon: <UserCheck size={17} /> },
           { label: 'System Configuration', path: '/sysadmin/settings', icon: <Settings size={17} /> },
           { label: 'Audit Records', path: '/sysadmin/audit', icon: <Shield size={17} /> },
+          { label: 'Offline Reconciliation', path: '/reconciliation', icon: <Shield size={17} /> },
           { label: 'System Health and Diagnostics', path: '/sysadmin/health', icon: <Activity size={17} /> },
         ],
       },

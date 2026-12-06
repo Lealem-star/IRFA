@@ -5,6 +5,7 @@ import { AuthenticatedRequest } from '../types/auth.js';
 import { createUserSchema, updateUserSchema } from '../validators/auth.validator.js';
 import { logAudit } from '../middleware/audit.js';
 import { UserRole } from '@prisma/client';
+import { ADDIS_ABABA_TIMEZONE, currentEthiopian, ethiopianMonthBounds, ethiopianMonthName } from '../utils/ethiopianCalendar.js';
 
 export const listUsers = async (_req: AuthenticatedRequest, res: Response): Promise<void> => {
   try {
@@ -282,6 +283,68 @@ export const getSystemHealth = async (_req: AuthenticatedRequest, res: Response)
       },
     });
   }
+};
+
+export async function buildDeveloperDiagnostics(db: typeof prisma = prisma) {
+  const pingStart = Date.now();
+  await db.$queryRaw`SELECT 1`;
+  const databaseLatencyMs = Date.now() - pingStart;
+
+  const now = new Date();
+  const eth = currentEthiopian(now);
+  const bounds = ethiopianMonthBounds(eth.year, eth.month);
+
+  return {
+    environment: process.env.NODE_ENV || 'development',
+    nodeVersion: process.version,
+    platform: process.platform,
+    uptimeSeconds: Math.floor(process.uptime()),
+    memoryUsageMb: Math.round(process.memoryUsage().rss / (1024 * 1024)),
+    databaseLatencyMs,
+    reportingTimezone: ADDIS_ABABA_TIMEZONE,
+    currentEthiopianPeriod: {
+      month: eth.month,
+      year: eth.year,
+      monthName: ethiopianMonthName(eth.month),
+      day: eth.day,
+    },
+    ethiopianMonthBoundsUtc: {
+      start: bounds.start.toISOString(),
+      nextStart: bounds.nextStart.toISOString(),
+    },
+    stationOfflineSyncSupported: false,
+  };
+}
+
+export function sanitizeDiagnosticError(error: unknown): string {
+  const raw = error instanceof Error ? `${error.name}: ${error.message}` : String(error ?? 'Unknown error');
+  return raw
+    .replace(/[a-zA-Z][a-zA-Z0-9+.-]*:\/\/[^\s]+/g, '[REDACTED_URI]')
+    .replace(/(password|pwd|secret|token|key)\s*[:=]\s*[^\s,;]+/gi, '$1=[REDACTED]')
+    .slice(0, 240);
+}
+
+export async function handleGetDeveloperOptions(
+  res: Response,
+  db: typeof prisma = prisma
+): Promise<void> {
+  try {
+    const developerOptions = await buildDeveloperDiagnostics(db);
+    res.json({ success: true, developerOptions });
+  } catch (error) {
+    console.error(
+      JSON.stringify({
+        event: 'DEVELOPER_DIAGNOSTICS_ERROR',
+        message: sanitizeDiagnosticError(error),
+        timestamp: new Date().toISOString(),
+      })
+    );
+    res.status(500).json({ success: false, message: 'Failed to retrieve developer diagnostics' });
+  }
+}
+
+export const getDeveloperOptions = async (_req: AuthenticatedRequest, res: Response): Promise<void> => {
+  await handleGetDeveloperOptions(res);
 };
 
 export const listAuditLogs = async (req: AuthenticatedRequest, res: Response): Promise<void> => {

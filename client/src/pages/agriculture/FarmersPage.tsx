@@ -20,6 +20,7 @@ export const FarmersPage: React.FC = () => {
   const [kebeleFilter, setKebeleFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [fuelFilter, setFuelFilter] = useState('');
+  const [distributionFilter, setDistributionFilter] = useState('');
 
   // Modals
   const [showRegisterModal, setShowRegisterModal] = useState(false);
@@ -65,6 +66,7 @@ export const FarmersPage: React.FC = () => {
             kebeleId: kebeleFilter || undefined,
             eligibilityStatus: statusFilter || undefined,
             fuelType: fuelFilter || undefined,
+            distributionStatus: distributionFilter || undefined,
             limit: 50,
           },
         }),
@@ -90,7 +92,7 @@ export const FarmersPage: React.FC = () => {
 
   useEffect(() => {
     fetchFarmers();
-  }, [search, subCityFilter, kebeleFilter, statusFilter, fuelFilter]);
+  }, [search, subCityFilter, kebeleFilter, statusFilter, fuelFilter, distributionFilter]);
 
   const handlePhotoSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     setPhotoError(null);
@@ -363,7 +365,7 @@ export const FarmersPage: React.FC = () => {
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder={t('Search by name, Farmer ID, or phone...')}
+            placeholder={t('Search by name, Farmer ID, QR code, or phone...')}
             className="w-full pl-9 pr-3 py-2 border border-gov-line rounded-[8px] text-xs text-gov-ink placeholder:text-gray-400 focus:outline-none focus:border-gov-blue bg-white"
           />
           <Search size={15} className="absolute left-3 top-2.5 text-gov-muted" />
@@ -421,6 +423,17 @@ export const FarmersPage: React.FC = () => {
           <option value="UNDER_REVIEW">{t('Under Review')}</option>
           <option value="SUSPENDED">{t('Suspended')}</option>
           <option value="INELIGIBLE">{t('Ineligible')}</option>
+        </select>
+
+        <select
+          value={distributionFilter}
+          onChange={(e) => setDistributionFilter(e.target.value)}
+          className="w-full sm:w-auto max-w-full border border-gov-line rounded-[8px] px-3 py-2 text-xs text-gov-ink bg-white focus:outline-none"
+        >
+          <option value=""> {t('All Distribution')}</option>
+          <option value="ACTIVE_APPROVED">{t('Active / Approved')}</option>
+          <option value="SUSPENDED_REJECTED">{t('Suspended / Rejected')}</option>
+          <option value="OTHERS">{t('Others')}</option>
         </select>
 
         <button
@@ -557,6 +570,9 @@ export const FarmersPage: React.FC = () => {
                 <th className="p-3 text-[10px] font-bold text-gov-muted uppercase tracking-wider">
                   {t('Eligibility')}
                 </th>
+                <th className="p-3 text-[10px] font-bold text-gov-muted uppercase tracking-wider">
+                  {t('Distribution')}
+                </th>
                 <th className="p-3 text-[10px] font-bold text-gov-muted uppercase tracking-wider text-right">
                   {t('Action')}
                 </th>
@@ -633,6 +649,19 @@ export const FarmersPage: React.FC = () => {
                   </td>
                   <td className="p-3">
                     <StatusBadge status={farmer.eligibilityStatus} />
+                  </td>
+                  <td className="p-3">
+                    <StatusBadge status={(farmer as any).distributionStatus || 'OTHERS'} />
+                    {Array.isArray((farmer as any).distributionSummary?.byFuelType) &&
+                      (farmer as any).distributionSummary.byFuelType.length > 0 && (
+                        <div className="mt-1 space-y-0.5 text-[10px] font-mono text-gov-muted">
+                          {(farmer as any).distributionSummary.byFuelType.map((ft: any) => (
+                            <div key={ft.fuelTypeId}>
+                              {ft.fuelTypeCode || ft.fuelTypeName}: {ft.dispensedLiters}/{ft.allocatedLiters} L
+                            </div>
+                          ))}
+                        </div>
+                      )}
                   </td>
                   <td className="p-3 text-right">
                     <div className="inline-flex items-center justify-end gap-1.5">

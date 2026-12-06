@@ -15,6 +15,7 @@ import {
   ArrowLeft,
 } from 'lucide-react';
 import { useLanguage } from '../../../context/LanguageContext';
+import { getReceiptStatusPresentation } from '../../../utils/receiptPresentation';
 
 interface ScannerReceiptViewProps {
   receipt: FuelTransaction;
@@ -32,6 +33,14 @@ export const ScannerReceiptView: React.FC<ScannerReceiptViewProps> = ({
   onExit,
 }) => {
   const { t, language } = useLanguage();
+  const presentation = getReceiptStatusPresentation(receipt.status);
+  const bannerColorClass =
+    presentation.bannerTone === 'amber'
+      ? 'bg-amber-600 shadow-amber-600/20'
+      : presentation.bannerTone === 'rose'
+      ? 'bg-rose-600 shadow-rose-600/20'
+      : 'bg-emerald-600 shadow-emerald-600/20';
+
   const handlePrint = () => {
     printReceiptDocument(
       receipt.receiptNumber,
@@ -43,22 +52,22 @@ export const ScannerReceiptView: React.FC<ScannerReceiptViewProps> = ({
 
   return (
     <div className="w-full max-w-md mx-auto p-4 sm:p-6 space-y-4 animate-fade-in">
-      {/* 1. Success Banner */}
-      <div className="bg-emerald-600 text-white rounded-2xl p-4 sm:p-5 shadow-lg shadow-emerald-600/20 text-center space-y-1.5">
+      {/* 1. Status Banner */}
+      <div className={`${bannerColorClass} text-white rounded-2xl p-4 sm:p-5 shadow-lg text-center space-y-1.5`}>
         <div className="w-12 h-12 rounded-full bg-white/20 backdrop-blur-md flex items-center justify-center mx-auto shadow-inner">
           <CheckCircle2 size={26} className="text-white" />
         </div>
         <div>
-          <div className="text-[10px] font-black uppercase tracking-widest text-emerald-100">
-            {t('Transaction Complete')}
+          <div className="text-[10px] font-black uppercase tracking-widest text-white/90">
+            {t(presentation.eyebrow)}
           </div>
           <h2 className="text-base sm:text-lg font-black tracking-tight text-white mt-0.5">
-            {t('DISPENSING COMPLETED SUCCESSFULLY')}
+            {t(presentation.headline)}
           </h2>
         </div>
       </div>
 
-      {/* 2. Official Government Styled Digital Receipt */}
+      {/* 2. Receipt Card */}
       <div id="printable-card" className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4 text-xs">
         {/* Bureau & System Header */}
         <div className="text-center pb-3.5 border-b border-dashed border-slate-200 flex flex-col items-center">
@@ -73,8 +82,8 @@ export const ScannerReceiptView: React.FC<ScannerReceiptViewProps> = ({
               ? 'የባሕር ዳር ከተማ አስተዳደር ግብርና መምሪያ'
               : 'Bahir Dar City Administration Office of Agriculture'}
           </h3>
-          <div className="text-[10px] font-semibold text-slate-400 mt-0.5 uppercase tracking-wider">
-            {t('Official Fuel Coupon Dispensing Receipt')}
+          <div className="text-[10px] font-semibold text-slate-500 mt-0.5 uppercase tracking-wider">
+            {t(presentation.documentLabel)}
           </div>
           <div className="mt-2 inline-block px-3 py-1 bg-slate-100 rounded-md font-mono font-black text-xs text-blue-700">
             #{receipt.receiptNumber}

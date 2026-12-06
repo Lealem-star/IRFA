@@ -20,9 +20,20 @@ import {
   Gauge,
   Layers,
   RefreshCw,
+  Search,
   ShieldCheck,
   Users,
+  Wifi,
+  WifiOff,
+  X,
 } from 'lucide-react';
+import {
+  loadOfflineRoster,
+  loadPreservedOfflineRecordsSafe,
+  PendingOfflineDispense,
+  refreshStationOfflineRoster,
+} from '../utils/offlineStationStore';
+import { PreservedOfflineRecordsModal } from '../components/station/PreservedOfflineRecordsModal';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import api from '../services/api';
@@ -164,7 +175,7 @@ export const DashboardPage: React.FC = () => {
 
       {/* Role Dashboards */}
       {!loading && !error && data?.role === 'agriculture' && (
-        <AgricultureDashboardView data={data} t={t} />
+        <AgricultureDashboardView data={data} t={t} navigate={navigate} />
       )}
       {!loading && !error && data?.role === 'trade' && (
         <TradeDashboardView data={data} t={t} navigate={navigate} />
@@ -186,21 +197,88 @@ export const DashboardPage: React.FC = () => {
 };
 
 /* ==================== AGRICULTURE OFFICE ==================== */
+interface AgricultureUsageFarmerItem {
+  id: string;
+  farmerCode: string;
+  fullName: string;
+  subCityName: string;
+  kebeleName: string;
+  allocatedLiters: number;
+  dispensedLiters: number;
+  remainingLiters: number;
+  utilizationPercentage: number;
+  usageCategory: 'NOT_USED' | 'PARTIALLY_USED' | 'FULLY_USED';
+}
+
 const AgricultureDashboardView: React.FC<{
   data: AgricultureDashboardData;
   t: (k: string) => string;
-}> = ({ data, t }) => {
-  const { kpis } = data;
+  navigate: (path: string) => void;
+}> = ({ data, t, navigate }) => {
+  const { kpis, period } = data;
+  const [modalCategory, setModalCategory] = useState<'ALL' | 'NOT_USED' | 'PARTIALLY_USED' | 'FULLY_USED' | null>(null);
+  const [modalFarmers, setModalFarmers] = useState<AgricultureUsageFarmerItem[]>([]);
+  const [modalLoading, setModalLoading] = useState(false);
+  const [modalError, setModalError] = useState<string | null>(null);
+  const [modalSearch, setModalSearch] = useState('');
+
+  const openFarmerListModal = async (category: 'ALL' | 'NOT_USED' | 'PARTIALLY_USED' | 'FULLY_USED') => {
+    setModalCategory(category);
+    setModalSearch('');
+    setModalLoading(true);
+    setModalError(null);
+    try {
+      const res = await api.get('/dashboard/agriculture-farmers', {
+        params: { category, month: period.month, year: period.year },
+      });
+      if (res.data?.success) {
+        setModalFarmers(res.data.farmers || []);
+      }
+    } catch (err: any) {
+      setModalError(err.response?.data?.message || t('Failed to load farmer list.'));
+    } finally {
+      setModalLoading(false);
+    }
+  };
+
+  const filteredModalFarmers = modalFarmers.filter((f) => {
+    const q = modalSearch.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      f.fullName.toLowerCase().includes(q) ||
+      f.farmerCode.toLowerCase().includes(q) ||
+      f.subCityName.toLowerCase().includes(q) ||
+      f.kebeleName.toLowerCase().includes(q)
+    );
+  });
+
+  const modalTitle =
+    modalCategory === 'NOT_USED'
+      ? t('Farmers Not Used Fuel')
+      : modalCategory === 'PARTIALLY_USED'
+      ? t('Partially Used Allocation')
+      : modalCategory === 'FULLY_USED'
+      ? t('Fully Used Allocation')
+      : t('Total Eligible Farmers');
+
   return (
     <div className="space-y-5">
       {/* Primary KPIs */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard
-          title={t('Total Eligible Farmers')}
-          value={kpis.totalEligibleFarmers.toLocaleString()}
-          note={`${kpis.notUsedFarmers} ${t('not used')} · ${kpis.partiallyUsedFarmers} ${t('partial')} · ${kpis.fullyUsedFarmers} ${t('full')}`}
-          icon={<Users size={18} />}
-        />
+        <div
+          role="button"
+          tabIndex={0}
+          onClick={() => openFarmerListModal('ALL')}
+          onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && openFarmerListModal('ALL')}
+          className="cursor-pointer rounded-[13px] transition-shadow hover:shadow-md focus:outline-none focus:ring-2 focus:ring-gov-blue"
+        >
+          <StatCard
+            title={t('Total Eligible Farmers')}
+            value={kpis.totalEligibleFarmers.toLocaleString()}
+            note={`${kpis.notUsedFarmers} ${t('not used')} · ${kpis.partiallyUsedFarmers} ${t('partial')} · ${kpis.fullyUsedFarmers} ${t('full')}`}
+            icon={<Users size={18} />}
+          />
+        </div>
         <StatCard
           title={t('Total Allocated')}
           value={formatLiters(kpis.totalAllocatedLiters)}
@@ -221,27 +299,153 @@ const AgricultureDashboardView: React.FC<{
         />
       </div>
 
-      {/* Farmer Usage Classification */}
+      {/* Farmer Usage Classification (Clickable to open modal list) */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <StatCard
-          title={t('Farmers Not Used Fuel')}
-          value={kpis.notUsedFarmers.toLocaleString()}
-          note={t('Zero completed dispensing')}
-          icon={<Users size={18} />}
-        />
-        <StatCard
-          title={t('Partially Used Allocation')}
-          value={kpis.partiallyUsedFarmers.toLocaleString()}
-          note={t('Dispensed > 0 and < allocated')}
-          icon={<Users size={18} />}
-        />
-        <StatCard
-          title={t('Fully Used Allocation')}
-          value={kpis.fullyUsedFarmers.toLocaleString()}
-          note={t('Remaining allocation is zero')}
-          icon={<CheckCircle2 size={18} />}
-        />
+        <div
+          role="button"
+          tabIndex={0}
+          onClick={() => openFarmerListModal('NOT_USED')}
+          onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && openFarmerListModal('NOT_USED')}
+          className="cursor-pointer rounded-[13px] transition-shadow hover:shadow-md focus:outline-none focus:ring-2 focus:ring-gov-blue"
+        >
+          <StatCard
+            title={t('Farmers Not Used Fuel')}
+            value={kpis.notUsedFarmers.toLocaleString()}
+            note={`${t('Zero completed dispensing')} · ${t('Click to view list')}`}
+            icon={<Users size={18} />}
+          />
+        </div>
+        <div
+          role="button"
+          tabIndex={0}
+          onClick={() => openFarmerListModal('PARTIALLY_USED')}
+          onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && openFarmerListModal('PARTIALLY_USED')}
+          className="cursor-pointer rounded-[13px] transition-shadow hover:shadow-md focus:outline-none focus:ring-2 focus:ring-gov-blue"
+        >
+          <StatCard
+            title={t('Partially Used Allocation')}
+            value={kpis.partiallyUsedFarmers.toLocaleString()}
+            note={`${t('Dispensed > 0 and < allocated')} · ${t('Click to view list')}`}
+            icon={<Users size={18} />}
+          />
+        </div>
+        <div
+          role="button"
+          tabIndex={0}
+          onClick={() => openFarmerListModal('FULLY_USED')}
+          onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && openFarmerListModal('FULLY_USED')}
+          className="cursor-pointer rounded-[13px] transition-shadow hover:shadow-md focus:outline-none focus:ring-2 focus:ring-gov-blue"
+        >
+          <StatCard
+            title={t('Fully Used Allocation')}
+            value={kpis.fullyUsedFarmers.toLocaleString()}
+            note={`${t('Remaining allocation is zero')} · ${t('Click to view list')}`}
+            icon={<CheckCircle2 size={18} />}
+          />
+        </div>
       </div>
+
+      {modalCategory && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="ag-farmer-usage-modal-title"
+            className="w-full max-w-3xl rounded-xl bg-white shadow-xl border border-gov-line overflow-hidden flex flex-col max-h-[85vh]"
+          >
+            <div className="flex items-center justify-between px-5 py-4 border-b border-gov-line bg-slate-50">
+              <div>
+                <h2 id="ag-farmer-usage-modal-title" className="text-sm font-bold text-gov-ink">
+                  {modalTitle} ({filteredModalFarmers.length})
+                </h2>
+                <p className="text-[11px] text-gov-muted mt-0.5">
+                  {period.monthName} {period.year} EC
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setModalCategory(null)}
+                aria-label={t('Close')}
+                className="p-1.5 rounded-lg text-slate-500 hover:bg-white hover:text-slate-800"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <div className="px-5 py-3 border-b border-gov-line bg-white">
+              <div className="relative">
+                <input
+                  type="text"
+                  value={modalSearch}
+                  onChange={(e) => setModalSearch(e.target.value)}
+                  placeholder={t('Search by farmer name, code, Sub-City, or Kebele...')}
+                  className="w-full pl-9 pr-3 py-2 border border-gov-line rounded-lg text-xs text-gov-ink focus:outline-none focus:border-gov-blue"
+                />
+                <Search size={14} className="absolute left-3 top-2.5 text-gov-muted" />
+              </div>
+            </div>
+
+            <div className="p-4 sm:p-5 overflow-y-auto flex-1">
+              {modalLoading ? (
+                <div className="flex items-center justify-center py-12">
+                  <div className="w-6 h-6 border-2 border-gov-blue border-t-transparent rounded-full animate-spin" />
+                </div>
+              ) : modalError ? (
+                <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-700">
+                  {modalError}
+                </div>
+              ) : filteredModalFarmers.length === 0 ? (
+                <p className="text-xs text-gov-muted py-10 text-center">
+                  {t('No farmers match this category.')}
+                </p>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-xs">
+                    <thead>
+                      <tr className="border-b border-gov-line text-left text-gov-muted">
+                        <th className="py-2 pr-3">{t('Farmer ID')}</th>
+                        <th className="py-2 pr-3">{t('Full Name')}</th>
+                        <th className="py-2 pr-3">{t('Location')}</th>
+                        <th className="py-2 pr-3 text-right">{t('Allocated')}</th>
+                        <th className="py-2 pr-3 text-right">{t('Dispensed')}</th>
+                        <th className="py-2 text-right">{t('Remaining')}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {filteredModalFarmers.map((f) => (
+                        <tr
+                          key={f.id}
+                          onClick={() => navigate(`/farmers/${f.id}`)}
+                          className="border-b border-slate-100 last:border-0 hover:bg-slate-50 cursor-pointer"
+                        >
+                          <td className="py-2.5 pr-3 font-mono font-semibold text-gov-blue">{f.farmerCode}</td>
+                          <td className="py-2.5 pr-3 font-medium text-gov-ink">{f.fullName}</td>
+                          <td className="py-2.5 pr-3 text-gov-muted">
+                            {f.subCityName} · {f.kebeleName}
+                          </td>
+                          <td className="py-2.5 pr-3 text-right">{formatLiters(f.allocatedLiters)}</td>
+                          <td className="py-2.5 pr-3 text-right font-medium">{formatLiters(f.dispensedLiters)}</td>
+                          <td className="py-2.5 text-right">{formatLiters(f.remainingLiters)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+
+            <div className="px-5 py-3 border-t border-gov-line bg-slate-50 flex justify-end">
+              <button
+                type="button"
+                onClick={() => setModalCategory(null)}
+                className="px-4 py-1.5 text-xs font-semibold rounded-lg border border-gov-line bg-white text-gov-ink hover:bg-slate-100"
+              >
+                {t('Close')}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Trends */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -583,8 +787,99 @@ const StationDashboardView: React.FC<{
   isHistoricalPeriod: boolean;
 }> = ({ data, t, isHistoricalPeriod }) => {
   const { kpis } = data;
+  const stationId = data.station.id;
+  const [isOnline, setIsOnline] = useState<boolean>(() => navigator.onLine);
+  const [cachedCount, setCachedCount] = useState<number>(0);
+  const [preservedRecords, setPreservedRecords] = useState<PendingOfflineDispense[]>([]);
+  const [preservedStorageError, setPreservedStorageError] = useState<string | null>(null);
+  const [isPreservedModalOpen, setIsPreservedModalOpen] = useState<boolean>(false);
+  const [syncBusy, setSyncBusy] = useState<boolean>(false);
+
+  const refreshOfflineState = useCallback(async () => {
+    const [roster, preserved] = await Promise.all([
+      loadOfflineRoster(stationId),
+      loadPreservedOfflineRecordsSafe(stationId),
+    ]);
+    setCachedCount(roster?.items?.length || 0);
+    setPreservedRecords(preserved.records);
+    setPreservedStorageError(preserved.storageError);
+  }, [stationId]);
+
+  useEffect(() => {
+    refreshOfflineState();
+    const onOnline = () => setIsOnline(true);
+    const onOffline = () => setIsOnline(false);
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    return () => {
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+    };
+  }, [refreshOfflineState]);
+
+  const handleCacheAndSync = async () => {
+    if (!navigator.onLine || syncBusy) return;
+    setSyncBusy(true);
+    try {
+      await refreshStationOfflineRoster(stationId);
+      await refreshOfflineState();
+    } finally {
+      setSyncBusy(false);
+    }
+  };
+
   return (
     <div className="space-y-5">
+      {/* Offline Mode & Cache Status Bar */}
+      <div className="bg-white border border-gov-line rounded-lg px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div className="flex items-center gap-2.5">
+          <span
+            className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full font-semibold ${
+              isOnline ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'
+            }`}
+          >
+            {isOnline ? <Wifi size={13} /> : <WifiOff size={13} />}
+            {isOnline ? t('Online') : t('Offline (Dispensing Disabled)')}
+          </span>
+          <span className="text-gov-muted">
+            {cachedCount} {t('cached farmers')}
+            {preservedRecords.length > 0
+              ? ` · ${preservedRecords.length} ${t('preserved offline record(s)')}`
+              : ''}
+            {preservedStorageError ? ` · ${t('Storage warning')}` : ''}
+          </span>
+        </div>
+        <div className="flex items-center gap-2">
+          {(preservedRecords.length > 0 || preservedStorageError) && (
+            <button
+              type="button"
+              onClick={() => setIsPreservedModalOpen(true)}
+              className="px-3 py-1.5 text-xs font-semibold border border-amber-300 bg-amber-50 rounded-md text-amber-900 hover:bg-amber-100"
+            >
+              {t('View Preserved Records')}
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={handleCacheAndSync}
+            disabled={!isOnline || syncBusy}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold border border-gov-line rounded-md text-gov-ink hover:bg-slate-50 disabled:opacity-50"
+          >
+            <RefreshCw size={12} className={syncBusy ? 'animate-spin' : ''} />
+            {syncBusy ? t('Updating...') : t('Update Offline Cache')}
+          </button>
+        </div>
+      </div>
+
+      <PreservedOfflineRecordsModal
+        isOpen={isPreservedModalOpen}
+        onClose={() => setIsPreservedModalOpen(false)}
+        records={preservedRecords}
+        storageError={preservedStorageError}
+        stationName={data.station.name}
+        stationId={stationId}
+      />
+
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <StatCard
           title={t("Today's Dispensed")}
