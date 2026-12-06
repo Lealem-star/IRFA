@@ -25,8 +25,29 @@ export const Topbar: React.FC<TopbarProps> = ({ onOpenMobileMenu }) => {
     title: string;
     status: string;
   } | null>(null);
+  const [seenSignature, setSeenSignature] = useState<string>(() => {
+    if (!user?.id) return '';
+    return localStorage.getItem(`irfa_seen_notification_${user.id}`) || '';
+  });
   const notificationsRef = useRef<HTMLDivElement>(null);
   const accountMenuRef = useRef<HTMLDivElement>(null);
+
+  const notificationSignature = latestNotification
+    ? `${latestNotification.id}:${latestNotification.status}:${notificationCount}`
+    : notificationCount > 0
+    ? `count:${notificationCount}`
+    : '';
+
+  const unreadCount =
+    notificationCount > 0 && notificationSignature && seenSignature === notificationSignature
+      ? 0
+      : notificationCount;
+
+  const markNotificationsSeen = () => {
+    if (!user?.id || !notificationSignature) return;
+    localStorage.setItem(`irfa_seen_notification_${user.id}`, notificationSignature);
+    setSeenSignature(notificationSignature);
+  };
 
   useEffect(() => {
     if (!user || (user.role !== 'AGRICULTURE_OFFICE' && user.role !== 'TRADE_OFFICE')) {
@@ -152,17 +173,21 @@ export const Topbar: React.FC<TopbarProps> = ({ onOpenMobileMenu }) => {
             <button
               type="button"
               onClick={() => {
-                setIsNotificationsOpen((open) => !open);
+                const nextOpen = !isNotificationsOpen;
+                setIsNotificationsOpen(nextOpen);
                 setIsAccountMenuOpen(false);
+                if (nextOpen) {
+                  markNotificationsSeen();
+                }
               }}
               aria-label={t('Open notifications')}
               aria-expanded={isNotificationsOpen}
               className="relative flex h-9 w-9 items-center justify-center rounded-full text-slate-600 transition-colors hover:bg-slate-100 hover:text-gov-blue"
             >
               <Bell size={19} />
-              {notificationCount > 0 && (
+              {unreadCount > 0 && (
                 <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-600 px-1 text-[10px] font-bold leading-none text-white shadow-sm">
-                  {notificationCount > 99 ? '99+' : notificationCount}
+                  {unreadCount > 99 ? '99+' : unreadCount}
                 </span>
               )}
             </button>
@@ -175,7 +200,10 @@ export const Topbar: React.FC<TopbarProps> = ({ onOpenMobileMenu }) => {
                 {requirementsPath ? (
                   <Link
                     to={requirementsPath}
-                    onClick={() => setIsNotificationsOpen(false)}
+                    onClick={() => {
+                      markNotificationsSeen();
+                      setIsNotificationsOpen(false);
+                    }}
                     className="flex items-start gap-3 p-4 transition-colors hover:bg-slate-50"
                   >
                     <span className="mt-0.5 rounded-lg bg-blue-50 p-2 text-gov-blue">
@@ -184,9 +212,9 @@ export const Topbar: React.FC<TopbarProps> = ({ onOpenMobileMenu }) => {
                     <span className="min-w-0 flex-1">
                       <span className="flex items-center justify-between gap-2 text-sm font-semibold text-slate-800">
                         <span>{requirementsLabel}</span>
-                        {notificationCount > 0 && (
+                        {unreadCount > 0 && (
                           <span className="rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-bold text-rose-700">
-                            {notificationCount}
+                            {unreadCount}
                           </span>
                         )}
                       </span>
