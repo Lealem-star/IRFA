@@ -3,10 +3,8 @@ import {
   AuthStatus,
   EligibilityStatus,
   RequestStatus,
-  ShortageStatus,
   TransactionStatus,
   UserRole,
-  VerificationResult,
 } from '@prisma/client';
 import {
   addisAbabaTodayBounds,
@@ -127,20 +125,6 @@ export interface TradeDashboardResponse {
   fuelTypeBreakdown: FuelTypeConsumption[];
   dailyTrend: DailyTrendPoint[];
   monthlyTrend: MonthlyTrendPoint[];
-  shortageSummary: {
-    total: number;
-    open: number;
-    acknowledged: number;
-    resolved: number;
-    recent: Array<{
-      id: string;
-      stationName: string;
-      fuelTypeName: string;
-      status: ShortageStatus;
-      reportedAt: string;
-      notes: string | null;
-    }>;
-  };
   secondaryWorkflow: {
     pendingRequestsCount: number;
     approvedRequestsCount: number;
@@ -169,8 +153,6 @@ export interface StationDashboardResponse {
     monthToDateDispensedLiters: number;
     farmersServedToday: number;
     farmersServedThisMonth: number;
-    rejectedVerificationCount: number;
-    openShortageCount: number;
   };
   fuelTypeBreakdown: FuelTypeConsumption[];
   recentTransactions: Array<{
@@ -180,19 +162,6 @@ export interface StationDashboardResponse {
     fuelTypeCode: string;
     farmerCode: string;
     dispensedAt: string;
-  }>;
-  shortageReports: Array<{
-    id: string;
-    fuelTypeName: string;
-    status: ShortageStatus;
-    reportedAt: string;
-    notes: string | null;
-  }>;
-  rejectedVerifications: Array<{
-    id: string;
-    result: VerificationResult;
-    reason: string | null;
-    verifiedAt: string;
   }>;
 }
 
@@ -283,24 +252,6 @@ export function resolveReportingPeriod(
 export const LOGIN_AUDIT_ACTIONS = ['USER_LOGIN', 'LOGIN_SUCCESS', 'LOGIN'] as const;
 
 export const VALID_MONTHLY_AUTH_STATUSES = [AuthStatus.ACTIVE, AuthStatus.EXHAUSTED] as const;
-
-export function summarizeShortageStatusCounts(
-  grouped: Array<{ status: ShortageStatus; _count: { id: number } }>
-): { total: number; open: number; acknowledged: number; resolved: number } {
-  let total = 0;
-  let open = 0;
-  let acknowledged = 0;
-  let resolved = 0;
-  for (const row of grouped) {
-    const count = row._count.id;
-    total += count;
-    if (row.status === ShortageStatus.REPORTED) open += count;
-    else if (row.status === ShortageStatus.UNDER_REVIEW || row.status === ShortageStatus.CONFIRMED) {
-      acknowledged += count;
-    } else if (row.status === ShortageStatus.RESOLVED) resolved += count;
-  }
-  return { total, open, acknowledged, resolved };
-}
 
 export function computeFarmerPopulationMetrics(params: {
   farmers: Array<{ id: string; subCityId: string | null; kebeleId?: string | null }>;
@@ -686,8 +637,6 @@ export async function getTradeDashboard(
     stations,
     subCities,
     farmersWithGeo,
-    shortageGrouped,
-    shortages,
     pendingRequestsCount,
     approvedRequestsCount,
     recentRequests,
@@ -779,18 +728,6 @@ export async function getTradeDashboard(
         ],
       },
       select: { id: true, subCityId: true },
-    }),
-    db.fuelShortage.groupBy({
-      by: ['status'],
-      _count: { id: true },
-    }),
-    db.fuelShortage.findMany({
-      take: 10,
-      orderBy: { reportedAt: 'desc' },
-      include: {
-        fuelStation: { select: { name: true } },
-        fuelType: { select: { name: true } },
-      },
     }),
     db.fuelRequest.count({
       where: { status: { in: [RequestStatus.SUBMITTED, RequestStatus.UNDER_REVIEW] } },
@@ -893,8 +830,6 @@ export async function getTradeDashboard(
     };
   });
 
-  const shortageCounts = summarizeShortageStatusCounts(shortageGrouped);
-
   return {
     success: true,
     role: 'trade',
@@ -920,20 +855,6 @@ export async function getTradeDashboard(
       period.year,
       completedTxInYear.map((t) => ({ dispensedAt: t.createdAt, litersDispensed: Number(t.quantityLiters) }))
     ),
-    shortageSummary: {
-      total: shortageCounts.total,
-      open: shortageCounts.open,
-      acknowledged: shortageCounts.acknowledged,
-      resolved: shortageCounts.resolved,
-      recent: shortages.map((s) => ({
-        id: s.id,
-        stationName: s.fuelStation.name,
-        fuelTypeName: s.fuelType.name,
-        status: s.status,
-        reportedAt: s.reportedAt.toISOString(),
-        notes: s.notes,
-      })),
-    },
     secondaryWorkflow: {
       pendingRequestsCount,
       approvedRequestsCount,
@@ -968,10 +889,6 @@ export async function getStationDashboard(
     fuelTypeGroup,
     fuelTypes,
     recentTransactions,
-    openShortageCount,
-    shortageReports,
-    rejectedVerificationCount,
-    rejectedVerifications,
   ] = await Promise.all([
     db.fuelStation.findUnique({
       where: { id: fuelStationId },
@@ -1034,46 +951,6 @@ export async function getStationDashboard(
         farmer: { select: { farmerCode: true } },
       },
     }),
-    db.fuelShortage.count({
-      where: {
-        fuelStationId,
-        status: { in: [ShortageStatus.REPORTED, ShortageStatus.UNDER_REVIEW, ShortageStatus.CONFIRMED] },
-      },
-    }),
-    db.fuelShortage.findMany({
-      where: { fuelStationId },
-      take: 10,
-      orderBy: { reportedAt: 'desc' },
-      select: {
-        id: true,
-        status: true,
-        reportedAt: true,
-        notes: true,
-        fuelType: { select: { name: true } },
-      },
-    }),
-    db.verificationLog.count({
-      where: {
-        fuelStationId,
-        result: VerificationResult.REJECTED,
-        createdAt: { gte: monthBounds.start, lt: monthBounds.nextStart },
-      },
-    }),
-    db.verificationLog.findMany({
-      where: {
-        fuelStationId,
-        result: VerificationResult.REJECTED,
-        createdAt: { gte: monthBounds.start, lt: monthBounds.nextStart },
-      },
-      take: 10,
-      orderBy: { createdAt: 'desc' },
-      select: {
-        id: true,
-        result: true,
-        rejectionReason: true,
-        createdAt: true,
-      },
-    }),
   ]);
 
   const dispFuelMap = new Map(
@@ -1103,8 +980,6 @@ export async function getStationDashboard(
       monthToDateDispensedLiters: Number(monthAgg._sum?.quantityLiters || 0),
       farmersServedToday: todayFarmersGroup.length,
       farmersServedThisMonth: monthFarmersGroup.length,
-      rejectedVerificationCount,
-      openShortageCount,
     },
     fuelTypeBreakdown,
     recentTransactions: recentTransactions.map((tx) => ({
@@ -1114,19 +989,6 @@ export async function getStationDashboard(
       fuelTypeCode: tx.fuelType.code,
       farmerCode: tx.farmer.farmerCode,
       dispensedAt: tx.createdAt.toISOString(),
-    })),
-    shortageReports: shortageReports.map((s) => ({
-      id: s.id,
-      fuelTypeName: s.fuelType.name,
-      status: s.status,
-      reportedAt: s.reportedAt.toISOString(),
-      notes: s.notes,
-    })),
-    rejectedVerifications: rejectedVerifications.map((v) => ({
-      id: v.id,
-      result: v.result,
-      reason: v.rejectionReason,
-      verifiedAt: v.createdAt.toISOString(),
     })),
   };
 }

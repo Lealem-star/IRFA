@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { AuthStatus, ShortageStatus, UserRole, VerificationResult } from '@prisma/client';
+import { AuthStatus, UserRole } from '@prisma/client';
 import {
   aggregateSubCityDistribution,
   buildStationDistribution,
@@ -13,7 +13,6 @@ import {
   getTradeDashboard,
   LOGIN_AUDIT_ACTIONS,
   resolveReportingPeriod,
-  summarizeShortageStatusCounts,
 } from '../src/services/dashboard.service.js';
 import { getDashboardStats } from '../src/controllers/dashboard.controller.js';
 import {
@@ -106,20 +105,6 @@ test('LOGIN_AUDIT_ACTIONS includes USER_LOGIN, LOGIN_SUCCESS, and LOGIN', () => 
   assert.ok(LOGIN_AUDIT_ACTIONS.includes('USER_LOGIN'));
   assert.ok(LOGIN_AUDIT_ACTIONS.includes('LOGIN_SUCCESS'));
   assert.ok(LOGIN_AUDIT_ACTIONS.includes('LOGIN'));
-});
-
-test('summarizeShortageStatusCounts aggregates counts greater than 10 accurately', () => {
-  const summary = summarizeShortageStatusCounts([
-    { status: ShortageStatus.REPORTED, _count: { id: 14 } },
-    { status: ShortageStatus.UNDER_REVIEW, _count: { id: 6 } },
-    { status: ShortageStatus.CONFIRMED, _count: { id: 7 } },
-    { status: ShortageStatus.RESOLVED, _count: { id: 25 } },
-    { status: ShortageStatus.REJECTED, _count: { id: 3 } },
-  ]);
-  assert.equal(summary.total, 55);
-  assert.equal(summary.open, 14);
-  assert.equal(summary.acknowledged, 13);
-  assert.equal(summary.resolved, 25);
 });
 
 test('computeFarmerPopulationMetrics deduplicates farmers across fuel types and stations', () => {
@@ -265,10 +250,6 @@ test('getTradeDashboard excludes REVOKED authorizations and uses fuelRequest all
     fuelStation: { findMany: async () => [] },
     subCity: { findMany: async () => [] },
     farmer: { findMany: async () => [] },
-    fuelShortage: {
-      groupBy: async () => [{ status: ShortageStatus.REPORTED, _count: { id: 15 } }],
-      findMany: async () => [],
-    },
     fuelRequest: {
       count: async () => 0,
       findMany: async () => [],
@@ -279,50 +260,31 @@ test('getTradeDashboard excludes REVOKED authorizations and uses fuelRequest all
   assert.deepEqual(authWhereCaptured.status, { in: [AuthStatus.ACTIVE, AuthStatus.EXHAUSTED] });
   assert.deepEqual(authWhereCaptured.fuelRequest, { periodMonth: 5, periodYear: 2017 });
   assert.equal(res.kpis.totalMonthlyAuthorizedLiters, 750);
-  assert.equal(res.shortageSummary.total, 15);
-  assert.equal(res.shortageSummary.open, 15);
 });
 
-test('getStationDashboard enforces station isolation and counts > 10 via count()', async () => {
-  let verificationCountWhere: any;
+test('getStationDashboard enforces station isolation and Ethiopian month bounds', async () => {
+  let txAggWhere: any;
   const mockDb: any = {
     fuelStation: {
       findUnique: async () => ({ id: 'station-1', name: 'Station One', code: 'ST-1' }),
     },
     fuelTransaction: {
-      aggregate: async () => ({ _sum: { quantityLiters: 200 } }),
+      aggregate: async (args: any) => {
+        txAggWhere = args.where;
+        return { _sum: { quantityLiters: 200 } };
+      },
       groupBy: async () => [],
       findMany: async () => [],
     },
     fuelType: { findMany: async () => [] },
-    fuelShortage: {
-      count: async () => 12,
-      findMany: async () => [],
-    },
-    verificationLog: {
-      count: async (args: any) => {
-        verificationCountWhere = args.where;
-        return 18;
-      },
-      findMany: async () => [
-        {
-          id: 'v1',
-          result: VerificationResult.REJECTED,
-          rejectionReason: 'Expired',
-          createdAt: new Date(),
-        },
-      ],
-    },
   };
 
   const res = await getStationDashboard('station-1', 5, 2017, mockDb);
-  assert.equal(res.kpis.openShortageCount, 12);
-  assert.equal(res.kpis.rejectedVerificationCount, 18);
-  assert.equal(res.rejectedVerifications.length, 1);
-  assert.equal(verificationCountWhere.fuelStationId, 'station-1');
-  assert.ok(verificationCountWhere.createdAt.gte instanceof Date);
-  assert.ok(verificationCountWhere.createdAt.lt instanceof Date);
-  assert.equal(verificationCountWhere.createdAt.lte, undefined);
+  assert.equal(res.kpis.monthToDateDispensedLiters, 200);
+  assert.equal(txAggWhere.fuelStationId, 'station-1');
+  assert.ok(txAggWhere.createdAt.gte instanceof Date);
+  assert.ok(txAggWhere.createdAt.lt instanceof Date);
+  assert.equal(txAggWhere.createdAt.lte, undefined);
 });
 
 test('getDashboardStats rejects STATION_ADMIN without assigned fuelStationId', async () => {

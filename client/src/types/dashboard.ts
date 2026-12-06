@@ -98,20 +98,6 @@ export interface TradeDashboardData {
   fuelTypeBreakdown: FuelTypeConsumption[];
   dailyTrend: DailyTrendPoint[];
   monthlyTrend: MonthlyTrendPoint[];
-  shortageSummary: {
-    total: number;
-    open: number;
-    acknowledged: number;
-    resolved: number;
-    recent: Array<{
-      id: string;
-      stationName: string;
-      fuelTypeName: string;
-      status: string;
-      reportedAt: string;
-      notes: string | null;
-    }>;
-  };
   secondaryWorkflow: {
     pendingRequestsCount: number;
     approvedRequestsCount: number;
@@ -140,8 +126,6 @@ export interface StationDashboardData {
     monthToDateDispensedLiters: number;
     farmersServedToday: number;
     farmersServedThisMonth: number;
-    rejectedVerificationCount: number;
-    openShortageCount: number;
   };
   fuelTypeBreakdown: FuelTypeConsumption[];
   recentTransactions: Array<{
@@ -151,19 +135,6 @@ export interface StationDashboardData {
     fuelTypeCode: string;
     farmerCode: string;
     dispensedAt: string;
-  }>;
-  shortageReports: Array<{
-    id: string;
-    fuelTypeName: string;
-    status: string;
-    reportedAt: string;
-    notes: string | null;
-  }>;
-  rejectedVerifications: Array<{
-    id: string;
-    result: string;
-    reason: string | null;
-    verifiedAt: string;
   }>;
 }
 

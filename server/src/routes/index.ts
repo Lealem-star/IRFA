@@ -12,7 +12,6 @@ import * as stationAssignmentCtrl from '../controllers/stationAssignment.control
 import * as verifyCtrl from '../controllers/verification.controller.js';
 import * as txCtrl from '../controllers/transaction.controller.js';
 import * as reportCtrl from '../controllers/report.controller.js';
-import * as shortageCtrl from '../controllers/shortage.controller.js';
 import * as sysCtrl from '../controllers/system.controller.js';
 import * as dashCtrl from '../controllers/dashboard.controller.js';
 import { loginRateLimiter } from '../middleware/rateLimiter.js';
@@ -324,36 +323,10 @@ router.get('/transactions', authenticateJWT, disallowAdminOperational, txCtrl.li
 router.get('/reports/overview', authenticateJWT, requireRole('AGRICULTURE_OFFICE', 'TRADE_OFFICE'), reportCtrl.getReportsOverview);
 router.get('/reports/agriculture', authenticateJWT, requireRole('AGRICULTURE_OFFICE', 'TRADE_OFFICE'), reportCtrl.getAgricultureReport);
 router.get('/reports/trade', authenticateJWT, requireRole('TRADE_OFFICE'), reportCtrl.getTradeReport);
-router.get('/reports/station', authenticateJWT, requireRole('STATION_ADMIN', 'TRADE_OFFICE'), reportCtrl.getStationReport);
+router.get('/reports/station', authenticateJWT, requireRole('TRADE_OFFICE'), reportCtrl.getStationReport);
 router.get('/reports/monthly-performance', authenticateJWT, requireRole('AGRICULTURE_OFFICE', 'TRADE_OFFICE', 'SYSTEM_ADMIN'), reportCtrl.getMonthlyPerformanceReport);
 router.get('/reports/monthly-performance/:year/:month', authenticateJWT, requireRole('AGRICULTURE_OFFICE', 'TRADE_OFFICE', 'SYSTEM_ADMIN'), reportCtrl.getMonthlyPerformanceDrilldown);
-router.get('/reports/export', authenticateJWT, disallowAdminOperational, reportCtrl.exportReportCsv);
-
-// ==================== FUEL SHORTAGE MANAGEMENT ====================
-router.post(
-  '/shortages',
-  authenticateJWT,
-  requireRole('TRADE_OFFICE', 'STATION_ADMIN'),
-  shortageCtrl.reportShortage
-);
-router.get(
-  '/shortages',
-  authenticateJWT,
-  disallowAdminOperational,
-  shortageCtrl.listShortages
-);
-router.get(
-  '/shortages/:id',
-  authenticateJWT,
-  disallowAdminOperational,
-  shortageCtrl.getShortageById
-);
-router.patch(
-  '/shortages/:id/review',
-  authenticateJWT,
-  requireRole('TRADE_OFFICE'),
-  shortageCtrl.reviewShortage
-);
+router.get('/reports/export', authenticateJWT, requireRole('AGRICULTURE_OFFICE', 'TRADE_OFFICE'), reportCtrl.exportReportCsv);
 
 // ==================== SYSTEM ADMINISTRATION ====================
 // STRICTLY SYSTEM ADMIN ONLY

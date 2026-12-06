@@ -12,7 +12,6 @@ import {
   YAxis,
 } from 'recharts';
 import {
-  AlertTriangle,
   ArrowRight,
   Building2,
   CheckCircle2,
@@ -21,7 +20,6 @@ import {
   Gauge,
   Layers,
   RefreshCw,
-  ShieldAlert,
   ShieldCheck,
   Users,
 } from 'lucide-react';
@@ -506,54 +504,28 @@ const TradeDashboardView: React.FC<{
         </div>
       </div>
 
-      {/* Sub-City & Shortage Reports */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div className="bg-white border border-gov-line rounded-lg p-4">
-          <h2 className="text-sm font-semibold text-gov-ink mb-3">{t('Distribution by Sub-City')}</h2>
-          <div className="overflow-x-auto">
-            <table className="w-full text-xs">
-              <thead>
-                <tr className="border-b border-gov-line text-left text-gov-muted">
-                  <th className="py-2">{t('Sub-City')}</th>
-                  <th className="py-2 text-right">{t('Farmers Served')}</th>
-                  <th className="py-2 text-right">{t('Dispensed')}</th>
+      {/* Sub-City Distribution */}
+      <div className="bg-white border border-gov-line rounded-lg p-4">
+        <h2 className="text-sm font-semibold text-gov-ink mb-3">{t('Distribution by Sub-City')}</h2>
+        <div className="overflow-x-auto">
+          <table className="w-full text-xs">
+            <thead>
+              <tr className="border-b border-gov-line text-left text-gov-muted">
+                <th className="py-2">{t('Sub-City')}</th>
+                <th className="py-2 text-right">{t('Farmers Served')}</th>
+                <th className="py-2 text-right">{t('Dispensed')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.distributionBySubCity.map((sc) => (
+                <tr key={sc.id} className="border-b border-slate-100 last:border-0">
+                  <td className="py-2 font-medium text-gov-ink">{sc.name}</td>
+                  <td className="py-2 text-right">{sc.farmersCount}</td>
+                  <td className="py-2 text-right font-medium">{formatLiters(sc.dispensedLiters)}</td>
                 </tr>
-              </thead>
-              <tbody>
-                {data.distributionBySubCity.map((sc) => (
-                  <tr key={sc.id} className="border-b border-slate-100 last:border-0">
-                    <td className="py-2 font-medium text-gov-ink">{sc.name}</td>
-                    <td className="py-2 text-right">{sc.farmersCount}</td>
-                    <td className="py-2 text-right font-medium">{formatLiters(sc.dispensedLiters)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        <div className="bg-white border border-gov-line rounded-lg p-4">
-          <div className="flex items-center justify-between mb-3">
-            <h2 className="text-sm font-semibold text-gov-ink">{t('Fuel Shortage Reports')}</h2>
-            <span className="text-[11px] text-gov-muted">
-              {data.shortageSummary.open} {t('open')} · {data.shortageSummary.resolved} {t('resolved')}
-            </span>
-          </div>
-          {data.shortageSummary.recent.length === 0 ? (
-            <p className="text-xs text-gov-muted py-6 text-center">{t('No shortage reports.')}</p>
-          ) : (
-            <div className="space-y-2">
-              {data.shortageSummary.recent.map((s) => (
-                <div key={s.id} className="flex items-center justify-between p-2.5 bg-slate-50 rounded border border-slate-200 text-xs">
-                  <div>
-                    <p className="font-medium text-gov-ink">{s.stationName} · {s.fuelTypeName}</p>
-                    <p className="text-[11px] text-gov-muted">{formatEthiopianDate(s.reportedAt, true)}</p>
-                  </div>
-                  <StatusBadge status={s.status} />
-                </div>
               ))}
-            </div>
-          )}
+            </tbody>
+          </table>
         </div>
       </div>
 
@@ -613,7 +585,7 @@ const StationDashboardView: React.FC<{
   const { kpis } = data;
   return (
     <div className="space-y-5">
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <StatCard
           title={t("Today's Dispensed")}
           value={formatLiters(kpis.todayDispensedLiters)}
@@ -625,18 +597,6 @@ const StationDashboardView: React.FC<{
           value={formatLiters(kpis.monthToDateDispensedLiters)}
           note={`${kpis.farmersServedThisMonth} ${t('farmers served this month')}`}
           icon={<Fuel size={18} />}
-        />
-        <StatCard
-          title={t('Rejected QR Attempts')}
-          value={kpis.rejectedVerificationCount.toLocaleString()}
-          note={t('Station verification log')}
-          icon={<ShieldAlert size={18} />}
-        />
-        <StatCard
-          title={t('Open Shortage Reports')}
-          value={kpis.openShortageCount.toLocaleString()}
-          note={data.station.name}
-          icon={<AlertTriangle size={18} />}
         />
       </div>
 
@@ -653,67 +613,24 @@ const StationDashboardView: React.FC<{
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        {/* Recent Successful Transactions */}
-        <div className="bg-white border border-gov-line rounded-lg p-4">
-          <h2 className="text-sm font-semibold text-gov-ink mb-3">{t('Recent Successful Transactions')}</h2>
-          {data.recentTransactions.length === 0 ? (
-            <p className="text-xs text-gov-muted py-6 text-center">{t('No completed transactions yet.')}</p>
-          ) : (
-            <div className="space-y-2">
-              {data.recentTransactions.map((tx) => (
-                <div key={tx.id} className="flex items-center justify-between p-2.5 bg-slate-50 rounded border border-slate-200 text-xs">
-                  <div>
-                    <p className="font-medium text-gov-ink">{tx.farmerCode} · {tx.fuelTypeName}</p>
-                    <p className="text-[11px] text-gov-muted">{formatEthiopianDate(tx.dispensedAt, true)}</p>
-                  </div>
-                  <span className="font-semibold text-gov-ink">{formatLiters(tx.litersDispensed)}</span>
+      {/* Recent Successful Transactions */}
+      <div className="bg-white border border-gov-line rounded-lg p-4">
+        <h2 className="text-sm font-semibold text-gov-ink mb-3">{t('Recent Successful Transactions')}</h2>
+        {data.recentTransactions.length === 0 ? (
+          <p className="text-xs text-gov-muted py-6 text-center">{t('No completed transactions yet.')}</p>
+        ) : (
+          <div className="space-y-2">
+            {data.recentTransactions.map((tx) => (
+              <div key={tx.id} className="flex items-center justify-between p-2.5 bg-slate-50 rounded border border-slate-200 text-xs">
+                <div>
+                  <p className="font-medium text-gov-ink">{tx.farmerCode} · {tx.fuelTypeName}</p>
+                  <p className="text-[11px] text-gov-muted">{formatEthiopianDate(tx.dispensedAt, true)}</p>
                 </div>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* Rejected QR Attempts & Shortages */}
-        <div className="space-y-4">
-          <div className="bg-white border border-gov-line rounded-lg p-4">
-            <h2 className="text-sm font-semibold text-gov-ink mb-3">{t('Rejected QR Verification Attempts')}</h2>
-            {data.rejectedVerifications.length === 0 ? (
-              <p className="text-xs text-gov-muted py-4 text-center">{t('No rejected QR attempts.')}</p>
-            ) : (
-              <div className="space-y-2">
-                {data.rejectedVerifications.map((v) => (
-                  <div key={v.id} className="flex items-center justify-between p-2.5 bg-red-50/50 rounded border border-red-200 text-xs">
-                    <div>
-                      <p className="font-medium text-red-800">{v.result}</p>
-                      <p className="text-[11px] text-red-700">{v.reason || formatEthiopianDate(v.verifiedAt, true)}</p>
-                    </div>
-                    <span className="text-[11px] text-gov-muted">{formatEthiopianDate(v.verifiedAt, true)}</span>
-                  </div>
-                ))}
+                <span className="font-semibold text-gov-ink">{formatLiters(tx.litersDispensed)}</span>
               </div>
-            )}
+            ))}
           </div>
-
-          <div className="bg-white border border-gov-line rounded-lg p-4">
-            <h2 className="text-sm font-semibold text-gov-ink mb-3">{t('Fuel Shortage Reports')}</h2>
-            {data.shortageReports.length === 0 ? (
-              <p className="text-xs text-gov-muted py-4 text-center">{t('No shortage reports.')}</p>
-            ) : (
-              <div className="space-y-2">
-                {data.shortageReports.map((s) => (
-                  <div key={s.id} className="flex items-center justify-between p-2.5 bg-slate-50 rounded border border-slate-200 text-xs">
-                    <div>
-                      <p className="font-medium text-gov-ink">{s.fuelTypeName}</p>
-                      <p className="text-[11px] text-gov-muted">{formatEthiopianDate(s.reportedAt, true)}</p>
-                    </div>
-                    <StatusBadge status={s.status} />
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
+        )}
       </div>
     </div>
   );

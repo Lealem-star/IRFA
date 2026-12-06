@@ -32,7 +32,6 @@ export const ReportsPage: React.FC = () => {
   const { user } = useAuth();
   const [reportType, setReportType] = useState<'overview' | 'monthly-performance' | 'agriculture' | 'trade' | 'station'>(() => {
     if (user?.role === 'TRADE_OFFICE') return 'monthly-performance';
-    if (user?.role === 'STATION_ADMIN') return 'station';
     return 'overview';
   });
 
@@ -41,8 +40,6 @@ export const ReportsPage: React.FC = () => {
     if (!user) return;
     if (user.role === 'TRADE_OFFICE' && reportType === 'overview') {
       setReportType('monthly-performance');
-    } else if (user.role === 'STATION_ADMIN' && reportType !== 'station') {
-      setReportType('station');
     }
   }, [user?.role]);
   const [data, setData] = useState<any>(null);
@@ -76,7 +73,6 @@ export const ReportsPage: React.FC = () => {
 
   const fetchReports = async () => {
     if (!user) return;
-    if (user.role === 'STATION_ADMIN' && reportType !== 'station') return;
     if (user.role === 'TRADE_OFFICE' && (reportType === 'overview' || reportType === 'agriculture')) return;
     setLoading(true);
     try {
@@ -99,10 +95,6 @@ export const ReportsPage: React.FC = () => {
           endpoint = '/reports/trade';
         } else if (reportType === 'station') {
           endpoint = '/reports/station';
-          const stId = user?.fuelStationId || user?.fuelStation?.id;
-          if (user?.role === 'STATION_ADMIN' && stId) {
-            params.stationId = stId;
-          }
         }
 
         const res = await api.get(endpoint, { params });
@@ -148,10 +140,6 @@ export const ReportsPage: React.FC = () => {
       }
 
       const params: any = { type: reportType, periodMonth, periodYear };
-      const stId = user?.fuelStationId || user?.fuelStation?.id;
-      if (reportType === 'station' && user?.role === 'STATION_ADMIN' && stId) {
-        params.stationId = stId;
-      }
       const response = await api.get('/reports/export', {
         params,
         responseType: 'blob',
@@ -182,7 +170,7 @@ export const ReportsPage: React.FC = () => {
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-gov-ink mb-1 flex items-center gap-2">
             <FileText size={24} className="text-gov-blue" />
-            <span>{t(user?.role === 'STATION_ADMIN' ? 'Station Reports' : 'Reports')}</span>
+            <span>{t('Reports')}</span>
           </h1>
           <p className="text-xs text-gov-muted">
             {t('Audited statistics for Bahir Dar City Administration Agriculture & Trade fuel authorization program')}
@@ -202,7 +190,7 @@ export const ReportsPage: React.FC = () => {
       {/* Report Selection Tabs */}
       <div className="flex border-b border-gov-line gap-2 overflow-x-auto text-xs">
         {/* Overview: shown to Agriculture & System Admin only */}
-        {user?.role !== 'TRADE_OFFICE' && user?.role !== 'STATION_ADMIN' && (
+        {user?.role !== 'TRADE_OFFICE' && (
           <button
             onClick={() => setReportType('overview')}
             className={`pb-2.5 px-3 font-semibold transition-colors border-b-2 whitespace-nowrap ${
@@ -216,19 +204,17 @@ export const ReportsPage: React.FC = () => {
         )}
 
         {/* Monthly Distribution: shown to Agriculture, Trade, System Admin */}
-        {user?.role !== 'STATION_ADMIN' && (
-          <button
-            onClick={() => setReportType('monthly-performance')}
-            className={`pb-2.5 px-3 font-semibold transition-colors border-b-2 whitespace-nowrap flex items-center gap-1.5 ${
-              reportType === 'monthly-performance'
-              ? 'border-gov-blue text-gov-blue'
-              : 'border-transparent text-gov-muted hover:text-gov-ink'
+        <button
+          onClick={() => setReportType('monthly-performance')}
+          className={`pb-2.5 px-3 font-semibold transition-colors border-b-2 whitespace-nowrap flex items-center gap-1.5 ${
+            reportType === 'monthly-performance'
+            ? 'border-gov-blue text-gov-blue'
+            : 'border-transparent text-gov-muted hover:text-gov-ink'
           }`}
         >
           <Fuel size={14} />
           <span>{t('Monthly Distribution Report')}</span>
         </button>
-        )}
 
         {/* Agriculture tab: shown to Agriculture & System Admin only */}
         {(user?.role === 'AGRICULTURE_OFFICE' || user?.role === 'SYSTEM_ADMIN') && (
@@ -258,8 +244,8 @@ export const ReportsPage: React.FC = () => {
           </button>
         )}
 
-        {/* Station tab: shown to Station Admin, Trade, System Admin */}
-        {(user?.role === 'STATION_ADMIN' || user?.role === 'TRADE_OFFICE' || user?.role === 'SYSTEM_ADMIN') && (
+        {/* Station tab: shown to Trade & System Admin */}
+        {(user?.role === 'TRADE_OFFICE' || user?.role === 'SYSTEM_ADMIN') && (
           <button
             onClick={() => setReportType('station')}
             className={`pb-2.5 px-3 font-semibold transition-colors border-b-2 whitespace-nowrap ${
@@ -810,12 +796,6 @@ export const ReportsPage: React.FC = () => {
               <div className="text-xs text-gov-muted">{t('Total Dispensed Fuel')}</div>
               <div className="text-2xl font-bold text-gov-blue mt-1">
                 {Number(data?.authorizationsSummary?.totalConsumedLiters || 0).toLocaleString()} L
-              </div>
-            </div>
-            <div className="bg-white border rounded-xl p-4 shadow-sm">
-              <div className="text-xs text-gov-muted">{t('Active Shortage Alerts')}</div>
-              <div className="text-2xl font-bold text-amber-600 mt-1">
-                {data?.activeShortages?.length || 0}
               </div>
             </div>
           </div>

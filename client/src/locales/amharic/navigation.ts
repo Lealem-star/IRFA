@@ -31,7 +31,6 @@ export const navigationTranslations: Record<string, string> = {
   'Farmer Cards and QR': 'የአርሶ አደር ካርዶችና QR',
   'Sub-City Station Assignments': 'የክፍለ ከተማ የነዳጅ ማደያ ምደባዎች',
   Reports: 'ሪፖርቶች',
-  'Station Reports': 'የማደያ ሪፖርቶች',
   'Card and QR Verification': 'የካርድና QR ማረጋገጫ',
   'Fuel Dispensing Transactions': 'የነዳጅ ማከፋፈያ ግብይቶች',
   'Fuel Shortage Reports': 'የነዳጅ እጥረት ሪፖርቶች',

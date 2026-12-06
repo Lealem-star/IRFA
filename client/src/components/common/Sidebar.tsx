@@ -72,12 +72,7 @@ export const Sidebar: React.FC = () => {
           { label: 'Dashboard', path: '/dashboard', icon: <LayoutDashboard size={17} /> },
           { label: 'Card and QR Verification', path: '/scanner', icon: <ScanLine size={17} /> },
           { label: 'Fuel Dispensing Transactions', path: '/transactions', icon: <Receipt size={17} /> },
-          { label: 'Fuel Shortage Reports', path: '/shortages', icon: <AlertTriangle size={17} /> },
         ],
-      },
-      {
-        group: 'MONITORING',
-        items: [{ label: 'Station Reports', path: '/reports', icon: <FileText size={17} /> }],
       },
     ],
     SYSTEM_ADMIN: [

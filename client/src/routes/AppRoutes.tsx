@@ -15,7 +15,6 @@ import { AuthorizationsPage } from '../pages/trade/AuthorizationsPage';
 import { StationAllocationPage } from '../pages/trade/StationAllocationPage';
 import { SubCityStationManagementPage } from '../pages/trade/SubCityStationManagementPage';
 import { StationRepresentativesPage } from '../pages/trade/StationRepresentativesPage';
-import { ShortagesPage } from '../pages/trade/ShortagesPage';
 import { ScannerPage } from '../pages/station/ScannerPage';
 import { TransactionsPage } from '../pages/station/TransactionsPage';
 import { UsersPage } from '../pages/sysadmin/UsersPage';
@@ -149,23 +148,6 @@ export const AppRoutes: React.FC = () => {
             </RoleRoute>
           }
         />
-        <Route
-          path="/trade/shortages"
-          element={
-            <RoleRoute allowedRoles={['TRADE_OFFICE']}>
-              <ShortagesPage />
-            </RoleRoute>
-          }
-        />
-        <Route
-          path="/shortages"
-          element={
-            <RoleRoute allowedRoles={['TRADE_OFFICE', 'STATION_ADMIN']}>
-              <ShortagesPage />
-            </RoleRoute>
-          }
-        />
-
         {/* Fuel Station Routes */}
         <Route
           path="/scanner"
@@ -222,7 +204,7 @@ export const AppRoutes: React.FC = () => {
         <Route
           path="/reports"
           element={
-            <RoleRoute allowedRoles={['AGRICULTURE_OFFICE', 'TRADE_OFFICE', 'STATION_ADMIN']}>
+            <RoleRoute allowedRoles={['AGRICULTURE_OFFICE', 'TRADE_OFFICE']}>
               <ReportsPage />
             </RoleRoute>
           }

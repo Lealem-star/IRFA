@@ -85,12 +85,7 @@ export const MobileMenuDrawer: React.FC<MobileMenuDrawerProps> = ({
           { label: 'Dashboard', path: '/dashboard', icon: <LayoutDashboard size={18} /> },
           { label: 'Scan QR', path: '/scanner', icon: <ScanLine size={18} /> },
           { label: 'Transactions', path: '/transactions', icon: <Receipt size={18} /> },
-          { label: 'Shortages', path: '/shortages', icon: <AlertTriangle size={18} /> },
         ],
-      },
-      {
-        group: 'MONITORING',
-        items: [{ label: 'Reports', path: '/reports', icon: <FileText size={18} /> }],
       },
     ],
     SYSTEM_ADMIN: [

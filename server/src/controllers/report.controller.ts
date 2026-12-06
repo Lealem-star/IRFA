@@ -1,7 +1,7 @@
 import { Response } from 'express';
 import prisma from '../config/db.js';
 import { AuthenticatedRequest } from '../types/auth.js';
-import { EligibilityStatus, RequestStatus, VerificationResult, ShortageStatus } from '@prisma/client';
+import { EligibilityStatus, RequestStatus, VerificationResult } from '@prisma/client';
 import { buildXlsx } from '../utils/excel.js';
 import { currentEthiopian, formatEthiopianDate, formatPeriod } from '../utils/ethiopianCalendar.js';
 
@@ -222,7 +222,6 @@ export const getTradeReport = async (req: AuthenticatedRequest, res: Response): 
     const [
       stations,
       authorizationsSummary,
-      activeShortages,
       recentAuthorizations,
     ] = await Promise.all([
       prisma.fuelStation.findMany({
@@ -243,15 +242,6 @@ export const getTradeReport = async (req: AuthenticatedRequest, res: Response): 
       prisma.fuelAuthorization.aggregate({
         _sum: { authorizedLiters: true, consumedLiters: true, remainingLiters: true },
         _count: { id: true },
-      }),
-      prisma.fuelShortage.findMany({
-        where: { status: { in: [ShortageStatus.REPORTED, ShortageStatus.UNDER_REVIEW, ShortageStatus.CONFIRMED] } },
-        include: {
-          fuelStation: { select: { id: true, name: true, code: true } },
-          fuelType: { select: { id: true, name: true } },
-          reportedBy: { select: { id: true, fullName: true } },
-        },
-        orderBy: { reportedAt: 'desc' },
       }),
       prisma.fuelAuthorization.findMany({
         take: 15,
@@ -291,7 +281,6 @@ export const getTradeReport = async (req: AuthenticatedRequest, res: Response): 
         totalConsumedLiters: Number(authorizationsSummary._sum.consumedLiters || 0),
         totalRemainingLiters: Number(authorizationsSummary._sum.remainingLiters || 0),
       },
-      activeShortages,
       recentAuthorizations,
     });
   } catch (error: any) {
@@ -302,28 +291,13 @@ export const getTradeReport = async (req: AuthenticatedRequest, res: Response): 
 
 export const getStationReport = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   try {
-    const user = req.user!;
-    let targetStationId: string | undefined;
-
-    if (user.role === 'STATION_ADMIN') {
-      if (!user.fuelStationId) {
-        res.status(403).json({ success: false, message: 'Forbidden: Station representative is not assigned to a station' });
-        return;
-      }
-      if (req.query.stationId && String(req.query.stationId) !== user.fuelStationId) {
-        res.status(403).json({ success: false, message: 'Forbidden: Station representatives cannot access reports of another fuel station' });
-        return;
-      }
-      targetStationId = user.fuelStationId;
-    } else {
-      targetStationId = req.query.stationId ? String(req.query.stationId) : undefined;
-      if (!targetStationId) {
-        res.status(400).json({ success: false, message: 'stationId query parameter is required for non-station users' });
-        return;
-      }
+    const targetStationId = req.query.stationId ? String(req.query.stationId) : undefined;
+    if (!targetStationId) {
+      res.status(400).json({ success: false, message: 'stationId query parameter is required' });
+      return;
     }
 
-    const [station, transactions, verificationLogs, shortages] = await Promise.all([
+    const [station, transactions, verificationLogs] = await Promise.all([
       prisma.fuelStation.findUnique({
         where: { id: targetStationId },
         include: {
@@ -345,13 +319,6 @@ export const getStationReport = async (req: AuthenticatedRequest, res: Response)
         where: { fuelStationId: targetStationId },
         orderBy: { createdAt: 'desc' },
         take: 100,
-      }),
-      prisma.fuelShortage.findMany({
-        where: { fuelStationId: targetStationId },
-        include: {
-          fuelType: { select: { id: true, name: true, code: true } },
-        },
-        orderBy: { reportedAt: 'desc' },
       }),
     ]);
 
@@ -393,7 +360,6 @@ export const getStationReport = async (req: AuthenticatedRequest, res: Response)
         totalRevenueBirr,
       },
       verificationSummary,
-      shortages,
       recentTransactions: transactions.slice(0, 50),
     });
   } catch (error: any) {
@@ -420,20 +386,7 @@ export const exportReportCsv = async (req: AuthenticatedRequest, res: Response):
     const user = req.user!;
     const { type = 'overview', periodMonth, periodYear, stationId } = req.query;
 
-    if (user.role === 'STATION_ADMIN') {
-      if (type !== 'station') {
-        res.status(403).json({ success: false, message: 'Forbidden: Station representatives may only export station transaction reports' });
-        return;
-      }
-      if (!user.fuelStationId) {
-        res.status(403).json({ success: false, message: 'Forbidden: Station representative is not assigned to a station' });
-        return;
-      }
-      if (stationId && String(stationId) !== user.fuelStationId) {
-        res.status(403).json({ success: false, message: 'Forbidden: Station representatives cannot export records of another fuel station' });
-        return;
-      }
-    } else if (user.role === 'AGRICULTURE_OFFICE') {
+    if (user.role === 'AGRICULTURE_OFFICE') {
       if (type === 'trade') {
         res.status(403).json({ success: false, message: 'Forbidden: Agriculture Office cannot export Trade Office reports' });
         return;
@@ -491,12 +444,7 @@ export const exportReportCsv = async (req: AuthenticatedRequest, res: Response):
       });
       sheetRows = [headers, ...rows];
     } else if (type === 'station') {
-      let targetStationId: string | undefined;
-      if (user.role === 'STATION_ADMIN') {
-        targetStationId = user.fuelStationId || undefined;
-      } else if (stationId) {
-        targetStationId = String(stationId);
-      }
+      const targetStationId = stationId ? String(stationId) : undefined;
       if (!targetStationId) {
         res.status(400).json({ success: false, message: 'Station ID required for station Excel export' });
         return;

@@ -73,13 +73,12 @@ export const Topbar: React.FC<TopbarProps> = ({ onOpenMobileMenu }) => {
     if (path.includes('/trade/stations')) return `${t('Trade Office')} / ${t('Sub-City Station Assignments')}`;
     if (path.includes('/scanner')) return `${t('Operations')} / ${t('Card and QR Verification')}`;
     if (path.includes('/transactions')) return `${t('Operations')} / ${t('Fuel Dispensing Transactions')}`;
-    if (path.includes('/shortages')) return `${t('Operations')} / ${t('Fuel Shortage Reports')}`;
     if (path.includes('/sysadmin/users')) return `${t('System Administration')} / ${t('User and Role Administration')}`;
     if (path.includes('/sysadmin/settings')) return `${t('System Administration')} / ${t('System Configuration')}`;
     if (path.includes('/sysadmin/audit')) return `${t('System Administration')} / ${t('Audit Records')}`;
     if (path.includes('/sysadmin/health')) return `${t('System Administration')} / ${t('System Health and Diagnostics')}`;
     if (path.includes('/reports')) {
-      return `${t('Monitoring & Reports')} / ${t(user.role === 'STATION_ADMIN' ? 'Station Reports' : 'Reports')}`;
+      return `${t('Monitoring & Reports')} / ${t('Reports')}`;
     }
     return `${t('Dashboard')} / ${roleInfo.badge}`;
   };
