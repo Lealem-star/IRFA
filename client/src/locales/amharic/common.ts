@@ -14,7 +14,7 @@ export const commonTranslations: Record<string, string> = {
   'Account Settings': 'የመለያ ቅንብሮች',
   'Manage your profile information, username, and password.': 'የመገለጫ መረጃዎን፣ የተጠቃሚ ስምዎን እና የይለፍ ቃልዎን ያስተዳድሩ።',
   'User Profile & Credentials': 'የተጠቃሚ መገለጫ እና ማረጋገጫዎች',
-  "Bahir Dar's Farmer Digital Fuel Coupon System — Account Settings": 'የባሕር ዳር አርሶ አደር ዲጂታል የነዳጅ ኩፖን ስርዓት — የመለያ ቅንብሮች',
+  "Bahir Dar City Farmers Digital Fuel Coupon System — Account Settings": 'የባሕር ዳር አርሶ አደር ዲጂታል የነዳጅ ኩፖን ስርዓት — የመለያ ቅንብሮች',
   'Close account settings': 'የመለያ ቅንብሮችን ዝጋ',
   'Image size must be less than 5MB': 'የምስሉ መጠን ከ5MB በታች መሆን አለበት',
   'Please select a valid image file (JPG, PNG, or WebP)': 'ትክክለኛ የምስል ፋይል (JPG፣ PNG ወይም WebP) ይምረጡ',

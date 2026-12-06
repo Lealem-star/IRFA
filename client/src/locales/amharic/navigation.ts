@@ -1,7 +1,7 @@
 export const navigationTranslations: Record<string, string> = {
   'Bahir Dar City Administration Agriculture Office': 'የባሕር ዳር ከተማ አስተዳደር ግብርና መምሪያ',
-  "Bahir Dar's Farmer Digital Fuel Coupon System": 'የባሕር ዳር አርሶ አደር ዲጂታል የነዳጅ ኩፖን ስርዓት',
-  "Bahir Dar's Farmer Digital Fuel Coupon System logo": 'የባሕር ዳር አርሶ አደር ዲጂታል የነዳጅ ኩፖን ስርዓት አርማ',
+  "Bahir Dar City Farmers Digital Fuel Coupon System": 'የባሕር ዳር አርሶ አደር ዲጂታል የነዳጅ ኩፖን ስርዓት',
+  "Bahir Dar City Farmers Digital Fuel Coupon System logo": 'የባሕር ዳር አርሶ አደር ዲጂታል የነዳጅ ኩፖን ስርዓት አርማ',
   'Fuel Station Portal': 'የነዳጅ ማደያ ፖርታል',
   'Office of Trade & Market': 'የንግድና ገበያ መምሪያ',
   'System Administration': 'የስርዓት አስተዳደር',

@@ -227,7 +227,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, emb
                 {t('User Profile & Credentials')}
               </h2>
               <p className="text-[11px] text-slate-500">
-                {t("Bahir Dar's Farmer Digital Fuel Coupon System — Account Settings")}
+                {t("Bahir Dar City Farmers Digital Fuel Coupon System — Account Settings")}
               </p>
             </div>
           </div>

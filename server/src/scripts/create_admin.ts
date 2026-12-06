@@ -11,7 +11,7 @@ import prisma from '../config/db.js';
 
 async function main() {
   console.log('====================================================');
-  console.log("  Bahir Dar's Farmer Digital Fuel Coupon System — Admin Account Creator");
+  console.log("  Bahir Dar City Farmers Digital Fuel Coupon System — Admin Account Creator");
   console.log('====================================================\n');
 
   // Parse arguments or use defaults

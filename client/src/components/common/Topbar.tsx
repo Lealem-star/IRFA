@@ -128,13 +128,13 @@ export const Topbar: React.FC<TopbarProps> = ({ onOpenMobileMenu }) => {
         >
           <img
             src="/branding/dfcs-logo.png"
-            alt={t("Bahir Dar's Farmer Digital Fuel Coupon System logo")}
+            alt={t("Bahir Dar City Farmers Digital Fuel Coupon System logo")}
             className="w-7 h-7 sm:w-8 sm:h-8 object-contain drop-shadow-xs shrink-0"
             onError={handleLogoError}
           />
           <div className="overflow-hidden">
             <div className="text-[10px] font-black text-gov-ink tracking-tight leading-tight max-w-[150px]">
-              {t("Bahir Dar's Farmer Digital Fuel Coupon System")}
+              {t("Bahir Dar City Farmers Digital Fuel Coupon System")}
             </div>
             <div className="text-[9.5px] font-semibold text-gov-blue truncate leading-none">
               {roleInfo.badge}

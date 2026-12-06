@@ -56,7 +56,7 @@ export const LoginPage: React.FC = () => {
           <div className="w-24 h-24 sm:w-28 sm:h-28 mb-3 drop-shadow-[0_4px_16px_rgba(18,49,91,0.3)] transition-transform hover:scale-105 duration-300">
             <img
               src="/branding/dfcs-logo.png"
-              alt={t("Bahir Dar's Farmer Digital Fuel Coupon System emblem")}
+              alt={t("Bahir Dar City Farmers Digital Fuel Coupon System emblem")}
               className="w-full h-full object-contain"
               onError={handleLogoError}
             />
@@ -64,7 +64,7 @@ export const LoginPage: React.FC = () => {
 
           {/* 2. System Title */}
           <h1 className="text-lg sm:text-xl font-black text-[#12315B] tracking-tight leading-tight text-center drop-shadow-xs">
-            {t("Bahir Dar's Farmer Digital Fuel Coupon System")}
+            {t("Bahir Dar City Farmers Digital Fuel Coupon System")}
           </h1>
         </div>
 

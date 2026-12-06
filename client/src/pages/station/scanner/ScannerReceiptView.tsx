@@ -64,7 +64,7 @@ export const ScannerReceiptView: React.FC<ScannerReceiptViewProps> = ({
         <div className="text-center pb-3.5 border-b border-dashed border-slate-200 flex flex-col items-center">
           <img
             src="/branding/dfcs-logo.png"
-            alt="Bahir Dar's Farmer Digital Fuel Coupon System logo"
+            alt="Bahir Dar City Farmers Digital Fuel Coupon System logo"
             className="w-12 h-12 object-contain mb-1.5"
             onError={handleLogoError}
           />

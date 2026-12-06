@@ -103,12 +103,12 @@ export const Sidebar: React.FC = () => {
       <div className="flex items-center gap-3 pb-6 border-b border-[#31435a] cursor-pointer" onClick={() => navigate('/dashboard')}>
         <img
           src="/branding/dfcs-logo.png"
-          alt={t("Bahir Dar's Farmer Digital Fuel Coupon System logo")}
+          alt={t("Bahir Dar City Farmers Digital Fuel Coupon System logo")}
           className="w-10 h-10 object-contain drop-shadow-sm shrink-0"
           onError={handleLogoError}
         />
         <div className="overflow-hidden">
-          <h2 className="text-[11px] font-bold leading-tight m-0 text-white tracking-tight">{t("Bahir Dar's Farmer Digital Fuel Coupon System")}</h2>
+          <h2 className="text-[11px] font-bold leading-tight m-0 text-white tracking-tight">{t("Bahir Dar City Farmers Digital Fuel Coupon System")}</h2>
           <p className="text-[10px] text-[#aebbd0] m-0 mt-0.5 truncate font-medium">{t('Bahir Dar City Administration Agriculture Office')}</p>
           <p className="text-[9px] text-[#7a8ea8] m-0 leading-tight truncate">
             {user.role === 'STATION_ADMIN'

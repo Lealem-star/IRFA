@@ -10,7 +10,6 @@ import {
   Zap,
   ZapOff,
   SwitchCamera,
-  Search,
   AlertCircle,
   RefreshCw,
   Camera,
@@ -22,7 +21,6 @@ interface ScannerCameraViewProps {
   stationName: string;
   stationCode: string;
   onScanSuccess: (decodedToken: string) => void;
-  onOpenManualEntry: () => void;
   onExit: () => void;
 }
 
@@ -32,7 +30,6 @@ export const ScannerCameraView: React.FC<ScannerCameraViewProps> = ({
   stationName,
   stationCode,
   onScanSuccess,
-  onOpenManualEntry,
   onExit,
 }) => {
   const { t } = useLanguage();
@@ -343,31 +340,9 @@ export const ScannerCameraView: React.FC<ScannerCameraViewProps> = ({
                 <RefreshCw size={15} />
                 <span>{t('Retry Camera')}</span>
               </button>
-
-              <button
-                type="button"
-                onClick={onOpenManualEntry}
-                className="w-full py-2.5 px-4 bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-200 rounded-xl text-xs font-semibold transition-all flex items-center justify-center gap-2 cursor-pointer border border-slate-700"
-              >
-                <Search size={15} />
-                <span>{t('Enter ID Manually')}</span>
-              </button>
             </div>
           </div>
         )}
-      </div>
-
-      {/* Bottom Operational Action Bar */}
-      <div className="relative z-20 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-gradient-to-t from-black/90 via-black/60 to-transparent flex items-center justify-center">
-        {/* Manual Verification Button (Operational Fallback) */}
-        <button
-          type="button"
-          onClick={onOpenManualEntry}
-          className="flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 active:scale-95 text-white text-xs font-bold backdrop-blur-md transition-all cursor-pointer border border-white/20 shadow-lg"
-        >
-          <Search size={15} />
-          <span>{t('Enter Farmer ID Manually')}</span>
-        </button>
       </div>
     </div>
   );

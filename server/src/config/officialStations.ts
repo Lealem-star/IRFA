@@ -11,7 +11,7 @@ export interface OfficialStationDefinition {
 
 /**
  * Official Bahir Dar 21 Fuel Station Master List & Reconciliation Map
- * As defined by stakeholders for Bahir Dar's Farmer Digital Fuel Coupon System.
+ * As defined by stakeholders for Bahir Dar City Farmers Digital Fuel Coupon System.
  */
 export const OFFICIAL_STATIONS_MASTER: OfficialStationDefinition[] = [
   {

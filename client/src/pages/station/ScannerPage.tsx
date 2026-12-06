@@ -8,7 +8,6 @@ import { ScannerAuthorizedView } from './scanner/ScannerAuthorizedView';
 import { ScannerRejectedView } from './scanner/ScannerRejectedView';
 import { ScannerDispenseView } from './scanner/ScannerDispenseView';
 import { ScannerReceiptView } from './scanner/ScannerReceiptView';
-import { ScannerManualModal } from './scanner/ScannerManualModal';
 import { Loader2 } from 'lucide-react';
 import { resolveBlockGuidance } from '../../utils/blockGuidance';
 import { useLanguage } from '../../context/LanguageContext';
@@ -42,9 +41,6 @@ export const ScannerPage: React.FC = () => {
   const [receiptData, setReceiptData] = useState<FuelTransaction | null>(null);
   const [remainingAfter, setRemainingAfter] = useState<number>(0);
 
-  // Modal Dialogs
-  const [isManualModalOpen, setIsManualModalOpen] = useState(false);
-
   const stationName = user?.fuelStation?.name || 'Tana Energy Fuel Station';
   const stationCode = user?.fuelStation?.code || 'BD-ST-01';
 
@@ -55,7 +51,6 @@ export const ScannerPage: React.FC = () => {
     setAttemptedCode(codeToVerify.trim());
     setIsVerifying(true);
     setStep('VERIFYING');
-    setIsManualModalOpen(false);
 
     try {
       const res = await api.post('/verification/verify', {
@@ -139,7 +134,6 @@ export const ScannerPage: React.FC = () => {
           stationName={stationName}
           stationCode={stationCode}
           onScanSuccess={executeVerification}
-          onOpenManualEntry={() => setIsManualModalOpen(true)}
           onExit={() => navigate('/dashboard')}
         />
       )}
@@ -182,7 +176,6 @@ export const ScannerPage: React.FC = () => {
           rejectionCode={rejectionCode}
           attemptedCode={attemptedCode}
           onScanAnother={resetToNextFarmer}
-          onOpenManualEntry={() => setIsManualModalOpen(true)}
           onExit={() => navigate('/dashboard')}
         />
       )}
@@ -208,14 +201,6 @@ export const ScannerPage: React.FC = () => {
           onExit={() => navigate('/dashboard')}
         />
       )}
-
-      {/* Manual Verification Modal Dialog */}
-      <ScannerManualModal
-        isOpen={isManualModalOpen}
-        onClose={() => setIsManualModalOpen(false)}
-        onSubmit={executeVerification}
-        isLoading={isVerifying}
-      />
     </div>
   );
 };

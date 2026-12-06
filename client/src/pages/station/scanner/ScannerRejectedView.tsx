@@ -2,7 +2,6 @@ import React from 'react';
 import {
   AlertTriangle,
   RotateCcw,
-  Search,
   ShieldAlert,
   HelpCircle,
   ArrowLeft,
@@ -16,7 +15,6 @@ interface ScannerRejectedViewProps {
   rejectionCode?: string | null;
   attemptedCode?: string;
   onScanAnother: () => void;
-  onOpenManualEntry: () => void;
   onExit?: () => void;
 }
 
@@ -25,7 +23,6 @@ export const ScannerRejectedView: React.FC<ScannerRejectedViewProps> = ({
   rejectionCode,
   attemptedCode,
   onScanAnother,
-  onOpenManualEntry,
   onExit,
 }) => {
   const { t, language } = useLanguage();
@@ -103,15 +100,6 @@ export const ScannerRejectedView: React.FC<ScannerRejectedViewProps> = ({
         >
           <RotateCcw size={16} />
           <span>{t('SCAN ANOTHER FARMER')}</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={onOpenManualEntry}
-          className="w-full py-3 px-4 bg-white hover:bg-slate-50 active:scale-[0.99] text-slate-700 border border-slate-200 rounded-xl font-bold text-xs transition-all flex items-center justify-center gap-2 cursor-pointer shadow-2xs"
-        >
-          <Search size={15} />
-          <span>{t('Enter ID Manually')}</span>
         </button>
 
         {onExit && (
