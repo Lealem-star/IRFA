@@ -196,14 +196,14 @@ export const ScannerAuthorizedView: React.FC<ScannerAuthorizedViewProps> = ({
         </div>
       </div>
 
-      {/* 4. Pricing Strip */}
+      {/* 4. Fuel Type Strip */}
       <div className="bg-slate-900 text-white p-3.5 sm:p-4 rounded-2xl flex items-center justify-between text-xs shadow-xs">
         <div className="flex items-center gap-2">
           <Fuel size={16} className="text-blue-400" />
           <span className="font-semibold text-slate-200">{getFuelTypeLabel(authorization.fuelType)}</span>
         </div>
         <div className="font-mono font-bold text-emerald-400 text-sm">
-          {authorization.pricePerLiter} {t('ETB / Liter')}
+          {Number(authorization.remainingLiters).toLocaleString()} {t('L')} {t('Available')}
         </div>
       </div>
 

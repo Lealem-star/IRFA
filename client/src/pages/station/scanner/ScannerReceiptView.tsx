@@ -109,18 +109,6 @@ export const ScannerReceiptView: React.FC<ScannerReceiptViewProps> = ({
           </div>
 
           <div className="flex justify-between items-center py-1">
-            <span className="text-slate-500 font-medium">{t('Regulated Price:')}</span>
-            <span className="font-mono text-slate-700">{receipt.pricePerLiter} {t('ETB / L')}</span>
-          </div>
-
-          <div className="flex justify-between items-center py-2 bg-slate-50 px-2.5 rounded-xl border border-slate-100">
-            <span className="font-black text-slate-900 text-sm">{t('Total Amount Paid:')}</span>
-            <span className="font-mono font-black text-base sm:text-lg text-emerald-700">
-              {receipt.totalAmount} {t('ETB')}
-            </span>
-          </div>
-
-          <div className="flex justify-between items-center py-1">
             <span className="text-slate-500 font-medium">{t('Remaining Quota Balance:')}</span>
             <span className="font-bold text-slate-900 font-mono">{remainingLiters} {t('Liters')}</span>
           </div>

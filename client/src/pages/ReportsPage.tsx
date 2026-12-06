@@ -707,7 +707,6 @@ export const ReportsPage: React.FC = () => {
                     <th className="p-3 text-[10px] font-bold text-gov-muted uppercase tracking-wider">{t('Location')}</th>
                     <th className="p-3 text-[10px] font-bold text-gov-muted uppercase tracking-wider">{t('Sub-City Links')}</th>
                     <th className="p-3 text-[10px] font-bold text-gov-muted uppercase tracking-wider">{t('Dispensed Volume')}</th>
-                    <th className="p-3 text-[10px] font-bold text-gov-muted uppercase tracking-wider">{t('Total Revenue')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100">
@@ -720,7 +719,6 @@ export const ReportsPage: React.FC = () => {
                       <td className="p-3 text-gov-muted">{st.location}</td>
                       <td className="p-3 font-semibold text-gov-blue">{st.subCityAssignmentsCount || 0} {t('Sub-Cities')}</td>
                       <td className="p-3 font-bold text-gov-ink font-mono">{st.dispensedLiters.toLocaleString()} L</td>
-                      <td className="p-3 font-bold text-gov-ink font-mono">{st.totalRevenueBirr.toLocaleString()} ETB</td>
                     </tr>
                   ))}
                 </tbody>

@@ -40,7 +40,7 @@ export const getReportsOverview = async (req: AuthenticatedRequest, res: Respons
       where: { isActive: true },
       include: {
         transactions: {
-          select: { quantityLiters: true, totalAmount: true },
+          select: { quantityLiters: true },
         },
         _count: {
           select: { assignments: true, transactions: true, subCityAssignments: true },
@@ -50,7 +50,6 @@ export const getReportsOverview = async (req: AuthenticatedRequest, res: Respons
 
     const stationSummary = stations.map((st) => {
       const dispensedLiters = st.transactions.reduce((acc, t) => acc + Number(t.quantityLiters), 0);
-      const totalRevenue = st.transactions.reduce((acc, t) => acc + Number(t.totalAmount), 0);
       return {
         id: st.id,
         name: st.name,
@@ -60,7 +59,6 @@ export const getReportsOverview = async (req: AuthenticatedRequest, res: Respons
         subCityAssignmentsCount: st._count.subCityAssignments,
         totalTransactions: st._count.transactions,
         dispensedLiters,
-        totalRevenueBirr: totalRevenue,
       };
     });
 
@@ -235,7 +233,7 @@ export const getTradeReport = async (req: AuthenticatedRequest, res: Response): 
             include: { subCity: { select: { id: true, name: true, code: true } } },
           },
           transactions: {
-            select: { quantityLiters: true, totalAmount: true },
+            select: { quantityLiters: true },
           },
         },
       }),
@@ -255,7 +253,6 @@ export const getTradeReport = async (req: AuthenticatedRequest, res: Response): 
 
     const stationReports = stations.map((st) => {
       const dispensedLiters = st.transactions.reduce((acc, t) => acc + Number(t.quantityLiters), 0);
-      const totalRevenue = st.transactions.reduce((acc, t) => acc + Number(t.totalAmount), 0);
       return {
         id: st.id,
         code: st.code,
@@ -266,7 +263,6 @@ export const getTradeReport = async (req: AuthenticatedRequest, res: Response): 
         subCitiesCovered: st.subCityAssignments.map((a) => a.subCity.name),
         transactionsCount: st.transactions.length,
         dispensedLiters,
-        totalRevenueBirr: totalRevenue,
       };
     });
 
@@ -328,7 +324,6 @@ export const getStationReport = async (req: AuthenticatedRequest, res: Response)
     }
 
     const totalDispensedLiters = transactions.reduce((acc, t) => acc + Number(t.quantityLiters), 0);
-    const totalRevenueBirr = transactions.reduce((acc, t) => acc + Number(t.totalAmount), 0);
 
     const verificationSummary = {
       total: verificationLogs.length,
@@ -357,7 +352,6 @@ export const getStationReport = async (req: AuthenticatedRequest, res: Response)
       summary: {
         totalTransactions: transactions.length,
         totalDispensedLiters,
-        totalRevenueBirr,
       },
       verificationSummary,
       recentTransactions: transactions.slice(0, 50),
@@ -421,14 +415,13 @@ export const exportReportCsv = async (req: AuthenticatedRequest, res: Response):
         include: {
           subCityAssignments: { where: { status: 'ACTIVE' }, include: { subCity: true } },
           users: { where: { role: 'STATION_ADMIN', isActive: true }, select: { fullName: true } },
-          transactions: { select: { quantityLiters: true, totalAmount: true } },
+          transactions: { select: { quantityLiters: true } },
         },
         orderBy: { code: 'asc' },
       });
-      const headers = ['Station Code', 'Station Name', 'Location', 'Active Representative', 'Sub-Cities Covered', 'Total Transactions', 'Dispensed Volume (L)', 'Total Revenue (ETB)'];
+      const headers = ['Station Code', 'Station Name', 'Location', 'Active Representative', 'Sub-Cities Covered', 'Total Transactions', 'Dispensed Volume (L)'];
       const rows = stations.map((st) => {
         const liters = st.transactions.reduce((acc, t) => acc + Number(t.quantityLiters), 0);
-        const revenue = st.transactions.reduce((acc, t) => acc + Number(t.totalAmount), 0);
         const subCities = st.subCityAssignments.map((a) => a.subCity.name).join('; ');
         const rep = st.users[0]?.fullName || 'UNASSIGNED';
         return [
@@ -439,7 +432,6 @@ export const exportReportCsv = async (req: AuthenticatedRequest, res: Response):
           sanitizeCsvCell(subCities),
           sanitizeCsvCell(st.transactions.length),
           sanitizeCsvCell(liters),
-          sanitizeCsvCell(revenue),
         ];
       });
       sheetRows = [headers, ...rows];
@@ -458,7 +450,7 @@ export const exportReportCsv = async (req: AuthenticatedRequest, res: Response):
         },
         orderBy: { transactionDate: 'desc' },
       });
-      const headers = ['Receipt Number', 'Station Code', 'Farmer Code', 'Farmer Name', 'Fuel Type', 'Quantity (L)', 'Price/Liter', 'Total Amount (ETB)', 'Transaction Date', 'Status'];
+      const headers = ['Receipt Number', 'Station Code', 'Farmer Code', 'Farmer Name', 'Fuel Type', 'Quantity (L)', 'Transaction Date', 'Status'];
       const rows = transactions.map((t) => [
         sanitizeCsvCell(t.receiptNumber),
         sanitizeCsvCell(t.fuelStation.code),
@@ -466,8 +458,6 @@ export const exportReportCsv = async (req: AuthenticatedRequest, res: Response):
         sanitizeCsvCell(t.farmer.fullName),
         sanitizeCsvCell(t.fuelType.name),
         sanitizeCsvCell(Number(t.quantityLiters)),
-        sanitizeCsvCell(Number(t.pricePerLiter)),
-        sanitizeCsvCell(Number(t.totalAmount)),
         formatEthiopianDate(t.transactionDate, true),
         sanitizeCsvCell(t.status),
       ]);
@@ -477,12 +467,12 @@ export const exportReportCsv = async (req: AuthenticatedRequest, res: Response):
       const stations = await prisma.fuelStation.findMany({
         where: { isActive: true },
         include: {
-          transactions: { select: { quantityLiters: true, totalAmount: true } },
+          transactions: { select: { quantityLiters: true } },
           _count: { select: { assignments: true, transactions: true } },
         },
         orderBy: { code: 'asc' },
       });
-      const headers = ['Station Name', 'Station Code', 'Location', 'Assigned Farmers', 'Total Transactions', 'Dispensed Volume (L)', 'Total Revenue (ETB)'];
+      const headers = ['Station Name', 'Station Code', 'Location', 'Assigned Farmers', 'Total Transactions', 'Dispensed Volume (L)'];
       const rows = stations.map((st) => [
         sanitizeCsvCell(st.name),
         sanitizeCsvCell(st.code),
@@ -490,7 +480,6 @@ export const exportReportCsv = async (req: AuthenticatedRequest, res: Response):
         sanitizeCsvCell(st._count.assignments),
         sanitizeCsvCell(st._count.transactions),
         sanitizeCsvCell(st.transactions.reduce((acc, t) => acc + Number(t.quantityLiters), 0)),
-        sanitizeCsvCell(st.transactions.reduce((acc, t) => acc + Number(t.totalAmount), 0)),
       ]);
       sheetRows = [headers, ...rows];
     }

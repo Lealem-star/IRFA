@@ -32,7 +32,6 @@ export const ScannerDispenseView: React.FC<ScannerDispenseViewProps> = ({
   const remainingLiters = Number(authorization.remainingLiters);
   const monthlyRemainingLiters = Number(authorization.monthlyRemainingLiters);
   const maxAvailableLiters = Math.min(remainingLiters, monthlyRemainingLiters);
-  const unitPrice = Number(authorization.pricePerLiter);
 
   // Initial preset: 50L or max remaining
   const [liters, setLiters] = useState<number>(() => {
@@ -40,7 +39,6 @@ export const ScannerDispenseView: React.FC<ScannerDispenseViewProps> = ({
   });
   const [notes, setNotes] = useState('');
 
-  const totalAmount = (liters * unitPrice).toFixed(2);
   const quantityError = validateDispenseQuantity(
     liters,
     remainingLiters,
@@ -205,21 +203,6 @@ export const ScannerDispenseView: React.FC<ScannerDispenseViewProps> = ({
               {quantityErrorMessage}
             </p>
           )}
-        </div>
-
-        {/* Live Total Calculation Card */}
-        <div className="bg-blue-50/70 border border-blue-200 rounded-2xl p-4 flex items-center justify-between">
-          <div>
-            <span className="text-[10px] font-bold text-blue-700 uppercase tracking-wider block">
-              {t('Total Amount to Collect')}
-            </span>
-            <div className="text-xs text-slate-500 mt-0.5">
-              {liters || 0} L × {unitPrice.toFixed(2)} ETB/L
-            </div>
-          </div>
-          <div className="text-xl sm:text-2xl font-black font-mono text-blue-700">
-            {totalAmount} <span className="text-xs font-bold">ETB</span>
-          </div>
         </div>
 
         {/* Notes (Jerrycan ID) */}

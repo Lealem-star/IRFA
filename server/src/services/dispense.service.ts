@@ -511,7 +511,6 @@ export async function dispenseFuelWithinTransaction(
     throw new DispenseError('Monthly quota changed concurrently; retry the request.', 'CONCURRENCY_ERROR', 409);
   }
 
-  const unitPrice = Number(fuelType.currentPricePerLiter);
   const remainingBalance = Number(authorization.remainingLiters) - input.quantityLiters;
   const remainingMonthlyAllocation = Number(allocation.remainingLiters) - input.quantityLiters;
   const notes = [input.notes?.trim(), idempotencyMarker].filter(Boolean).join(' ');
@@ -525,8 +524,8 @@ export async function dispenseFuelWithinTransaction(
       fuelAuthorizationId: authorization.id,
       fuelTypeId: authorization.fuelTypeId,
       quantityLiters: input.quantityLiters,
-      pricePerLiter: unitPrice,
-      totalAmount: input.quantityLiters * unitPrice,
+      pricePerLiter: 0,
+      totalAmount: 0,
       transactionDate: now,
       status: TransactionStatus.COMPLETED,
       notes,

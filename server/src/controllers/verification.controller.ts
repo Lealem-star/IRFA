@@ -449,7 +449,6 @@ export const verifyFarmerForDispensing = async (req: AuthenticatedRequest, res: 
       authCode: authItem.authCode,
       fuelType: authItem.fuelType.name,
       fuelTypeCode: authItem.fuelType.code,
-      pricePerLiter: authItem.fuelType.currentPricePerLiter,
       authorizedLiters: authItem.authorizedLiters,
       consumedLiters: authItem.consumedLiters,
       remainingLiters: authItem.remainingLiters,

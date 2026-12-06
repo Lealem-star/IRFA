@@ -43,8 +43,6 @@ export const TransactionsPage: React.FC = () => {
       t('Fuel Station'),
       t('Fuel Type'),
       'Volume (L)',
-      'Price/L (ETB)',
-      t('Total (ETB)').replace(' (ብር)',''),
       t('Status'),
     ];
     const rows = transactions.map((t) => [
@@ -55,8 +53,6 @@ export const TransactionsPage: React.FC = () => {
       t.fuelStation?.name,
       t.fuelType?.name,
       t.quantityLiters,
-      t.pricePerLiter,
-      t.totalAmount,
       t.status,
     ]);
     downloadExcel(`irfa_fuel_transactions_${formatEthiopianDate(new Date(), false, language).replace(/\s+/g, '_')}.xlsx`, 'Transactions', [headers, ...rows]);
@@ -140,9 +136,6 @@ export const TransactionsPage: React.FC = () => {
                   minute: '2-digit',
                 })}
               </span>
-              <span className="font-extrabold text-gov-ink text-xs">
-                {Number(tx.totalAmount).toLocaleString()} ETB
-              </span>
             </div>
           </div>
         ))}
@@ -179,9 +172,6 @@ export const TransactionsPage: React.FC = () => {
                   {t('Quantity')}
                 </th>
                 <th className="p-3 text-[10px] font-bold text-gov-muted uppercase tracking-wider">
-                  {t('Total (ETB)')}
-                </th>
-                <th className="p-3 text-[10px] font-bold text-gov-muted uppercase tracking-wider">
                   {t('Status')}
                 </th>
               </tr>
@@ -198,7 +188,6 @@ export const TransactionsPage: React.FC = () => {
                   <td className="p-3 text-gov-muted">{tx.fuelStation?.name}</td>
                   <td className="p-3 font-medium">{tx.fuelType?.name}</td>
                   <td className="p-3 font-bold text-gov-blue">{tx.quantityLiters} L</td>
-                  <td className="p-3 font-semibold text-gov-ink">{Number(tx.totalAmount).toLocaleString()} ETB</td>
                   <td className="p-3">
                     <StatusBadge status="RECORDED" />
                   </td>
@@ -206,7 +195,7 @@ export const TransactionsPage: React.FC = () => {
               ))}
               {transactions.length === 0 && !loading && (
                 <tr>
-                  <td colSpan={8} className="p-8 text-center text-gov-muted text-xs">
+                  <td colSpan={7} className="p-8 text-center text-gov-muted text-xs">
                     {t('No transactions recorded yet.')}
                   </td>
                 </tr>
